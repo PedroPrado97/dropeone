@@ -8,8 +8,7 @@ import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
 import type { ViewKey } from "./App";
 
-type Notion = (kind: "task" | "note" | "inbox" | "event", title: string, extra?: Record<string, unknown>) => Promise<boolean>;
-type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; sendToNotion: Notion; session: Session };
+type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; session: Session };
 
 const STALE = 14;
 const STATUS: Record<ProjectStatus, string> = { idea: "Ideia", active: "Em andamento", paused: "Pausado", done: "Concluído", archived: "Arquivado" };
@@ -165,7 +164,7 @@ function Synapse({ store }: { store: Store }) {
 }
 
 /* ---------------- Tarefas ---------------- */
-export function Tarefas({ store, q, sendToNotion }: P) {
+export function Tarefas({ store, q }: P) {
   const { data } = store;
   const [t, setT] = useState(""); const [p, setP] = useState("");
   const [filter, setFilter] = useState<"hoje" | "todas" | "feitas">("todas");
@@ -195,7 +194,6 @@ export function Tarefas({ store, q, sendToNotion }: P) {
             <button className={`chk ${x.done ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { done: !x.done })} aria-label={x.done ? "Desmarcar" : "Concluir"}>{x.done && <Icon n="check" />}</button>
             <div className="grow">{x.title}<small>{pname(x.project_id)}</small></div>
             <button className={`chip ${x.today ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { today: !x.today })}>{x.today ? "Hoje" : "Mover para hoje"}</button>
-            <button className="chip" onClick={() => sendToNotion("task", x.title, { done: x.done, today: x.today })}><Icon n="notion" /> Notion</button>
             <button className="x" onClick={() => store.remove("tasks", x.id)} aria-label="Apagar"><Icon n="x" /></button>
           </div>
         ))}
@@ -205,7 +203,7 @@ export function Tarefas({ store, q, sendToNotion }: P) {
 }
 
 /* ---------------- Caixa de entrada ---------------- */
-export function Caixa({ store, say, q, sendToNotion }: P) {
+export function Caixa({ store, say, q }: P) {
   const { data } = store;
   async function classify(id: string, content: string, to: string) {
     let ok: unknown = true;
@@ -214,10 +212,9 @@ export function Caixa({ store, say, q, sendToNotion }: P) {
     if (to === "Área") ok = await store.create("areas", { name: content, kind: "area" });
     if (to === "Recurso") ok = await store.create("areas", { name: content, kind: "resource" });
     if (to === "Nota") ok = await store.create("notes", { title: content, source: "Ideia" });
-    if (to === "Notion") ok = await sendToNotion("inbox", content);
     if (!ok) return;
     await store.remove("inbox", id);
-    say(to === "Lixo" ? "Descartado" : to === "Notion" ? "Enviado para o Notion" : `Movido para ${to}`);
+    say(to === "Lixo" ? "Descartado" : `Movido para ${to}`);
   }
   const items = data.inbox.filter((i) => match(q, i.content));
   return (
@@ -229,7 +226,6 @@ export function Caixa({ store, say, q, sendToNotion }: P) {
           <div key={i.id} className="row">
             <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
             {["Tarefa", "Projeto", "Área", "Recurso", "Nota"].map((k) => <button key={k} className="chip" onClick={() => classify(i.id, i.content, k)}>{k}</button>)}
-            <button className="chip solid" onClick={() => classify(i.id, i.content, "Notion")}><Icon n="notion" /> Notion</button>
             <button className="x" onClick={() => classify(i.id, i.content, "Lixo")} aria-label="Descartar"><Icon n="x" /></button>
           </div>
         ))}
@@ -316,7 +312,7 @@ function Adder({ value, set, ph, onAdd }: { value: string; set: (v: string) => v
 }
 
 /* ---------------- Notas ---------------- */
-export function Notas({ store, q, sendToNotion }: P) {
+export function Notas({ store, q }: P) {
   const { data } = store;
   const [open, setOpen] = useState<Note | null>(null);
   const [lvl, setLvl] = useState(0);
@@ -339,7 +335,6 @@ export function Notas({ store, q, sendToNotion }: P) {
             <div className="pal">
               <button className="chip" onClick={() => setOpen(n)}>Abrir</button>
               {n.level < 4 && <button className="chip" onClick={() => store.update("notes", n.id, { level: n.level + 1 })}>Destilar +1</button>}
-              <button className="chip" onClick={() => sendToNotion("note", n.title, { body: n.body, level: n.level, source: n.source })}><Icon n="notion" /> Notion</button>
             </div>
           </div>
         ))}
@@ -382,7 +377,7 @@ function NoteEditor({ note, store, close }: { note: Note; store: Store; close: (
 const confirmDelete = () => window.confirm("Apagar esta nota?");
 
 /* ---------------- Agenda ---------------- */
-export function Agenda({ store, sendToNotion }: P) {
+export function Agenda({ store }: P) {
   const { data } = store;
   const [f, setF] = useState({ t: "", d: ymd(new Date()), h: "09:00", k: "meeting" as EventKind });
   const list = useMemo(() => upcoming(data.events, 400), [data.events]);
@@ -411,7 +406,6 @@ export function Agenda({ store, sendToNotion }: P) {
           <div>
             <strong>{e.title}</strong> <span className="tag"><Icon n={KIND_IC[e.kind]} /> {KIND[e.kind]}</span>
             <div className="chips">
-              <button className="chip" onClick={() => sendToNotion("event", e.title, { starts_at: at.toISOString(), kindLabel: KIND[e.kind], yearly: e.yearly })}><Icon n="notion" /> Notion</button>
               <button className="chip" onClick={() => store.remove("events", e.id)}>Apagar</button>
             </div>
           </div>
@@ -453,15 +447,9 @@ export function Ajustes({ store, session, say }: P) {
   const [brand, setBrand] = useState(p?.brand ?? "Sinapse");
   const [name, setName] = useState(p?.display_name ?? "");
   const [focus, setFocus] = useState(p?.focus_hours ?? 0);
-  const [notion, setNotion] = useState<"?" | "ok" | "off">("?");
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) =>
-      fetch("/api/notion", { headers: { authorization: `Bearer ${data.session?.access_token}` } })
-        .then((r) => r.json()).then((j) => setNotion(j.configured ? "ok" : "off")).catch(() => setNotion("off")));
-  }, []);
   return (
     <section>
-      <Top title="Ajustes" sub="Seu nome, o nome do sistema, tema e conexões." />
+      <Top title="Ajustes" sub="Seu nome, o nome do sistema e o tema." />
       <div className="grid">
         <form className="box" onSubmit={(e) => { e.preventDefault(); store.saveProfile({ brand: brand.trim() || "Sinapse", display_name: name.trim() || null, focus_hours: focus }); say("Salvo"); }}>
           <h3>Identidade</h3><p>Como o sistema chama você e a si mesmo.</p>
@@ -483,11 +471,6 @@ export function Ajustes({ store, session, say }: P) {
               </button>
             ))}
           </div>
-        </div>
-        <div className="box">
-          <h3 style={{ display: "flex", gap: 8, alignItems: "center" }}><Icon n="notion" /> Notion</h3>
-          <span className={`tag ${notion === "ok" ? "ok" : ""}`}>{notion === "?" ? "Verificando…" : notion === "ok" ? "Conectado" : "Falta a chave da integração"}</span>
-          <p style={{ marginTop: 10 }}>Os botões “Notion” mandam tarefas, notas, capturas e eventos para as bases do seu espaço “Sinapse · Segundo cérebro”.</p>
         </div>
         <div className="box">
           <h3>Conta</h3><p>{session.user.email}</p>

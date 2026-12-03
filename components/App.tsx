@@ -60,22 +60,8 @@ function Shell({ session }: { session: Session }) {
   const brand = store.data.profile?.brand || "Sinapse";
   useEffect(() => { document.title = brand; }, [brand]);
 
-  /** Sends one item to the matching Notion database through our server route. */
-  const sendToNotion = useCallback(async (kind: "task" | "note" | "inbox" | "event", title: string, extra?: Record<string, unknown>) => {
-    const { data } = await supabase.auth.getSession();
-    const r = await fetch("/api/notion", {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token}` },
-      body: JSON.stringify({ kind, title, ...extra }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok) say("Enviado para o Notion");
-    else say(j.error || "Não consegui enviar para o Notion");
-    return r.ok;
-  }, [say]);
-
   const go = (v: ViewKey) => { location.hash = v; };
-  const props = { store, say, go, q, sendToNotion, session };
+  const props = { store, say, go, q, session };
   const inboxCount = store.data.inbox.length;
 
   return (

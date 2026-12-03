@@ -13,7 +13,6 @@ const P: Record<string, React.ReactNode> = {
   mic: <><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></>,
   x: <path d="M6 6l12 12M18 6 6 18"/>,
   out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>,
-  notion: <><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 16V8l6 8V8"/></>,
 };
 export default function Icon({ n, color }: { n: keyof typeof P | string; color?: string }) {
   return <svg className="i" viewBox="0 0 24 24" style={color ? { color } : undefined} aria-hidden="true">{P[n]}</svg>;
