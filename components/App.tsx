@@ -55,7 +55,7 @@ function Shell({ session }: { session: Session }) {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const theme = store.data.profile?.palette === "light" ? "light" : "dark";
+  const theme = store.data.profile?.palette === "dark" ? "dark" : "light";
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   const brand = store.data.profile?.brand || "Sinapse";
   useEffect(() => { document.title = brand; }, [brand]);

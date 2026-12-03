@@ -463,11 +463,11 @@ export function Ajustes({ store, session, say }: P) {
           </div>
         </form>
         <div className="box">
-          <h3>Tema</h3><p>Escuro segue a identidade Drope Studio. Claro é para o dia.</p>
+          <h3>Tema</h3><p>Claro segue o site da Drope Studio. Escuro é para a noite.</p>
           <div className="pal">
-            {[["dark", "Escuro"], ["light", "Claro"]].map(([k, v]) => (
-              <button key={k} className={`sw ${(p?.palette === "light" ? "light" : "dark") === k ? "on" : ""}`} onClick={() => store.saveProfile({ palette: k })}>
-                <i style={{ background: k === "dark" ? "#12312c" : "#f4f6f3", border: "1px solid var(--line)" }} />{v}
+            {[["light", "Claro"], ["dark", "Escuro"]].map(([k, v]) => (
+              <button key={k} className={`sw ${(p?.palette === "dark" ? "dark" : "light") === k ? "on" : ""}`} onClick={() => store.saveProfile({ palette: k })}>
+                <i style={{ background: k === "dark" ? "#030705" : "#ffffff", border: "1px solid var(--line)" }} />{v}
               </button>
             ))}
           </div>
