@@ -40,7 +40,7 @@ export function Hoje({ store, go, say }: P) {
   const { data } = store;
   const now = new Date();
   const h = now.getHours();
-  const name = data.profile?.display_name || "você";
+  const name = data.profile?.display_name || "Drope";
   const today = data.tasks.filter((t) => t.today && !t.done);
   const meetsToday = upcoming(data.events, 1).filter((x) => x.e.kind === "meeting");
   const stale = staleProjects(store);
@@ -62,7 +62,7 @@ export function Hoje({ store, go, say }: P) {
     ...(today.length ? [`Bora? ${today.length} ${today.length === 1 ? "tarefa" : "tarefas"} pra hoje.`] : []),
     ...(meetsToday.length ? [`Não esquece: reunião às ${timeLabel(meetsToday[0].at)}.`] : []),
   ];
-  const first = data.profile?.display_name?.split(" ")[0] || "";
+  const first = data.profile?.display_name?.split(" ")[0] || "Drope";
   const [line, setLine] = useState("");
   const say2 = () => setLine((l) => pick(new Date().getHours(), first, ctx, l).replace(/, !/, "!").replace(/,\s*\?/, "?"));
   useEffect(() => { const t0 = setTimeout(say2, 600); const t = setInterval(say2, 22000); return () => { clearTimeout(t0); clearInterval(t); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
