@@ -6,6 +6,7 @@ import type { CalEvent, EventKind, Note, ProjectStatus } from "@/lib/types";
 import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
+import Dropinho, { type Mood } from "./Dropinho";
 import type { ViewKey } from "./App";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; session: Session };
@@ -53,7 +54,15 @@ export function Hoje({ store, go, say }: P) {
     ["cake", "Aniversários", "próximos 30 dias", upcoming(data.events, 30).filter((x) => x.e.kind === "birthday").length, "agenda"],
     ["focus", "Foco", "esta semana", `${data.profile?.focus_hours ?? 0} h`, "ajustes"],
   ];
+  const mood: Mood = h >= 23 || h < 6 ? "sleepy" : stale.length ? "worried" : data.inbox.length === 0 && today.length === 0 ? "happy" : "ok";
+  const lines = [
+    stale.length ? `Ei, ${stale[0].name} está parado há ${daysSince(stale[0].updated_at)} dias.` : "Nenhum projeto parado. Mandou bem!",
+    data.inbox.length ? `Tem ${data.inbox.length} ${data.inbox.length === 1 ? "coisa" : "coisas"} na caixa esperando um lugar.` : "Caixa de entrada zerada. Cabeça leve!",
+    today.length ? `Bora? ${today.length} ${today.length === 1 ? "tarefa" : "tarefas"} pra hoje.` : "Nada marcado pra hoje. Que tal escolher uma tarefa?",
+  ];
+  const poke = () => say(lines[Math.floor(Math.random() * lines.length)]);
   return (
+    <Stage mood={mood} onPoke={poke}>
     <section className="hoje">
       <div>
         <p className="date">{cap(now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))}</p>
@@ -70,11 +79,11 @@ export function Hoje({ store, go, say }: P) {
             : <><strong>Tudo andando</strong><span>Nenhum projeto parado. Que tal a revisão semanal?</span></>}
         </button>
       </div>
-      <div className="fig"><Synapse store={store} /></div>
+      <div className="fig" data-robot />
       <div>
         <div className="cards">
           {cards.map(([ic, t, s, n, v, hot]) => (
-            <button key={t} className={`card ${hot ? "hot" : ""}`} onClick={() => go(v)}>
+            <button key={t} data-node className={`card ${hot ? "hot" : ""}`} onClick={() => go(v)}>
               <span className="ic"><Icon n={ic} /></span>
               <span className="tx">{t}<small>{s}</small></span>
               <span className="n">{n}</span>
@@ -83,6 +92,49 @@ export function Hoje({ store, go, say }: P) {
         </div>
       </div>
     </section>
+    </Stage>
+  );
+}
+
+/** Places Dropinho in the [data-robot] slot and draws a line from him to every [data-node] card. */
+function Stage({ mood, onPoke, children }: { mood: Mood; onPoke: () => void; children: React.ReactNode }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [geo, setGeo] = useState<{ robot: DOMRect | null; nodes: DOMRect[]; box: DOMRect | null }>({ robot: null, nodes: [], box: null });
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    const el = wrap.current; if (!el) return;
+    const measure = () => {
+      const slot = el.querySelector("[data-robot]");
+      setGeo({ box: el.getBoundingClientRect(), robot: slot?.getBoundingClientRect() ?? null, nodes: [...el.querySelectorAll("[data-node]")].map((n) => n.getBoundingClientRect()) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    window.addEventListener("scroll", measure, { passive: true });
+    const over = (e: Event) => { const n = (e.target as HTMLElement).closest("[data-node]"); setHover(n ? [...el.querySelectorAll("[data-node]")].indexOf(n) : null); };
+    el.addEventListener("pointerover", over); el.addEventListener("focusin", over);
+    return () => { ro.disconnect(); window.removeEventListener("scroll", measure); el.removeEventListener("pointerover", over); el.removeEventListener("focusin", over); };
+  }, []);
+  const { box, robot, nodes } = geo;
+  const target = hover != null && nodes[hover] ? { x: nodes[hover].left + nodes[hover].width / 2, y: nodes[hover].top + nodes[hover].height / 2 } : null;
+  const wide = robot && nodes[0] && nodes[0].left > robot.right - 10;
+  return (
+    <div ref={wrap} style={{ position: "relative" }} onPointerLeave={() => setHover(null)}>
+      {box && robot && wide && (
+        <svg className="wires" width={box.width} height={box.height} aria-hidden="true">
+          {nodes.map((n, i) => {
+            const x1 = robot.left - box.left + robot.width / 2 + robot.width * 0.36, y1 = robot.top - box.top + robot.height / 2 + (i - (nodes.length - 1) / 2) * (robot.height * 0.07);
+            const x2 = n.left - box.left, y2 = n.top - box.top + n.height / 2, mx = (x1 + x2) / 2;
+            return <g key={i} className={hover === i ? "on" : ""}><path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} /><circle cx={x2} cy={y2} r="3" /></g>;
+          })}
+        </svg>
+      )}
+      {children}
+      {box && robot && (
+        <div className="robot" style={{ left: robot.left - box.left, top: robot.top - box.top, width: robot.width, height: robot.height }}>
+          <Dropinho mood={mood} lookAt={target} onPoke={onPoke} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -115,51 +167,6 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
       </form>
       <p className="hint">Enter guarda na Caixa de entrada. Você classifica depois, na revisão.</p>
     </>
-  );
-}
-
-function Synapse({ store }: { store: Store }) {
-  const d = store.data;
-  const rings: [number, string, number, number][] = [
-    [70, "Projetos", activeProjects(store).length, -60],
-    [110, "Áreas", d.areas.filter((a) => a.kind === "area" && !a.archived).length, 200],
-    [150, "Recursos", d.areas.filter((a) => a.kind === "resource" && !a.archived).length, 25],
-    [188, "Arquivo", d.projects.filter((p) => p.status === "archived").length + d.areas.filter((a) => a.archived).length, 135],
-  ];
-  const n = Math.min(d.inbox.length, 8);
-  return (
-    <svg viewBox="0 0 400 400" role="img" aria-label="Caixa de entrada alimentando Projetos, Áreas, Recursos e Arquivo">
-      <defs>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#12312c" /><stop offset=".45" stopColor="#215733" /><stop offset=".75" stopColor="#3b903e" /><stop offset="1" stopColor="#6dc249" /></linearGradient>
-        <radialGradient id="glow"><stop offset="0" stopColor="#6dc249" stopOpacity=".35" /><stop offset="1" stopColor="#6dc249" stopOpacity="0" /></radialGradient>
-      </defs>
-      <circle cx="200" cy="200" r="120" fill="url(#glow)" />
-      {rings.map(([r], i) => (
-        <g key={r}>
-          <circle className="orb" cx="200" cy="200" r={r} />
-          <circle className="orb flow" cx="200" cy="200" r={r} style={{ animationDuration: `${8 + i * 4}s` }} />
-        </g>
-      ))}
-      {Array.from({ length: n }, (_, k) => {
-        const a = k * 0.8 + 0.3;
-        return <circle key={k} className="pt" cx="200" cy="200" r="3"
-          style={{ ["--x" as string]: `${(Math.cos(a) * 190).toFixed(0)}px`, ["--y" as string]: `${(Math.sin(a) * 190).toFixed(0)}px`, animationDelay: `${k * 0.5}s` }} />;
-      })}
-      <circle cx="200" cy="200" r="44" fill="url(#g)" />
-      <circle cx="200" cy="200" r="44" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth="2" strokeDasharray="40 240" transform="rotate(-140 200 200)" />
-      <text x="200" y="208" textAnchor="middle" fill="#fff" fontWeight="600" fontSize="30">{d.inbox.length}</text>
-      <text x="200" y="226" textAnchor="middle" fill="#fff" opacity=".8" fontSize="10">na caixa</text>
-      {rings.map(([r, name, c, deg]) => {
-        const a = (deg * Math.PI) / 180, x = 200 + Math.cos(a) * r, y = 200 + Math.sin(a) * r, w = name.length * 7 + 36;
-        return (
-          <g key={name}>
-            <circle cx={x} cy={y} r="6" fill="var(--sf)" stroke="#6dc249" strokeWidth="2" />
-            <rect x={x + 10} y={y - 12} width={w} height="24" rx="12" fill="var(--sf)" stroke="var(--line)" />
-            <text x={x + 22} y={y + 4.5} fontSize="12" fill="var(--ink)">{name} <tspan fill="var(--acc)" fontWeight="600">{c}</tspan></text>
-          </g>
-        );
-      })}
-    </svg>
   );
 }
 

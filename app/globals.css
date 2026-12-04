@@ -163,3 +163,25 @@ form.add input:focus,form.add select:focus,.field:focus{outline:0;border-color:v
 .ev{border-color:var(--line)}.ev .h{font-weight:700;letter-spacing:-.03em}
 @media(max-width:760px){header{height:auto;padding-block:12px;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.btn::before,.chip::before,.ghost::before,nav a::after{transition:none}}
+
+/* ---- Dropinho ---- */
+.hoje .fig{background:none;box-shadow:none;border-radius:0;overflow:visible;aspect-ratio:1}
+.hoje .fig::before{content:none}
+.robot{position:absolute;z-index:2;filter:drop-shadow(0 30px 40px rgb(0 0 0/.18))}
+.wires{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:visible}
+.wires path{fill:none;stroke:var(--mute);stroke-opacity:.45;stroke-width:1.2;stroke-dasharray:3 5;transition:stroke .3s,stroke-opacity .3s}
+.wires circle{fill:var(--mute);opacity:.5}
+.wires .on path{stroke:var(--fill);stroke-opacity:1;stroke-width:2;stroke-dasharray:none;filter:drop-shadow(0 0 4px #6dc249)}
+.wires .on circle{fill:var(--fill);opacity:1}
+.hoje>div:last-child{position:relative;z-index:3}
+.dp-float{animation:dpfloat 5s ease-in-out infinite;transform-origin:200px 200px}
+.dp-shadow{animation:dpshadow 5s ease-in-out infinite;transform-origin:200px 392px}
+@keyframes dpfloat{50%{transform:translateY(-10px) rotate(1.5deg)}}
+@keyframes dpshadow{50%{transform:scaleX(.85);opacity:.18}}
+.dp-led{animation:dpled 2.4s ease-in-out infinite;filter:drop-shadow(0 0 4px #6dc249)}
+@keyframes dpled{50%{opacity:.35}}
+.mood-worried .dp-led{fill:#f0a030;filter:drop-shadow(0 0 4px #f0a030)}
+.mood-sleepy .dp-led{animation-duration:6s;opacity:.4}
+.poked .dp-float{animation:dpwiggle .6s ease-in-out}
+@keyframes dpwiggle{25%{transform:rotate(-8deg) scale(1.03)}60%{transform:rotate(6deg)}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.dp-float,.dp-shadow,.dp-led{animation:none}}
