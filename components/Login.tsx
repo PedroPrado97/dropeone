@@ -31,9 +31,6 @@ export default function Login() {
         <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Senha" value={pass} onChange={(e) => setPass(e.target.value)} />
         <button className="btn" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
-        <button type="button" className="link" onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(""); }}>
-          {mode === "in" ? "Primeira vez? Criar conta" : "Já tenho conta"}
-        </button>
       </form>
     </div>
   );
@@ -42,6 +39,7 @@ export default function Login() {
 function traduz(m: string) {
   if (/Invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "Este Sinapse é de uso pessoal.";
   if (/already registered/i.test(m)) return "Esse e-mail já tem conta. Entre com sua senha.";
   if (/rate limit/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
   return m;
