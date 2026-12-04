@@ -7,6 +7,7 @@ import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/
 import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
+import { pick } from "@/lib/falas";
 import type { ViewKey } from "./App";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; session: Session };
@@ -55,14 +56,19 @@ export function Hoje({ store, go, say }: P) {
     ["focus", "Foco", "esta semana", `${data.profile?.focus_hours ?? 0} h`, "ajustes"],
   ];
   const mood: Mood = h >= 23 || h < 6 ? "sleepy" : stale.length ? "worried" : data.inbox.length === 0 && today.length === 0 ? "happy" : "ok";
-  const lines = [
-    stale.length ? `Ei, ${stale[0].name} está parado há ${daysSince(stale[0].updated_at)} dias.` : "Nenhum projeto parado. Mandou bem!",
-    data.inbox.length ? `Tem ${data.inbox.length} ${data.inbox.length === 1 ? "coisa" : "coisas"} na caixa esperando um lugar.` : "Caixa de entrada zerada. Cabeça leve!",
-    today.length ? `Bora? ${today.length} ${today.length === 1 ? "tarefa" : "tarefas"} pra hoje.` : "Nada marcado pra hoje. Que tal escolher uma tarefa?",
+  const ctx = [
+    ...(stale.length ? [`Ei, ${stale[0].name} está parado há ${daysSince(stale[0].updated_at)} dias.`] : []),
+    ...(data.inbox.length ? [`Tem ${data.inbox.length} ${data.inbox.length === 1 ? "coisa" : "coisas"} na caixa esperando um lugar.`] : ["Caixa de entrada zerada. Cabeça leve!"]),
+    ...(today.length ? [`Bora? ${today.length} ${today.length === 1 ? "tarefa" : "tarefas"} pra hoje.`] : []),
+    ...(meetsToday.length ? [`Não esquece: reunião às ${timeLabel(meetsToday[0].at)}.`] : []),
   ];
-  const poke = () => say(lines[Math.floor(Math.random() * lines.length)]);
+  const first = data.profile?.display_name?.split(" ")[0] || "";
+  const [line, setLine] = useState("");
+  const say2 = () => setLine((l) => pick(new Date().getHours(), first, ctx, l).replace(/, !/, "!").replace(/,\s*\?/, "?"));
+  useEffect(() => { const t0 = setTimeout(say2, 600); const t = setInterval(say2, 22000); return () => { clearTimeout(t0); clearInterval(t); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const poke = say2;
   return (
-    <Stage mood={mood} onPoke={poke}>
+    <Stage mood={mood} onPoke={poke} line={line}>
     <section className="hoje">
       <div>
         <p className="date">{cap(now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))}</p>
@@ -97,7 +103,7 @@ export function Hoje({ store, go, say }: P) {
 }
 
 /** Places Dropinho in the [data-robot] slot and draws a line from him to every [data-node] card. */
-function Stage({ mood, onPoke, children }: { mood: Mood; onPoke: () => void; children: React.ReactNode }) {
+function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => void; line: string; children: React.ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<{ robot: DOMRect | null; nodes: DOMRect[]; box: DOMRect | null }>({ robot: null, nodes: [], box: null });
   const [hover, setHover] = useState<number | null>(null);
@@ -131,11 +137,24 @@ function Stage({ mood, onPoke, children }: { mood: Mood; onPoke: () => void; chi
       {children}
       {box && robot && (
         <div className="robot" style={{ left: robot.left - box.left, top: robot.top - box.top, width: robot.width, height: robot.height }}>
+          <Bubble text={line} />
           <Dropinho mood={mood} lookAt={target} onPoke={onPoke} />
         </div>
       )}
     </div>
   );
+}
+
+/** Speech bubble that types its text out like Dropinho is talking. */
+function Bubble({ text }: { text: string }) {
+  const [shown, setShown] = useState("");
+  useEffect(() => {
+    if (!text) return; let i = 0; setShown("");
+    const t = setInterval(() => { i++; setShown(text.slice(0, i)); if (i >= text.length) clearInterval(t); }, 32);
+    return () => clearInterval(t);
+  }, [text]);
+  if (!text) return null;
+  return <div className="bubble" role="status" aria-live="polite" key={text}><span aria-hidden="true">{shown}</span><span className="sr">{text}</span></div>;
 }
 
 type SpeechRec = { lang: string; interimResults: boolean; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void };

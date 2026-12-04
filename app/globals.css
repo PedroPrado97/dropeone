@@ -187,3 +187,12 @@ form.add input:focus,form.add select:focus,.field:focus{outline:0;border-color:v
 @keyframes dpwiggle{25%{transform:rotate(-4deg) scale(1.02)}60%{transform:rotate(3deg)}100%{transform:none}}
 .robot{filter:none}
 @media(prefers-reduced-motion:reduce){.dp-float,.dp-float svg{animation:none}}
+
+/* Dropinho speech bubble */
+.bubble{position:absolute;z-index:4;left:50%;top:-4%;transform:translate(-50%,-100%);background:#000;color:#fff;font-weight:500;font-size:16px;line-height:1.35;padding:12px 18px;border-radius:18px;max-width:min(300px,90%);width:max-content;text-align:center;box-shadow:0 0 0 1px #6dc24955,0 14px 34px rgb(0 0 0/.25);animation:bubin .35s cubic-bezier(.2,.7,.2,1)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;background:#000;transform:translateX(-50%) rotate(45deg);border-radius:0 0 3px 0}
+.bubble span[aria-hidden]::after{content:"";display:inline-block;width:2px;height:1em;background:#6dc249;margin-left:2px;vertical-align:-2px;animation:caret 1s steps(2) infinite}
+@keyframes bubin{from{opacity:0;transform:translate(-50%,-90%) scale(.9)}}
+@keyframes caret{50%{opacity:0}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.robot{overflow:visible}
