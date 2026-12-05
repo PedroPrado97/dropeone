@@ -79,13 +79,18 @@ export function upcoming(rec: Recurring[], debts: Debt[], days = 45, now = new D
 
 /** Money until the next fixed income: balance today, what is already committed before it, and the safe daily spend. */
 export function untilPayday(accounts: Account[], txs: Tx[], rec: Recurring[], debts: Debt[], pic: Picture, now = new Date()) {
-  const balance = r2(accounts.filter((a) => !a.archived).reduce((s, a) => s + accountBalance(a, txs), 0));
-  const ev = upcoming(rec, debts, 62, now);
   const today0 = ymdOf(now);
+  const live = accounts.filter((a) => !a.archived), liveIds = new Set(live.map((a) => a.id));
+  // Balance = only what already happened (until today).
+  const balance = r2(live.reduce((s, a) => s + accountBalance(a, txs, today0), 0));
+  const ev = upcoming(rec, debts, 62, now);
   const next = ev.find((e) => e.kind === "income" && !e.paid && e.date > today0);
-  const due = ev.filter((e) => e.kind !== "income" && !e.paid && (!next || e.date < next.date));
+  // Entries typed with a future date (before the next payday) are scheduled money: they count as committed / arriving.
+  const sched = txs.filter((t) => t.date > today0 && (!next || t.date < next.date) && liveIds.has(t.account_id ?? ""))
+    .map((t) => ({ key: `tx:${t.id}`, date: t.date, kind: t.kind === "income" ? "income" : "bill", name: t.description, amount: Number(t.amount), refId: t.id, ym: t.date.slice(0, 7), paid: false, overdue: false }) as Event);
+  const due = [...ev.filter((e) => e.kind !== "income" && !e.paid && (!next || e.date < next.date)), ...sched.filter((e) => e.kind !== "income")].sort((a, b) => a.date.localeCompare(b.date));
   // Income expected today (or late) that wasn't marked as received yet still counts as money coming in.
-  const incoming = ev.filter((e) => e.kind === "income" && !e.paid && e.date <= today0);
+  const incoming = [...ev.filter((e) => e.kind === "income" && !e.paid && e.date <= today0), ...sched.filter((e) => e.kind === "income")];
   const committed = r2(due.reduce((s, e) => s + e.amount, 0));
   const arriving = r2(incoming.reduce((s, e) => s + e.amount, 0));
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());

@@ -76,7 +76,8 @@ export function AtePagamento({ fin, go }: { fin: FinStore; go: () => void }) {
     <div className="box payday">
       <div className="bh"><h3>Até o próximo pagamento</h3>{n && <span className="tag ok">{n.name} {n.date === ymdOf(new Date()) ? "cai hoje" : `em ${pay.days} ${pay.days === 1 ? "dia" : "dias"}`}</span>}</div>
       <div className="pd-row">
-        <div><small>Saldo hoje{pay.arriving ? ` + ${pay.incoming.map((e) => e.name.toLowerCase()).join(", ")} a receber` : ""}</small><strong>{brl(pay.balance + pay.arriving)}</strong></div>
+        <div><small>Saldo hoje</small><strong>{brl(pay.balance)}</strong></div>
+        {pay.arriving > 0 && <><span className="op">+</span><div><small>A receber ({pay.incoming.map((e) => e.name).join(", ")})</small><strong className="pos">{brl(pay.arriving)}</strong></div></>}
         <span className="op">−</span>
         <div><small>Já comprometido</small><strong className="neg">{brl(pay.committed)}</strong></div>
         <span className="op">=</span>
