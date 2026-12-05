@@ -433,3 +433,18 @@ textarea{font:inherit;color:inherit}
 .tips{margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:6px}
 .tabs .chip.on{background:#000;color:#fff;border-color:#000}.tabs .chip.on::before{display:none}
 .goal.big>small{display:block}
+
+/* Caixa de entrada: sugestão de destino, painel de escolha e desfazer */
+.inb{display:grid;gap:0}
+.guess{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--ink);background:var(--bg);border:1px dashed var(--acc);border-radius:12px;padding:6px 10px}
+.guess svg{width:16px;height:16px}.guess small{display:block;width:100%;font-size:12px;color:var(--mute)}
+.dest{background:var(--sf);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;margin:-8px 0 0;padding:18px 14px 14px;display:grid;gap:8px}
+.dest label{display:grid;gap:6px;font-size:13px;color:var(--mute)}
+.dest .lbl{margin:6px 0 0}
+.dest .ghost{justify-self:start;padding:6px 14px;min-height:36px;background:none}
+.dest-ag{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.dest-ag input,.dest-ag select{height:44px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;color:var(--ink)}
+.undo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--dark);color:var(--onDark);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:15px}
+.undo span{display:inline-flex;align-items:center;gap:8px}.undo svg{width:16px;height:16px}
+.undo .chip{color:var(--onDark);border-color:var(--onDark)}
+@media (max-width:640px){.guess{width:100%}}
