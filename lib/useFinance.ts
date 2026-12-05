@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { purgeAttachments } from "./attachments";
 import type { Account, Budget, Goal, Tx } from "./finance";
 
 type FinData = { accounts: Account[]; txs: Tx[]; budgets: Budget[]; goals: Goal[] };
@@ -68,6 +69,7 @@ export function useFinance(onError: (msg: string) => void) {
     setData((d) => { prev = d; const k = KEY[table]; return { ...d, [k]: (d[k] as { id: string }[]).filter((r) => r.id !== id) }; });
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) { onError(error.message); if (prev) setData(prev); }
+    else purgeAttachments(table, id);
   }, [onError]);
 
   return { data, loading, reload: load, create, update, remove };

@@ -11,6 +11,8 @@ import { pick } from "@/lib/falas";
 import { brl, looksLikeTx, parseTx, type Account } from "@/lib/finance";
 import { useVoice } from "@/lib/useVoice";
 import type { ViewKey } from "./App";
+import Anexos, { Clip } from "./Anexos";
+import { useAttachmentCounts } from "@/lib/attachments";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; session: Session };
 
@@ -263,8 +265,10 @@ export function Caixa({ store, say, q }: P) {
 }
 
 /* ---------------- PARA ---------------- */
-export function Para({ store }: P) {
+export function Para({ store, say }: P) {
   const { data } = store;
+  const clips = useAttachmentCounts("projects");
+  const [pics, setPics] = useState<{ id: string; name: string } | null>(null);
   const [np, setNp] = useState(""); const [na, setNa] = useState(""); const [nr, setNr] = useState("");
   const areaName = (id: string | null) => data.areas.find((a) => a.id === id)?.name;
   const areas = data.areas.filter((a) => a.kind === "area" && !a.archived);
@@ -295,6 +299,7 @@ export function Para({ store }: P) {
                     {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((n) => <option key={n} value={n}>{n}%</option>)}
                   </select>
                 </div>
+                <div className="acts"><button className="link" onClick={() => setPics({ id: p.id, name: p.name })}><Icon n="clip" /> {clips[p.id] ? `${clips[p.id]} ${clips[p.id] === 1 ? "imagem" : "imagens"}` : "Anexar imagens"}</button></div>
               </div>
             );
           })}
@@ -319,6 +324,15 @@ export function Para({ store }: P) {
           ))}
         </div>
       </div>
+      {pics && (
+        <div className="modal" onClick={(e) => e.target === e.currentTarget && setPics(null)}>
+          <div role="dialog" aria-label={`Imagens de ${pics.name}`}>
+            <h3 style={{ margin: 0 }}>{pics.name}</h3>
+            <Anexos table="projects" id={pics.id} say={say} label="Imagens do projeto" hint="Referências, moodboard, prints do cliente… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
+            <div className="pal" style={{ justifyContent: "flex-end" }}><button className="btn" onClick={() => setPics(null)}>Fechar</button></div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
@@ -340,8 +354,9 @@ function Adder({ value, set, ph, onAdd }: { value: string; set: (v: string) => v
 }
 
 /* ---------------- Notas ---------------- */
-export function Notas({ store, q }: P) {
+export function Notas({ store, q, say }: P) {
   const { data } = store;
+  const clips = useAttachmentCounts("notes");
   const [open, setOpen] = useState<Note | null>(null);
   const [lvl, setLvl] = useState(0);
   const list = data.notes.filter((n) => match(q, n.title + " " + n.body)).filter((n) => !lvl || n.level === lvl);
@@ -357,7 +372,7 @@ export function Notas({ store, q }: P) {
         {list.map((n) => (
           <div key={n.id} className="box">
             {n.source && <span className="tag">{n.source}</span>}
-            <h3 style={{ marginTop: 8 }}>{n.title}</h3>
+            <h3 style={{ marginTop: 8 }}>{n.title}<Clip n={clips[n.id]} /></h3>
             <div className="lv">{[1, 2, 3, 4].map((k) => <i key={k} className={n.level >= k ? "on" : ""} />)}</div>
             <p>Camada {n.level}: {LEVELS[n.level]}</p>
             <div className="pal">
@@ -367,11 +382,11 @@ export function Notas({ store, q }: P) {
           </div>
         ))}
       </div>
-      {open && <NoteEditor key={open.id} note={data.notes.find((x) => x.id === open.id) ?? open} store={store} close={() => setOpen(null)} />}
+      {open && <NoteEditor key={open.id} note={data.notes.find((x) => x.id === open.id) ?? open} store={store} say={say} close={() => setOpen(null)} />}
     </section>
   );
 }
-function NoteEditor({ note, store, close }: { note: Note; store: Store; close: () => void }) {
+function NoteEditor({ note, store, say, close }: { note: Note; store: Store; say: (m: string) => void; close: () => void }) {
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [source, setSource] = useState(note.source ?? "");
@@ -394,6 +409,7 @@ function NoteEditor({ note, store, close }: { note: Note; store: Store; close: (
           </select>
         </div>
         <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Cole trechos, escreva, destaque o que importa…" aria-label="Conteúdo" />
+        <Anexos table="notes" id={note.id} say={say} hint="Prints, fotos de livro, quadros de reunião… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
         <div className="pal" style={{ justifyContent: "space-between" }}>
           <button className="ghost" onClick={() => { if (confirmDelete()) { store.remove("notes", note.id); close(); } }}>Apagar</button>
           <button className="btn" onClick={save}>Salvar</button>

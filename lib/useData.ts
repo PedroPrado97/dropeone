@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { purgeAttachments } from "./attachments";
 import { weekStart } from "./dates";
 import type { Data, Profile, Review } from "./types";
 
@@ -72,6 +73,7 @@ export function useData(userId: string | null, onError: (msg: string) => void) {
     setData((d) => { prev = d; return { ...d, [table]: (d[table] as { id: string }[]).filter((r) => r.id !== id) }; });
     const { error } = await supabase.from(table).delete().eq("id", id);
     if (error) { onError(error.message); if (prev) setData(prev); }
+    else purgeAttachments(table, id);
   }, [onError]);
 
   const saveProfile = useCallback(async (patch: Partial<Profile>) => {
