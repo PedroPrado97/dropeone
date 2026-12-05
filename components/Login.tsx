@@ -23,9 +23,7 @@ export default function Login() {
   return (
     <div className="auth">
       <form onSubmit={submit}>
-        <span className="logo" style={{ width: 44, height: 44, borderRadius: 12, display: "grid", placeItems: "center" }}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /></svg>
-        </span>
+        <img src="/droppex-icon.png" alt="" width={56} height={56} style={{ display: "block", objectFit: "contain" }} />
         <h1>DROPPEX</h1>
         <p>{mode === "in" ? "Entre no seu segundo cérebro." : "Crie seu acesso. Só você vê seus dados."}</p>
         <input type={mode === "in" ? "text" : "email"} required autoComplete={mode === "in" ? "username" : "email"} autoCapitalize="none" autoCorrect="off" placeholder={mode === "in" ? "E-mail ou usuário" : "Seu e-mail"} value={email} onChange={(e) => setEmail(e.target.value)} />

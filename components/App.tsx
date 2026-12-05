@@ -77,7 +77,7 @@ function Shell({ session }: { session: Session }) {
     <>
       <header>
         <a className="brand" href="#hoje" style={{ textDecoration: "none", color: "inherit" }}>
-          <span className="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /></svg></span>
+          <img className="logo-icon" src="/droppex-icon.png" alt="" width={34} height={34} />
           <span>{brand}</span>
         </a>
         <nav aria-label="Seções">

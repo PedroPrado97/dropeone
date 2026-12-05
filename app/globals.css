@@ -9,6 +9,7 @@ h1,h2,h3,.brand{font-family:var(--f-head),sans-serif;font-weight:700;letter-spac
 header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px max(4vw,16px);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);z-index:5;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-size:18px}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--dark);display:grid;place-items:center}
+.logo-icon{width:34px;height:34px;object-fit:contain;display:block}
 nav{display:flex;gap:4px;overflow-x:auto;flex:1}
 nav a{flex:none;padding:10px 12px;border-radius:10px;color:var(--mute);text-decoration:none;font-weight:500;font-size:15px}
 nav a[aria-current]{color:var(--ink);background:var(--sf2)}
