@@ -30,8 +30,15 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
   if (fin.loading) return <div className="loading">Abrindo suas finanças…</div>;
   const { accounts, txs } = fin.data;
   const live = accounts.filter((a) => !a.archived);
-  const st = monthStats(txs, ym);
-  const total = live.reduce((s, a) => s + accountBalance(a, txs), 0);
+  // Só conta o que já aconteceu (até hoje). Lançamentos com data futura aparecem como "previsto".
+  const today = ymdOf(new Date());
+  const done = txs.filter((t) => t.date <= today);
+  const st = monthStats(done, ym);
+  const stAll = monthStats(txs, ym);
+  const total = live.reduce((s, a) => s + accountBalance(a, txs, today), 0);
+  const totalAll = live.reduce((s, a) => s + accountBalance(a, txs), 0);
+  const fut = inMonth(txs, ym).filter((t) => t.date > today);
+  const futIn = sum(fut, "income"), futOut = sum(fut, "expense");
   const over = fin.data.budgets.some((b) => budgetStatus(b, txs, ym).state === "over");
   const plan = computePlan(fin);
   // Emotions: angry when installments/commitments are bigger than the income, sad when the money is short this month.
@@ -50,12 +57,12 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
       </div>
 
       <div className="kpis">
-        <Kpi ic="wallet" label="Saldo nas contas" value={brl(total)} sub={`${live.length} ${live.length === 1 ? "conta" : "contas"}`} dark />
-        <Kpi ic="up" label="Receitas do mês" value={brl(st.income)} sub={`${inMonth(txs, ym).filter((t) => t.kind === "income").length} entradas`} tone="pos" />
+        <Kpi ic="wallet" label="Saldo hoje" value={brl(total)} sub={totalAll !== total ? `previsto com agendados: ${brl(totalAll)}` : `${live.length} ${live.length === 1 ? "conta" : "contas"}`} dark />
+        <Kpi ic="up" label="Receitas do mês" value={brl(st.income)} sub={futIn ? `+ ${brl(futIn)} ainda vai entrar` : `${inMonth(done, ym).filter((t) => t.kind === "income").length} entradas`} tone="pos" />
         <Kpi ic="down" label="Despesas do mês" value={brl(st.expense)}
-          sub={st.vsPrev == null ? "sem mês anterior pra comparar" : `${st.vsPrev > 0 ? "+" : ""}${Math.round(st.vsPrev * 100)}% vs ${ymLabel(shiftYm(ym, -1), true).toLowerCase()}`} tone="neg" />
+          sub={futOut ? `+ ${brl(futOut)} ainda vai sair` : st.vsPrev == null ? "sem mês anterior pra comparar" : `${st.vsPrev > 0 ? "+" : ""}${Math.round(st.vsPrev * 100)}% vs ${ymLabel(shiftYm(ym, -1), true).toLowerCase()}`} tone="neg" />
         <Kpi ic="pie" label="Sobra do mês" value={brl(st.result)}
-          sub={st.savingsRate == null ? "lance uma receita pra calcular" : `você guardou ${Math.round(st.savingsRate * 100)}% do que entrou`} tone={st.result >= 0 ? "pos" : "neg"} />
+          sub={fut.length ? `previsto no fim do mês: ${brl(stAll.result)}` : st.savingsRate == null ? "lance uma receita pra calcular" : `você guardou ${Math.round(st.savingsRate * 100)}% do que entrou`} tone={st.result >= 0 ? "pos" : "neg"} />
       </div>
 
       <div className="tabs" role="tablist">
@@ -161,8 +168,8 @@ function answer(text: string, fin: FinStore): string {
   const ym = ymOf(new Date());
   if (/saldo|quanto (eu )?tenho|dinheiro (eu )?tenho/.test(t)) {
     const live = accounts.filter((a) => !a.archived);
-    const total = live.reduce((s, a) => s + accountBalance(a, txs), 0);
-    return `Somando suas contas você tem ${brl(total)}. ${live.map((a) => `${a.name}: ${brl(accountBalance(a, txs))}`).join(" · ")}.`;
+    const td = ymdOf(new Date()); const total = live.reduce((s, a) => s + accountBalance(a, txs, td), 0);
+    return `Hoje, somando suas contas, você tem ${brl(total)}. ${live.map((a) => `${a.name}: ${brl(accountBalance(a, txs, td))}`).join(" · ")}.`;
   }
   if (/orcamento|posso gastar|limite/.test(t)) {
     if (!budgets.length) return "Você ainda não tem orçamentos. Crie um na caixa Orçamentos, por exemplo R$ 800 por mês para Alimentação.";
@@ -285,7 +292,7 @@ function Lancamentos({ fin, ym, q, onEdit, self }: { fin: FinStore; ym: string; 
           {items.map((t) => (
             <div key={t.id} className="tx">
               <i style={{ background: catColor(t.category) }} />
-              <div className="grow"><span>{t.description}<Clip n={clips[t.id]} /></span><small>{t.category} · {acc(t.account_id)}{self && t.scope === "trabalho" ? " · Trabalho" : ""}</small></div>
+              <div className="grow"><span>{t.description}<Clip n={clips[t.id]} /></span><small>{t.date > ymdOf(new Date()) ? "Previsto · " : ""}{t.category} · {acc(t.account_id)}{self && t.scope === "trabalho" ? " · Trabalho" : ""}</small></div>
               <strong className={t.kind === "income" ? "pos" : "neg"}>{t.kind === "income" ? "+" : "−"} {brl(t.amount)}</strong>
               <button className="x" onClick={() => onEdit(t)} aria-label="Anexar comprovante" title="Anexar comprovante"><Icon n="clip" /></button>
               <button className="x" onClick={() => onEdit(t)} aria-label="Editar"><Icon n="edit" /></button>
@@ -450,7 +457,7 @@ function Contas({ fin, ym }: { fin: FinStore; ym: string }) {
       {live.map((a) => {
         const inc = month.filter((t) => t.account_id === a.id && t.kind === "income").reduce((s, t) => s + t.amount, 0);
         const exp = month.filter((t) => t.account_id === a.id && t.kind === "expense").reduce((s, t) => s + t.amount, 0);
-        const bal = accountBalance(a, txs);
+        const bal = accountBalance(a, txs, ymdOf(new Date()));
         return (
           <div key={a.id} className="acc">
             <div className="bl"><span><Icon n="wallet" /> {a.name}</span><strong className={bal < 0 ? "neg" : ""}>{brl(bal)}</strong></div>
