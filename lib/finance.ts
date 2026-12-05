@@ -118,15 +118,21 @@ export function monthStats(txs: Tx[], ym: string, now = new Date()) {
   const dailyAvg = elapsed ? expense / elapsed : 0;
   // Fixed bills (rent, subscriptions…) happen once a month, so only day-to-day spending is extrapolated.
   const variable = list.filter((t) => t.kind === "expense" && !FIXED_CATS.includes(t.category)).reduce((s, t) => s + Number(t.amount), 0);
-  const projected = cur ? round2(expense + (elapsed ? variable / elapsed : 0) * (days - elapsed)) : expense;
+  // Só projeta o ritmo quando há gastos do dia a dia em pelo menos 7 dias diferentes do mês.
+  // Com 1 ou 2 gastos (um Uber de teste, por exemplo) a "média por dia" não diz nada e a previsão viraria chute.
+  const varDays = new Set(list.filter((t) => t.kind === "expense" && !FIXED_CATS.includes(t.category)).map((t) => t.date)).size;
+  const enough = varDays >= MIN_DAYS;
+  const projected = cur && enough ? round2(expense + (elapsed ? variable / elapsed : 0) * (days - elapsed)) : expense;
   return {
     income, expense, result: round2(income - expense), prevExpense,
     vsPrev: prevExpense ? (expense - prevExpense) / prevExpense : null,
     savingsRate: income ? (income - expense) / income : null,
-    dailyAvg: round2(dailyAvg), projected, daysLeft: cur ? days - elapsed : 0, current: cur, count: list.length,
+    dailyAvg: round2(dailyAvg), projected, enough, varDays, daysLeft: cur ? days - elapsed : 0, current: cur, count: list.length,
   };
 }
 
+/** Dias com gastos do dia a dia que o mês precisa ter para a previsão usar o ritmo diário. */
+export const MIN_DAYS = 7;
 export const FIXED_CATS = ["Moradia", "Assinaturas", "Contas e serviços", "Educação", "Dívidas e parcelas"];
 
 export function budgetStatus(b: Budget, txs: Tx[], ym: string, now = new Date()) {
