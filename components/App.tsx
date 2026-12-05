@@ -10,7 +10,7 @@ import Calendario from "./Calendario";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
 export const VIEWS = [
-  ["hoje", "Hoje"], ["tarefas", "Tarefas"], ["caixa", "Caixa"], ["projetos", "PARA"],
+  ["hoje", "Hoje"], ["tarefas", "Tarefas"], ["caixa", "Caixa"], ["projetos", "P.A.R.A."],
   ["notas", "Notas"], ["agenda", "Agenda"], ["calendario", "Calendário"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
