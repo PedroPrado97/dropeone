@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { FinStore } from "@/lib/useFinance";
-import { brl, catsFor, dateLabel, norm, parseMoney, ymOf, ymdOf, type Account } from "@/lib/finance";
+import { brl, catsFor, dateLabel, norm, parseMoney, shiftYm, ymOf, ymdOf, type Account } from "@/lib/finance";
 import {
   DEBT_KIND, addMonthsLabel, debtInfo, goalAdvice, health, monthlyPicture, payoffPlan, savingsCalc, untilPayday, upcoming, withRunningBalance,
   type Debt, type DebtKind, type Event, type Recurring,
@@ -45,6 +45,19 @@ export async function payEvent(fin: FinStore, e: Event, say: Say) {
   }
 }
 
+/** Undoes the latest "Paguei/Recebi": deletes the transaction it created and reopens that month. */
+export async function undoEvent(fin: FinStore, e: Event, say: Say) {
+  const src = `${e.kind === "debt" ? "debt" : "rec"}:${e.refId}`;
+  const tx = fin.data.txs.filter((t) => t.source === src).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  if (tx) await fin.remove("fin_transactions", tx.id);
+  const prev = shiftYm(e.ym, -1);
+  if (e.kind === "debt") {
+    const d = fin.data.debts.find((x) => x.id === e.refId);
+    if (d) await fin.update("fin_debts", d.id, { paid_ym: prev, balance: d.balance > 0 || d.installments_left == null ? Math.round((d.balance + e.amount) * 100) / 100 : d.balance, installments_left: d.installments_left != null ? d.installments_left + 1 : null });
+  } else await fin.update("fin_recurring", e.refId, { paid_ym: prev });
+  say("Desfeito.");
+}
+
 /* ---------------- Until next payment ---------------- */
 export function AtePagamento({ fin, go }: { fin: FinStore; go: () => void }) {
   const { pic, pay } = computePlan(fin);
@@ -78,6 +91,10 @@ export function AtePagamento({ fin, go }: { fin: FinStore; go: () => void }) {
 export function Agenda({ fin, say }: { fin: FinStore; say: Say }) {
   const { pay } = computePlan(fin);
   const ev = withRunningBalance(upcoming(fin.data.recurring, fin.data.debts, 45), pay.balance);
+  // Only the next unpaid occurrence of each item can be marked; later months are just a forecast.
+  // Only the latest paid occurrence can be undone.
+  const firstOpen = new Set<string>(), lastPaid = new Map<string, string>();
+  for (const e of ev) { if (!e.paid && ![...firstOpen].some((k) => k.startsWith(e.refId + ":"))) firstOpen.add(e.key); if (e.paid) lastPaid.set(e.refId, e.key); }
   return (
     <div className="box">
       <div className="bh"><h3>Agenda financeira</h3><span className="tag">próximos 45 dias</span></div>
@@ -90,7 +107,13 @@ export function Agenda({ fin, say }: { fin: FinStore; say: Say }) {
             <span className="n">{e.name}<small>{e.kind === "income" ? "Entrada" : e.kind === "debt" ? "Parcela" : "Conta fixa"}{e.overdue ? " · atrasada" : ""}</small></span>
             <strong className={e.kind === "income" ? "pos" : "neg"}>{e.kind === "income" ? "+" : "−"} {brl(e.amount)}</strong>
             <span className={`b ${e.balance < 0 ? "neg" : ""}`}>{e.paid ? "—" : brl(e.balance)}</span>
-            {e.paid ? <span className="tag ok">{e.kind === "income" ? "Recebido" : "Pago"}</span> : <button className="chip" onClick={() => payEvent(fin, e, say)}>{e.kind === "income" ? "Recebi" : "Paguei"}</button>}
+            {e.paid
+              ? (lastPaid.get(e.refId) === e.key
+                ? <button className="chip on" title="Desfazer" onClick={() => undoEvent(fin, e, say)}>{e.kind === "income" ? "Recebido" : "Pago"} · desfazer</button>
+                : <span className="tag ok">{e.kind === "income" ? "Recebido" : "Pago"}</span>)
+              : firstOpen.has(e.key)
+                ? <button className="chip" onClick={() => payEvent(fin, e, say)}>{e.kind === "income" ? "Recebi" : "Paguei"}</button>
+                : <span className="tag">previsto</span>}
           </div>
         ))}
       </div>
