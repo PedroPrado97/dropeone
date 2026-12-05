@@ -12,6 +12,16 @@ const P: Record<string, React.ReactNode> = {
   search: <><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></>,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></>,
   x: <path d="M6 6l12 12M18 6 6 18"/>,
+  wallet: <><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1V7z"/><path d="M4 7V6a2 2 0 0 1 2-2h10v3M16 13h1"/></>,
+  up: <path d="M12 19V5M6 11l6-6 6 6"/>,
+  down: <path d="M12 5v14M6 13l6 6 6-6"/>,
+  target: <><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/></>,
+  pie: <><path d="M12 3v9h9"/><path d="M20.5 15A9 9 0 1 1 9 3.5"/></>,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>,
+  left: <path d="m15 6-6 6 6 6"/>,
+  right: <path d="m9 6 6 6-6 6"/>,
+  send: <path d="M4 12 20 4l-6 16-3-7z"/>,
+  plus: <path d="M12 5v14M5 12h14"/>,
   out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>,
 };
 export default function Icon({ n, color }: { n: keyof typeof P | string; color?: string }) {
