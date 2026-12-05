@@ -6,11 +6,12 @@ import { useData } from "@/lib/useData";
 import Icon from "./Icon";
 import Login from "./Login";
 import Financas from "./Financas";
+import Calendario from "./Calendario";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
 export const VIEWS = [
   ["hoje", "Hoje"], ["tarefas", "Tarefas"], ["caixa", "Caixa"], ["projetos", "PARA"],
-  ["notas", "Notas"], ["agenda", "Agenda"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"],
+  ["notas", "Notas"], ["agenda", "Agenda"], ["calendario", "Calendário"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 
@@ -95,6 +96,7 @@ function Shell({ session }: { session: Session }) {
             {view === "projetos" && <Para {...props} />}
             {view === "notas" && <Notas {...props} />}
             {view === "agenda" && <Agenda {...props} />}
+            {view === "calendario" && <Calendario say={say} />}
             {view === "financas" && <Financas say={say} q={q} name={store.data.profile?.display_name?.split(" ")[0] || "Drope"} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
