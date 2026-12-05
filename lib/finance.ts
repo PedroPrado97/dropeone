@@ -7,7 +7,7 @@
 export type TxKind = "expense" | "income";
 export type AccountKind = "corrente" | "carteira" | "poupanca" | "cartao" | "investimento";
 export type Account = { id: string; name: string; kind: AccountKind; initial_balance: number; archived: boolean; created_at: string };
-export type Tx = { id: string; kind: TxKind; amount: number; description: string; category: string; account_id: string | null; date: string; created_at: string };
+export type Tx = { id: string; kind: TxKind; amount: number; description: string; category: string; account_id: string | null; date: string; created_at: string; source?: string | null };
 export type Budget = { id: string; category: string; monthly_limit: number };
 export type Goal = { id: string; name: string; target: number; saved: number; due: string | null; created_at: string };
 
@@ -28,6 +28,7 @@ export const EXPENSE_CATS: Cat[] = [
   { name: "Compras", color: "#eab308", words: ["mercado livre", "roupa", "roupas", "camisa", "tenis", "sapato", "loja", "amazon", "shopee", "shein", "presente", "shopping", "celular novo", "eletronico"] },
   { name: "Educação", color: "#14b8a6", words: ["curso", "livro", "livros", "faculdade", "escola", "mensalidade", "aula", "material escolar", "udemy"] },
   { name: "Contas e serviços", color: "#64748b", words: ["conta de celular", "telefone", "plano de celular", "boleto", "banco", "tarifa", "anuidade", "seguro", "imposto", "taxa", "cartorio"] },
+  { name: "Dívidas e parcelas", color: "#b91c1c", words: ["parcela", "prestacao", "financiamento", "emprestimo", "fatura", "consignado", "divida"] },
   { name: "Pets", color: "#a16207", words: ["pet", "racao", "veterinario", "petshop", "banho e tosa"] },
   { name: "Trabalho", color: "#0f766e", words: ["coworking", "dominio", "hospedagem", "material de trabalho", "freela pago"] },
   { name: "Outros", color: "#9ca3af", words: [] },
@@ -124,7 +125,7 @@ export function monthStats(txs: Tx[], ym: string, now = new Date()) {
   };
 }
 
-export const FIXED_CATS = ["Moradia", "Assinaturas", "Contas e serviços", "Educação"];
+export const FIXED_CATS = ["Moradia", "Assinaturas", "Contas e serviços", "Educação", "Dívidas e parcelas"];
 
 export function budgetStatus(b: Budget, txs: Tx[], ym: string, now = new Date()) {
   const spent = round2(inMonth(txs, ym).filter((t) => t.kind === "expense" && t.category === b.category).reduce((s, t) => s + Number(t.amount), 0));

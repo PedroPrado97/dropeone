@@ -390,3 +390,46 @@ textarea{font:inherit;color:inherit}
 .day.out{background:#ffffff12;color:#ffffff45}
 .sem:nth-child(2) small em{color:#ffffffb0}
 @media(max-width:860px){.mtext{min-height:0}.checkin{padding-top:4px}}
+
+/* ---------------- Finanças: planejamento ---------------- */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+.fin-side{position:sticky;top:90px}
+@media(max-width:1100px){.fin-side{position:static}}
+.payday{background:#000;color:#fff;border-color:#000}.payday p,.payday small{color:#ffffffb3}.payday .tag.ok{background:#6dc24933;color:#9be27a}
+.payday h3{color:#fff}.payday .pos{color:#8fe36a}.payday .neg{color:#ff8a8a}
+.payday.empty-p .btn{margin-top:4px}
+.pd-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 10px}
+.pd-row small{display:block;font-size:12.5px}.pd-row strong{font-family:var(--f-head);font-size:clamp(20px,2.4vw,28px);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.pd-row .op{font-size:22px;opacity:.5}
+.pd-tip{margin:0 0 8px!important;color:#fff!important;font-size:14.5px!important}
+.pd-due{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px}
+.pd-due li{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #ffffff1f;padding-top:6px;font-variant-numeric:tabular-nums}.pd-due li.late{color:#ffb36b}
+.agenda{display:grid;gap:2px;max-height:520px;overflow:auto}
+.ag{display:grid;grid-template-columns:58px minmax(0,1fr) auto;grid-template-areas:"d n v" "d b a";gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ag .d{grid-area:d;font-size:12.5px;color:var(--mute);font-weight:600}.ag .n{grid-area:n;line-height:1.25}.ag .n small{display:block;color:var(--mute);font-size:12px}
+.ag strong{grid-area:v;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ag .b{grid-area:b;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}.ag .b::before{content:"saldo previsto ";opacity:.7}.ag.paid .b::before{content:""}
+.ag .b.neg{color:#d64545;font-weight:600}
+.ag>.chip,.ag>.tag{grid-area:a;justify-self:end;min-height:28px;padding:2px 10px;font-size:12.5px}
+.ag.paid{opacity:.55}.ag.late .d{color:#d64545}
+.fx-sum,.debt-sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:4px 0 8px}
+.fx-sum>div,.debt-sum>div{background:var(--sf2);border-radius:12px;padding:10px 12px}
+.fx-sum small,.debt-sum small{display:block;color:var(--mute);font-size:12.5px}.fx-sum strong,.debt-sum strong{font-variant-numeric:tabular-nums;font-size:17px}
+.debt-sum em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.box h4{margin:14px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.fx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.fx .n small{display:block;color:var(--mute);font-size:12.5px}.fx strong{font-variant-numeric:tabular-nums}
+.fx .acts{grid-column:1/-1;display:flex;gap:12px}.fx .link{padding:0;font-size:12.5px}.fx.off{opacity:.5}
+.empty.sm{padding:4px 0;font-size:13.5px}
+.tipbox{display:flex;gap:8px;align-items:flex-start;background:color-mix(in srgb,var(--fill) 12%,transparent);border-radius:12px;padding:10px 12px;color:var(--ink)!important;font-size:14px!important}
+.advice{margin:6px 0 0!important;font-size:13.5px!important;color:var(--ink)!important;background:var(--sf2);border-radius:10px;padding:8px 10px}
+.advice.bad{background:color-mix(in srgb,var(--warn) 15%,transparent)}
+.goal.big{padding:12px 0}
+.done-d{opacity:.6}
+.score{font-weight:600;font-size:13px;border-radius:999px;padding:4px 10px}.score.sok{background:color-mix(in srgb,var(--fill) 20%,transparent);color:var(--acc)}.score.smid{background:color-mix(in srgb,var(--warn) 20%,transparent);color:#b86e00}.score.sbad{background:#d6454522;color:#d64545}
+.stack{display:flex;height:14px;border-radius:9px;overflow:hidden;background:var(--sf2);margin:8px 0}.stack b{height:100%}
+.stack-l{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:4px;font-size:13.5px}
+.stack-l li{display:flex;align-items:center;gap:8px}.stack-l i{width:10px;height:10px;border-radius:3px}.stack-l span{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--mute)}
+.tips{margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:6px}
+.tabs .chip.on{background:#000;color:#fff;border-color:#000}.tabs .chip.on::before{display:none}
+.goal.big>small{display:block}

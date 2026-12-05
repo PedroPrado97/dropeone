@@ -2,34 +2,38 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 import { purgeAttachments } from "./attachments";
-import type { Account, Budget, Goal, Tx } from "./finance";
+import type { Account, Budget, Tx } from "./finance";
+import type { Debt, PlanGoal, Recurring } from "./plan";
 
-type FinData = { accounts: Account[]; txs: Tx[]; budgets: Budget[]; goals: Goal[] };
-type Table = "fin_accounts" | "fin_transactions" | "fin_budgets" | "fin_goals";
-const KEY: Record<Table, keyof FinData> = { fin_accounts: "accounts", fin_transactions: "txs", fin_budgets: "budgets", fin_goals: "goals" };
+type FinData = { accounts: Account[]; txs: Tx[]; budgets: Budget[]; goals: PlanGoal[]; recurring: Recurring[]; debts: Debt[] };
+type Table = "fin_accounts" | "fin_transactions" | "fin_budgets" | "fin_goals" | "fin_recurring" | "fin_debts";
+const KEY: Record<Table, keyof FinData> = { fin_accounts: "accounts", fin_transactions: "txs", fin_budgets: "budgets", fin_goals: "goals", fin_recurring: "recurring", fin_debts: "debts" };
 type Row<T extends Table> = FinData[(typeof KEY)[T]][number];
 
 // Postgres "numeric" comes back as text; turn money columns into numbers.
 const num = <T extends object>(r: T): T => {
   const o = { ...r } as Record<string, unknown>;
-  for (const k of ["amount", "initial_balance", "monthly_limit", "target", "saved"]) if (k in o) o[k] = Number(o[k]);
+  for (const k of ["amount", "initial_balance", "monthly_limit", "target", "saved", "balance", "installment", "rate"]) if (k in o) o[k] = Number(o[k]);
+  if ("monthly" in o && o.monthly != null) o.monthly = Number(o.monthly);
   return o as T;
 };
 const sortTx = (a: Tx, b: Tx) => (b.date === a.date ? b.created_at.localeCompare(a.created_at) : b.date.localeCompare(a.date));
 
 /** Loads the finance tables and exposes optimistic create/update/delete helpers, like useData. */
 export function useFinance(onError: (msg: string) => void) {
-  const [data, setData] = useState<FinData>({ accounts: [], txs: [], budgets: [], goals: [] });
+  const [data, setData] = useState<FinData>({ accounts: [], txs: [], budgets: [], goals: [], recurring: [], debts: [] });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const [a, t, b, g] = await Promise.all([
+    const [a, t, b, g, rc, db] = await Promise.all([
       supabase.from("fin_accounts").select("*").order("created_at"),
       supabase.from("fin_transactions").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }),
       supabase.from("fin_budgets").select("*").order("created_at"),
       supabase.from("fin_goals").select("*").order("created_at"),
+      supabase.from("fin_recurring").select("*").order("day"),
+      supabase.from("fin_debts").select("*").order("created_at"),
     ]);
-    const err = [a, t, b, g].find((r) => r.error);
+    const err = [a, t, b, g, rc, db].find((r) => r.error);
     if (err?.error) onError("Não consegui carregar as finanças: " + err.error.message);
     let accounts = (a.data ?? []).map(num) as Account[];
     // First visit: start with one checking account so balances have somewhere to live.
@@ -37,7 +41,7 @@ export function useFinance(onError: (msg: string) => void) {
       const ins = await supabase.from("fin_accounts").insert([{ name: "Conta principal", kind: "corrente" }, { name: "Dinheiro", kind: "carteira" }]).select();
       accounts = (ins.data ?? []).map(num) as Account[];
     }
-    setData({ accounts, txs: (t.data ?? []).map(num) as Tx[], budgets: (b.data ?? []).map(num) as Budget[], goals: (g.data ?? []).map(num) as Goal[] });
+    setData({ accounts, txs: (t.data ?? []).map(num) as Tx[], budgets: (b.data ?? []).map(num) as Budget[], goals: (g.data ?? []).map(num) as PlanGoal[], recurring: (rc.data ?? []).map(num) as Recurring[], debts: (db.data ?? []).map(num) as Debt[] });
     setLoading(false);
   }, [onError]);
   useEffect(() => { load(); }, [load]);
