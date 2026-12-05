@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFinance, type FinStore } from "@/lib/useFinance";
 import {
   ACCOUNT_KIND, accountBalance, avgSurplus, brl, brlShort, budgetStatus, byCategory, catColor, catsFor, categoryIn, dateLabel,
-  goalPlan, inMonth, isQuestion, monthStats, norm, parseMoney, parseTx, periodFrom, shiftYm, sum, ymLabel, ymOf, ymdOf,
+  goalPlan, MIN_DAYS, inMonth, isQuestion, monthStats, norm, parseMoney, parseTx, periodFrom, shiftYm, sum, ymLabel, ymOf, ymdOf,
   type Account, type AccountKind, type Tx, type TxKind,
 } from "@/lib/finance";
 import { useVoice } from "@/lib/useVoice";
@@ -188,7 +188,7 @@ function answer(text: string, fin: FinStore): string {
     return `Você gastou ${brl(v)} ${per.label}.${top ? ` O que mais pesou foi ${top.name} (${brl(top.value)}).` : ""}`;
   }
   const st = monthStats(txs, ym);
-  return `Neste mês: entrou ${brl(st.income)}, saiu ${brl(st.expense)}, sobra de ${brl(st.result)}.${st.current && st.expense ? ` No ritmo atual você fecha o mês gastando uns ${brl(st.projected)}.` : ""}`;
+  return `Neste mês: entrou ${brl(st.income)}, saiu ${brl(st.expense)}, sobra de ${brl(st.result)}.${st.current && st.enough ? ` No ritmo atual você fecha o mês gastando uns ${brl(st.projected)}.` : ""}`;
 }
 
 /* ---------------- Ranking & evolution ---------------- */
@@ -340,11 +340,13 @@ function Plano({ fin, ym }: { fin: FinStore; ym: string }) {
       <h3>Plano do mês</h3>
       <p>{st.current ? `Faltam ${st.daysLeft} ${st.daysLeft === 1 ? "dia" : "dias"} para o mês acabar.` : ymLabel(ym)}</p>
       <dl>
-        <dt>Média de gasto por dia</dt><dd>{brl(st.dailyAvg)}</dd>
-        {st.current && <><dt title="Contas fixas + o ritmo dos gastos do dia a dia">Previsão de gastos no mês</dt><dd>{brl(st.projected)}</dd></>}
+        {st.current && !st.enough ? <><dt>Gasto até agora</dt><dd>{brl(st.expense)}</dd></> : <><dt>Média de gasto por dia</dt><dd>{brl(st.dailyAvg)}</dd></>}
+        {st.current && st.enough && <><dt title="Contas fixas + o ritmo dos gastos do dia a dia">Previsão de gastos no mês</dt><dd>{brl(st.projected)}</dd></>}
         <dt>Orçamento planejado</dt><dd>{planned ? brl(planned) : "–"}</dd>
-        <dt>{st.current ? "Sobra prevista" : "Sobra"}</dt><dd className={forecast >= 0 ? "pos" : "neg"}>{brl(forecast)}</dd>
+        <dt>{st.current ? "Sobra prevista" : "Sobra"}</dt>{st.income > 0 ? <dd className={forecast >= 0 ? "pos" : "neg"}>{brl(forecast)}</dd> : <dd>–</dd>}
       </dl>
+      {st.current && !st.enough && st.expense > 0 && <p className="hint">Ainda é cedo pra prever o mês: {st.varDays === 1 ? "só 1 dia tem gasto" : `só ${st.varDays} dias têm gastos`}. A previsão aparece quando houver gastos em pelo menos {MIN_DAYS} dias diferentes. Até lá, eu conto só o que já saiu de verdade.</p>}
+      {st.current && st.income === 0 && <p className="hint">Pra calcular a sobra, registre quanto você recebe (renda) em Planejamento.</p>}
       {st.current && st.income > 0 && forecast < 0 && <p className="warn">No ritmo atual o mês fecha no vermelho. Segure uns {brl(-forecast / Math.max(1, st.daysLeft))} por dia.</p>}
     </div>
   );
