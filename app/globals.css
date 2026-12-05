@@ -510,3 +510,6 @@ textarea{font:inherit;color:inherit}
 ::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-button{display:none;height:0;width:0}
 .w-chat::-webkit-scrollbar-thumb,.modal ::-webkit-scrollbar-thumb{border-color:var(--sf)}
+.chat-cta{display:inline-flex;align-items:center;gap:8px;margin:10px 0 18px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.chat-cta small{font-weight:400;color:var(--mute)}
+.chat-cta:hover{border-color:var(--acc);color:var(--acc)}

@@ -16,12 +16,12 @@ import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./V
 export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
-  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"],
+  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 const NAV: ViewKey[] = ["hoje", "caixa", "tarefas", "projetos", "notas", "calendario", "financas"];
 /** Telas fora do menu: qual aba do menu fica acesa quando você está nelas. */
-const PARENT: Partial<Record<ViewKey, ViewKey>> = { agenda: "calendario", revisao: "hoje" };
+const PARENT: Partial<Record<ViewKey, ViewKey>> = { agenda: "calendario", revisao: "hoje", conversar: "hoje", tutorial: "hoje" };
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -109,7 +109,7 @@ function Shell({ session }: { session: Session }) {
       <main>
         {store.loading ? <Loading /> : (
           <>
-            {(view === "hoje" || view === "tutorial") && <Hoje {...props} />}
+            {(view === "hoje" || view === "tutorial" || view === "conversar") && <Hoje {...props} />}
             {view === "busca" && <Busca {...props} />}
             {view === "tarefas" && <Tarefas {...props} />}
             {view === "caixa" && <Caixa {...props} />}
@@ -125,6 +125,7 @@ function Shell({ session }: { session: Session }) {
           </>
         )}
       </main>
+      {!store.loading && view === "conversar" && store.data.profile?.welcomed !== false && <Boasvindas store={store} chat close={() => history.length > 1 ? history.back() : go("hoje")} />}
       {!store.loading && (store.data.profile?.welcomed === false || view === "tutorial") && (
         <Boasvindas store={store} onlyTour={store.data.profile?.welcomed !== false} close={() => { if (view === "tutorial") go("hoje"); }} />
       )}

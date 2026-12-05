@@ -24,3 +24,23 @@ export function answer(q: string): string {
   const hit = FAQ.find(([re]) => re.test(t));
   return hit ? hit[1] : "Ainda tô aprendendo a conversar 😅. Por enquanto eu sei explicar: tarefas, caixa de entrada, projetos, notas, calendário, finanças, busca, revisão e ajustes. Tenta perguntar sobre um desses!";
 }
+
+/** Pergunta pra IA (rota /api/dropinho). Se der problema, cai nas respostas prontas. */
+export async function askDropinho(history: { from: "bot" | "me"; text: string }[], who: { name?: string; persona?: string | null }): Promise<string> {
+  try {
+    const { supabase } = await import("./supabase");
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return answer(history[history.length - 1]?.text ?? "");
+    const r = await fetch("/api/dropinho", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+      body: JSON.stringify({ name: who.name, persona: who.persona, messages: history.slice(-12).map((m) => ({ role: m.from === "me" ? "user" : "assistant", content: m.text })) }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (j.text) return j.text as string;
+    return j.error || answer(history[history.length - 1]?.text ?? "");
+  } catch {
+    return answer(history[history.length - 1]?.text ?? "");
+  }
+}
