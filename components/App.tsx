@@ -8,13 +8,19 @@ import Login from "./Login";
 import Financas from "./Financas";
 import Calendario from "./Calendario";
 import Admin from "./Admin";
+import Busca from "./Busca";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
+/** Todas as telas (endereços #...). Só as de NAV aparecem no menu; o resto abre por botões. */
 export const VIEWS = [
-  ["hoje", "Hoje"], ["tarefas", "Tarefas"], ["caixa", "Caixa"], ["projetos", "P.A.R.A."],
-  ["notas", "Notas"], ["agenda", "Agenda"], ["calendario", "Calendário"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"],
+  ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
+  ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
+  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
+const NAV: ViewKey[] = ["hoje", "caixa", "tarefas", "projetos", "notas", "calendario", "financas"];
+/** Telas fora do menu: qual aba do menu fica acesa quando você está nelas. */
+const PARENT: Partial<Record<ViewKey, ViewKey>> = { agenda: "calendario", revisao: "hoje" };
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -40,7 +46,7 @@ function Shell({ session }: { session: Session }) {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) setIsAdmin(data.user.app_metadata?.role === "admin"); });
   }, []);
-  const views = VIEWS.filter(([k]) => k !== "admin" || isAdmin);
+  const views = VIEWS.filter(([k]) => NAV.includes(k));
   const [view, setView] = useState<ViewKey>("hoje");
   const [q, setQ] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -50,6 +56,7 @@ function Shell({ session }: { session: Session }) {
     const read = () => {
       const h = location.hash.slice(1) as ViewKey;
       setView(VIEWS.some(([k]) => k === h) ? h : "hoje"); // "admin" sem permissão cai em Hoje abaixo
+      if (h !== "busca") setQ(""); // a busca vale só na tela de busca
       window.scrollTo(0, 0);
     };
     read(); window.addEventListener("hashchange", read);
@@ -66,11 +73,13 @@ function Shell({ session }: { session: Session }) {
 
   const theme = store.data.profile?.palette === "dark" ? "dark" : "light";
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-  const brand = store.data.profile?.brand || "DROPPEX";
+  const brand = "DROPPEX";
   useEffect(() => { document.title = brand; }, [brand]);
 
   const go = (v: ViewKey) => { location.hash = v; };
-  const props = { store, say, go, q, session };
+  const props = { store, say, go, q, setQ, session, isAdmin };
+  const lit = PARENT[view] ?? view;
+  const firstName = store.data.profile?.display_name?.split(" ")[0] || "";
   const inboxCount = store.data.inbox.length;
 
   return (
@@ -82,7 +91,7 @@ function Shell({ session }: { session: Session }) {
         </a>
         <nav aria-label="Seções">
           {views.map(([k, n]) => (
-            <a key={k} href={`#${k}`} aria-current={k === view ? "page" : undefined}>
+            <a key={k} href={`#${k}`} aria-current={k === lit ? "page" : undefined}>
               {n}{k === "caixa" && inboxCount > 0 && <b>{inboxCount}</b>}
             </a>
           ))}
@@ -90,21 +99,25 @@ function Shell({ session }: { session: Session }) {
         <label className="search">
           <Icon n="search" />
           <input ref={searchRef} value={q} placeholder="Buscar em tudo" aria-label="Buscar"
-            onChange={(e) => { setQ(e.target.value); if (!["tarefas", "notas", "caixa", "financas"].includes(view)) go("tarefas"); }} />
+            onChange={(e) => { setQ(e.target.value); if (view !== "busca" && e.target.value.trim()) go("busca"); }} />
           <span className="k">/</span>
         </label>
+        <a className="hbtn only-phone" href="#busca" aria-label="Buscar em tudo" aria-current={view === "busca" ? "page" : undefined}><Icon n="search" /></a>
+        <a className="hbtn" href="#ajustes" aria-label={isAdmin ? "Ajustes e Admin" : "Ajustes"} title="Ajustes" aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
       </header>
       <main>
         {store.loading ? <div className="loading">Abrindo seu segundo cérebro…</div> : (
           <>
             {view === "hoje" && <Hoje {...props} />}
+            {view === "busca" && <Busca {...props} />}
             {view === "tarefas" && <Tarefas {...props} />}
             {view === "caixa" && <Caixa {...props} />}
             {view === "projetos" && <Para {...props} />}
             {view === "notas" && <Notas {...props} />}
+            {(view === "agenda" || view === "calendario") && <CalTabs view={view} />}
             {view === "agenda" && <Agenda {...props} />}
             {view === "calendario" && <Calendario say={say} />}
-            {view === "financas" && <Financas say={say} q={q} name={store.data.profile?.display_name?.split(" ")[0] || "Drope"} />}
+            {view === "financas" && <Financas say={say} q="" name={firstName} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
@@ -113,5 +126,15 @@ function Shell({ session }: { session: Session }) {
       </main>
       <div id="toast" role="status" className={toast ? "on" : ""}>{toast}</div>
     </>
+  );
+}
+
+/** Agenda (compromissos com hora) e Calendário (planejamento do ano) moram na mesma aba. */
+function CalTabs({ view }: { view: ViewKey }) {
+  return (
+    <div className="pal subtabs" role="tablist" aria-label="Calendário">
+      <a role="tab" aria-selected={view === "calendario"} className={`chip ${view === "calendario" ? "on" : ""}`} href="#calendario">Planejamento do ano</a>
+      <a role="tab" aria-selected={view === "agenda"} className={`chip ${view === "agenda" ? "on" : ""}`} href="#agenda">Compromissos</a>
+    </div>
   );
 }

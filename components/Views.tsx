@@ -17,7 +17,7 @@ import type { ViewKey } from "./App";
 import Anexos, { Clip } from "./Anexos";
 import { useAttachmentCounts } from "@/lib/attachments";
 
-type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; session: Session };
+type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
 const STALE = 14;
 const STATUS: Record<ProjectStatus, string> = { idea: "Ideia", active: "Em andamento", paused: "Pausado", done: "Concluído", archived: "Arquivado" };
@@ -47,10 +47,12 @@ export function Hoje({ store, go, say }: P) {
   const { data } = store;
   const now = new Date();
   const h = now.getHours();
-  const name = data.profile?.display_name || "Drope";
+  const name = data.profile?.display_name || "";
   const today = data.tasks.filter((t) => t.today && !t.done);
   const meetsToday = upcoming(data.events, 1).filter((x) => x.e.kind === "meeting");
   const stale = staleProjects(store);
+  const reviewDone = data.review?.done.length ?? 0;
+  const reviewDue = now.getDay() >= 5 || now.getDay() === 0 ? reviewDone < REVIEW.length : false; // sexta a domingo
   const oldest = stale.reduce((m, p) => Math.max(m, daysSince(p.updated_at)), 0);
   const cards: [string, string, string, string | number, ViewKey, boolean?][] = [
     ["sun", "Hoje", today.length === 1 ? "1 tarefa" : `${today.length} tarefas`, today.length, "tarefas"],
@@ -60,7 +62,7 @@ export function Hoje({ store, go, say }: P) {
     ["meet", "Reuniões", "próximos 7 dias", upcoming(data.events, 7).filter((x) => x.e.kind === "meeting").length, "agenda"],
     ["bulb", "Ideias", "para destilar", data.notes.filter((n) => n.level < 2).length, "notas"],
     ["cake", "Aniversários", "próximos 30 dias", upcoming(data.events, 30).filter((x) => x.e.kind === "birthday").length, "agenda"],
-    ["focus", "Foco", "esta semana", `${data.profile?.focus_hours ?? 0} h`, "ajustes"],
+    ["check", "Revisão", "da semana", `${reviewDone}/${REVIEW.length}`, "revisao", reviewDue],
   ];
   const mood: Mood = h >= 23 || h < 6 ? "sleepy" : stale.length ? "worried" : data.inbox.length === 0 && today.length === 0 ? "happy" : "ok";
   const ctx = [
@@ -69,7 +71,7 @@ export function Hoje({ store, go, say }: P) {
     ...(today.length ? [`Bora? ${today.length} ${today.length === 1 ? "tarefa" : "tarefas"} pra hoje.`] : []),
     ...(meetsToday.length ? [`Não esquece: reunião às ${timeLabel(meetsToday[0].at)}.`] : []),
   ];
-  const first = data.profile?.display_name?.split(" ")[0] || "Drope";
+  const first = data.profile?.display_name?.split(" ")[0] || "";
   const [line, setLine] = useState("");
   const say2 = () => setLine((l) => pick(new Date().getHours(), first, ctx, l).replace(/, !/, "!").replace(/,\s*\?/, "?"));
   useEffect(() => { const t0 = setTimeout(say2, 600); const t = setInterval(say2, 22000); return () => { clearTimeout(t0); clearInterval(t); }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -79,7 +81,7 @@ export function Hoje({ store, go, say }: P) {
     <section className="hoje">
       <div>
         <p className="date">{cap(now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))}</p>
-        <h1>{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}, {name}<i>.</i></h1>
+        <h1>{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}{name ? `, ${name}` : ""}<i>.</i></h1>
         <p className="lede">
           Você tem {today.length} {today.length === 1 ? "tarefa" : "tarefas"} hoje
           {meetsToday.length > 0 && (meetsToday.length === 1 ? ` e uma reunião às ${timeLabel(meetsToday[0].at)}` : ` e ${meetsToday.length} reuniões`)}.{" "}
@@ -502,6 +504,13 @@ export function Notas({ store, q, say }: P) {
   const clips = useAttachmentCounts("notes");
   const [open, setOpen] = useState<Note | null>(null);
   const [lvl, setLvl] = useState(0);
+  // Veio da busca: abre direto a nota escolhida.
+  useEffect(() => {
+    let id: string | null = null;
+    try { id = sessionStorage.getItem("droppex-open-note"); sessionStorage.removeItem("droppex-open-note"); } catch {}
+    const n = id && data.notes.find((x) => x.id === id);
+    if (n) setOpen(n);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const list = data.notes.filter((n) => match(q, n.title + " " + n.body)).filter((n) => !lvl || n.level === lvl);
   async function novo() { const n = await store.create("notes", { title: "Nova nota", source: "Ideia" }); if (n) setOpen(n as Note); }
   return (
@@ -576,7 +585,7 @@ export function Agenda({ store }: P) {
   }
   return (
     <section>
-      <Top title="Agenda" sub="Reuniões, lembretes e aniversários. Aniversários se repetem todo ano sozinhos." />
+      <Top title="Compromissos" sub="Reuniões, lembretes e aniversários com dia e hora. Aniversários se repetem todo ano sozinhos." />
       <form className="add" onSubmit={add}>
         <input name="t" value={f.t} onChange={(e) => setF({ ...f, t: e.target.value })} placeholder="Ex.: Aniversário da Ana" aria-label="Título" />
         <input type="date" value={f.d} onChange={(e) => setF({ ...f, d: e.target.value })} aria-label="Data" required />
@@ -629,28 +638,22 @@ export function Revisao({ store, go }: P) {
 }
 
 /* ---------------- Ajustes ---------------- */
-export function Ajustes({ store, session, say }: P) {
+export function Ajustes({ store, session, say, isAdmin }: P) {
   const p = store.data.profile;
-  const [brand, setBrand] = useState(p?.brand ?? "DROPPEX");
   const [name, setName] = useState(p?.display_name ?? "");
-  const [focus, setFocus] = useState(p?.focus_hours ?? 0);
   return (
     <section>
-      <Top title="Ajustes" sub="Seu nome, o nome do sistema e o tema." />
+      <Top title="Ajustes" sub="Seu nome, o tema e a sua conta." />
       <div className="grid">
-        <form className="box" onSubmit={(e) => { e.preventDefault(); store.saveProfile({ brand: brand.trim() || "DROPPEX", display_name: name.trim() || null, focus_hours: focus }); say("Salvo"); }}>
-          <h3>Identidade</h3><p>Como o sistema chama você e a si mesmo.</p>
+        <form className="box" onSubmit={(e) => { e.preventDefault(); store.saveProfile({ display_name: name.trim() || null }); say("Salvo"); }}>
+          <h3>Seu nome</h3><p>Como o Dropinho chama você.</p>
           <div style={{ display: "grid", gap: 8 }}>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" aria-label="Seu nome" />
-            <input className="field" value={brand} onChange={(e) => setBrand(e.target.value)} placeholder="Nome do sistema" aria-label="Nome do sistema" />
-            <label style={{ fontSize: 14, color: "var(--mute)" }}>Horas de foco nesta semana
-              <input className="field" type="number" min={0} max={168} value={focus} onChange={(e) => setFocus(Number(e.target.value))} />
-            </label>
             <button className="btn">Salvar</button>
           </div>
         </form>
         <div className="box">
-          <h3>Tema</h3><p>Claro segue o site da Drope Studio. Escuro é para a noite.</p>
+          <h3>Tema</h3><p>Claro para o dia. Escuro para a noite.</p>
           <div className="pal">
             {[["light", "Claro"], ["dark", "Escuro"]].map(([k, v]) => (
               <button key={k} className={`sw ${(p?.palette === "dark" ? "dark" : "light") === k ? "on" : ""}`} onClick={() => store.saveProfile({ palette: k })}>
@@ -661,9 +664,14 @@ export function Ajustes({ store, session, say }: P) {
         </div>
         <div className="box">
           <h3>Conta</h3><p>{loginLabel(session.user.email ?? "")}</p>
-          {session.user.app_metadata?.role === "admin" && <p><a href="#admin">Abrir a aba Admin (testadores)</a></p>}
           <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> Sair</span></button>
         </div>
+        {isAdmin && (
+          <div className="box">
+            <h3>Admin</h3><p>Só você vê isto. Crie, pause e apague as contas dos testadores.</p>
+            <a className="btn" href="#admin" style={{ textDecoration: "none", display: "inline-block" }}>Abrir Admin</a>
+          </div>
+        )}
       </div>
     </section>
   );
