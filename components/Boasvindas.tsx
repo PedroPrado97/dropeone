@@ -54,7 +54,7 @@ export default function Boasvindas({ store, onlyTour, close }: { store: Store; o
     if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
-      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no DROPPEX! 🎉 Eu sou o Dropinho, o seu segundo cérebro.`,
+      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no DROPPEX! 🎉 Eu sou o Dropinho, seu parceiro de organização.`,
       "Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima.",
       "A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌",
       known ? "Primeiro, me conta: o que melhor descreve você hoje?" : "Primeiro: como posso te chamar?",
@@ -129,7 +129,7 @@ export default function Boasvindas({ store, onlyTour, close }: { store: Store; o
       <div className="w-box">
         <div className="w-top">
           <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label="Próxima mensagem do Dropinho"><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
-          <div><strong>Dropinho</strong><small>{typing ? "digitando…" : "seu segundo cérebro"}</small></div>
+          <div><strong>Dropinho</strong><small>{typing ? "digitando…" : "seu parceiro de organização"}</small></div>
           <button className="ghost" onClick={() => finish(true)}>{onlyTour ? "Fechar" : "Pular introdução"}</button>
         </div>
         <div className="w-chat" aria-live="polite">
