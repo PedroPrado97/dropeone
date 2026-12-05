@@ -150,7 +150,7 @@ function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => voi
 }
 
 /** Speech bubble that types its text out like Dropinho is talking. */
-function Bubble({ text }: { text: string }) {
+export function Bubble({ text }: { text: string }) {
   const [shown, setShown] = useState("");
   useEffect(() => {
     if (!text) return; let i = 0; setShown("");
