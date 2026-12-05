@@ -34,7 +34,9 @@ export function useData(userId: string | null, onError: (msg: string) => void) {
     let prof = profile.data as Profile | null;
     // First sign-in: create the profile and starter Areas/Resources.
     if (!prof && !profile.error) {
-      const ins = await supabase.from("profiles").insert({}).select().single();
+      // Testadores chegam com o nome que o admin digitou; aparece na saudação.
+      const { data: u } = await supabase.auth.getUser();
+      const ins = await supabase.from("profiles").insert({ display_name: (u.user?.user_metadata?.name as string) || null }).select().single();
       prof = ins.data as Profile | null;
       if (!areas.data?.length) {
         const rows = [
