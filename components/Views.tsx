@@ -2,7 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Store } from "@/lib/useData";
-import type { CalEvent, EventKind, Note, ProjectStatus } from "@/lib/types";
+import type { CalEvent, EventKind, InboxItem, Note, ProjectStatus } from "@/lib/types";
+import { daysBetween, suggest, whenLabel, type CalCat, type Suggestion } from "@/lib/inbox";
+import { addMarks, removeMarks } from "@/lib/calMarks";
 import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
@@ -233,34 +235,154 @@ export function Tarefas({ store, q }: P) {
 }
 
 /* ---------------- Caixa de entrada ---------------- */
+type Undo = { text: string; run: () => Promise<void> };
+const DESTS = [["agenda", "Agenda e Calendário"], ["Tarefa", "Tarefa"], ["Projeto", "Projeto"], ["Área", "Área"], ["Recurso", "Recurso"], ["Nota", "Nota"]] as const;
+const KIND_TO_CAT: Record<EventKind, CalCat> = { birthday: "aniversario", meeting: "viagem", reminder: "viagem" };
+
 export function Caixa({ store, say, q }: P) {
   const { data } = store;
-  async function classify(id: string, content: string, to: string) {
-    let ok: unknown = true;
-    if (to === "Tarefa") ok = await store.create("tasks", { title: content });
-    if (to === "Projeto") ok = await store.create("projects", { name: content, status: "active" });
-    if (to === "Área") ok = await store.create("areas", { name: content, kind: "area" });
-    if (to === "Recurso") ok = await store.create("areas", { name: content, kind: "resource" });
-    if (to === "Nota") ok = await store.create("notes", { title: content, source: "Ideia" });
-    if (!ok) return;
-    await store.remove("inbox", id);
-    say(to === "Lixo" ? "Descartado" : `Movido para ${to}`);
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [undo, setUndo] = useState<Undo | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const now = new Date();
+  const guesses = useMemo(() => new Map(data.inbox.map((i) => [i.id, suggest(i.content, now)])), [data.inbox]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  function offerUndo(u: Undo) {
+    setUndo(u); clearTimeout(undoTimer.current);
+    undoTimer.current = setTimeout(() => setUndo(null), 12000);
   }
+  // Devolve o item para a caixa (usado no Desfazer).
+  const restore = (i: InboxItem) => store.create("inbox", { content: i.content, created_at: i.created_at } as Partial<InboxItem>);
+
+  /** Manda para Agenda + Calendário. */
+  async function toAgenda(i: InboxItem, s: Suggestion) {
+    if (!s.start) return;
+    const ev = await store.create("events", { title: s.title, starts_at: s.start.toISOString(), kind: s.kind ?? "reminder", yearly: !!s.yearly });
+    if (!ev) return;
+    const days = daysBetween(s.start, s.end);
+    const cat = s.cat ?? KIND_TO_CAT[s.kind ?? "reminder"];
+    let items = days.map((date) => ({ date, label: s.title, cat, ...(s.yearly ? { repeat: "year" as const } : {}) }));
+    // Aniversário: marca também no ano seguinte, para já aparecer no calendário do próximo ano.
+    if (s.yearly) items = [...items, ...items.map((m) => ({ ...m, date: String(+m.date.slice(0, 4) + 1) + m.date.slice(4) }))];
+    const marks = await addMarks(items);
+    if (marks.error) say("Foi para a Agenda, mas não consegui marcar no Calendário: " + marks.error);
+    await store.remove("inbox", i.id);
+    const where = marks.error ? "Agenda" : "Agenda e Calendário";
+    offerUndo({ text: `“${s.title}” foi para ${where} (${whenLabel(s)}).`, run: async () => {
+      await store.remove("events", ev.id);
+      if (marks.ids.length) await removeMarks(items.map((m) => m.date), marks.ids);
+      await restore(i);
+    } });
+  }
+
+  async function send(i: InboxItem, to: string, title: string, s?: Suggestion) {
+    if (busy) return;
+    setBusy(i.id);
+    try {
+      const t = title.trim() || i.content;
+      if (to === "agenda" && s) { await toAgenda(i, { ...s, title: t }); setOpen(null); return; }
+      let table: "tasks" | "projects" | "areas" | "notes" | null = null;
+      let made: { id: string } | null = null;
+      if (to === "Tarefa") { table = "tasks"; made = await store.create("tasks", { title: t }); }
+      if (to === "Projeto") { table = "projects"; made = await store.create("projects", { name: t, status: "active" }); }
+      if (to === "Área") { table = "areas"; made = await store.create("areas", { name: t, kind: "area" }); }
+      if (to === "Recurso") { table = "areas"; made = await store.create("areas", { name: t, kind: "resource" }); }
+      if (to === "Nota") { table = "notes"; made = await store.create("notes", { title: t, body: t === i.content ? "" : i.content, source: "Caixa de entrada" }); }
+      if (!made || !table) return;
+      await store.remove("inbox", i.id);
+      setOpen(null);
+      const tb = table, id = made.id;
+      offerUndo({ text: `“${t}” foi para ${to === "Nota" ? "Notas" : to === "Tarefa" ? "Tarefas" : to === "Projeto" ? "Projetos" : to === "Área" ? "Áreas" : "Recursos"}.`, run: async () => { await store.remove(tb, id); await restore(i); } });
+    } finally { setBusy(null); }
+  }
+
+  async function discard(i: InboxItem) {
+    await store.remove("inbox", i.id);
+    offerUndo({ text: "Item descartado.", run: async () => { await restore(i); } });
+  }
+
   const items = data.inbox.filter((i) => match(q, i.content));
   return (
     <section>
-      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. Decida o destino de cada item." />
+      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. O DROPPEX lê cada item e sugere o destino: é só confirmar." />
+      {undo && (
+        <div className="undo" role="status">
+          <span><Icon n="check" /> {undo.text}</span>
+          <button className="chip" onClick={async () => { const u = undo; setUndo(null); await u.run(); say("Desfeito. O item voltou para a caixa."); }}>Desfazer</button>
+        </div>
+      )}
       <div className="list">
         {items.length === 0 && <div className="box"><h3>Caixa vazia.</h3><p>Tudo classificado. Capture algo novo na aba Hoje.</p></div>}
-        {items.map((i) => (
-          <div key={i.id} className="row">
-            <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
-            {["Tarefa", "Projeto", "Área", "Recurso", "Nota"].map((k) => <button key={k} className="chip" onClick={() => classify(i.id, i.content, k)}>{k}</button>)}
-            <button className="x" onClick={() => classify(i.id, i.content, "Lixo")} aria-label="Descartar"><Icon n="x" /></button>
-          </div>
-        ))}
+        {items.map((i) => {
+          const s = guesses.get(i.id) ?? null;
+          return (
+            <div key={i.id} className="inb">
+              <div className="row">
+                <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
+                {s ? (
+                  <>
+                    <span className="guess" title="Sugestão do DROPPEX">
+                      <Icon n={s.icon} /> <b>{s.label}</b>{s.dest === "agenda" ? <> · {whenLabel(s)}</> : null}
+                      <small>{s.dest === "agenda" ? "vai pra Agenda e Calendário" : `vai pra ${s.dest === "tarefa" ? "Tarefas" : s.dest === "projeto" ? "Projetos" : "Notas"}`}</small>
+                    </span>
+                    <button className="chip solid" disabled={busy === i.id} onClick={() => send(i, s.dest === "agenda" ? "agenda" : s.dest === "tarefa" ? "Tarefa" : s.dest === "projeto" ? "Projeto" : "Nota", s.title, s)}>Confirmar</button>
+                    <button className="chip" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>Outro destino</button>
+                  </>
+                ) : (
+                  <button className="chip" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>Escolher destino</button>
+                )}
+                <button className="x" onClick={() => discard(i)} aria-label="Descartar"><Icon n="x" /></button>
+              </div>
+              {open === i.id && <Destino item={i} s={s} busy={busy === i.id} send={send} close={() => setOpen(null)} />}
+            </div>
+          );
+        })}
       </div>
     </section>
+  );
+}
+
+/** Painel para escolher (ou corrigir) o destino de um item. */
+function Destino({ item, s, busy, send, close }: { item: InboxItem; s: Suggestion | null; busy: boolean; send: (i: InboxItem, to: string, title: string, s?: Suggestion) => void; close: () => void }) {
+  const [to, setTo] = useState<string>(s?.dest === "agenda" ? "agenda" : "");
+  const [title, setTitle] = useState(s?.title ?? item.content);
+  const st = s?.start ?? new Date();
+  const [d, setD] = useState(ymd(st));
+  const [d2, setD2] = useState(s?.end ? ymd(s.end) : "");
+  const [h, setH] = useState(s?.hasTime ? timeLabel(st) : "");
+  const [k, setK] = useState<EventKind>(s?.kind ?? "reminder");
+  function go(dest: string) {
+    if (dest !== "agenda") { send(item, dest, title); return; }
+    const [y, m, dd] = d.split("-").map(Number); const [hh, mm] = (h || "09:00").split(":").map(Number);
+    const start = new Date(y, m - 1, dd, hh, mm);
+    let end: Date | undefined;
+    if (d2 && d2 > d) { const [y2, m2, e2] = d2.split("-").map(Number); end = new Date(y2, m2 - 1, e2); }
+    const cat: CalCat = k === "birthday" ? "aniversario" : s?.cat && s.cat !== "aniversario" ? s.cat : "viagem";
+    send(item, "agenda", title, { dest: "agenda", title, label: KIND[k], icon: KIND_IC[k], start, end, hasTime: !!h, kind: k, yearly: k === "birthday", cat });
+  }
+  return (
+    <div className="dest">
+      <label>Nome<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <p className="lbl">Para onde vai?</p>
+      <div className="pal">
+        {DESTS.map(([k2, n]) => (
+          <button key={k2} className={`chip ${to === k2 ? "on" : ""}`} disabled={busy} onClick={() => (k2 === "agenda" ? setTo("agenda") : go(k2))}>{n}</button>
+        ))}
+      </div>
+      {to === "agenda" && (
+        <div className="dest-ag">
+          <input type="date" value={d} onChange={(e) => setD(e.target.value)} aria-label="Data" required />
+          <input type="date" value={d2} min={d} onChange={(e) => setD2(e.target.value)} aria-label="Até (opcional)" title="Até (para viagens de vários dias)" />
+          <input type="time" value={h} onChange={(e) => setH(e.target.value)} aria-label="Hora (opcional)" />
+          <select value={k} onChange={(e) => setK(e.target.value as EventKind)} aria-label="Tipo">
+            {Object.entries(KIND).map(([a, b]) => <option key={a} value={a}>{b}</option>)}
+          </select>
+          <button className="btn" disabled={busy || !d} onClick={() => go("agenda")}>Salvar na agenda</button>
+        </div>
+      )}
+      <button className="ghost" style={{ marginTop: 10 }} onClick={close}>Cancelar</button>
+    </div>
   );
 }
 
