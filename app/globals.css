@@ -72,8 +72,8 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .ev{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
 .ev .h{font-family:var(--f-head);font-size:22px;line-height:1.1;white-space:nowrap}.ev .h small{display:block;font-family:var(--f-body);font-size:13px;color:var(--mute)}
 .ev .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-form.add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-form.add input,form.add select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sf);padding:0 12px;font-size:16px}
+form.add,div.add{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+form.add input,form.add select,div.add select{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--sf);padding:0 12px;font-size:16px}
 form.add input[name=t]{flex:1 1 220px}
 .btn{height:44px;border-radius:12px;border:0;background:var(--fill);color:#07100c;padding:0 18px;font-weight:600}
 .pal{display:flex;gap:10px;flex-wrap:wrap}
@@ -95,7 +95,7 @@ form.add input[name=t]{flex:1 1 220px}
 .link{background:none;border:0;color:var(--acc);padding:6px 0;text-align:left}
 .err{color:var(--warn);font-size:14px}
 .modal{position:fixed;inset:0;background:rgb(0 0 0/.4);display:grid;place-items:center;padding:16px;z-index:20}
-.modal>div{background:var(--sf);border-radius:20px;padding:22px;width:min(640px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+.modal>div,.modal>form{background:var(--sf);border-radius:20px;padding:22px;width:min(640px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
 .modal textarea{min-height:240px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:12px;font-size:16px;line-height:1.6;resize:vertical}
 .ghost{background:none;border:1px solid var(--line);border-radius:12px;height:44px;padding:0 16px}
 .x{background:none;border:0;color:var(--mute);width:36px;height:36px;border-radius:8px}.x:hover{color:var(--warn);background:var(--sf2)}
@@ -468,3 +468,6 @@ textarea{font:inherit;color:inherit}
 .hit:hover{border-color:var(--acc)}
 .hit small{display:block;color:var(--mute);font-size:13px}
 .hit mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px}
+/* Tarefas: prioridade, prazo e repetição */
+.row small.tmeta{display:flex;flex-wrap:wrap;gap:4px 10px}
+.tmeta .late{color:#e5484d;font-weight:600}
