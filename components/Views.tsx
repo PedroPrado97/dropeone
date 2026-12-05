@@ -397,6 +397,22 @@ export function Para({ store, say }: P) {
   const areas = data.areas.filter((a) => a.kind === "area" && !a.archived);
   const res = data.areas.filter((a) => a.kind === "resource" && !a.archived);
   const archived = [...data.projects.filter((p) => p.status === "archived"), ...data.areas.filter((a) => a.archived)];
+  /** Apaga de vez itens do Arquivo (e as imagens dos projetos). Notas e tarefas ligadas ficam, só perdem o vínculo. */
+  const purge = async (items: typeof archived) => {
+    const ids = new Set(items.map((x) => x.id));
+    const linked = data.notes.filter((n) => (n.project_id && ids.has(n.project_id)) || (n.area_id && ids.has(n.area_id))).length
+      + data.tasks.filter((t) => t.project_id && ids.has(t.project_id)).length;
+    const pics = items.reduce((s, x) => s + ("status" in x ? clips[x.id] ?? 0 : 0), 0);
+    const what = items.length === 1 ? `“${items[0].name}”` : `os ${items.length} itens do Arquivo`;
+    const extra = [
+      pics ? `${pics} ${pics === 1 ? "imagem anexada também será apagada" : "imagens anexadas também serão apagadas"}.` : "",
+      linked ? `${linked} ${linked === 1 ? "nota ou tarefa ligada continua guardada" : "notas e tarefas ligadas continuam guardadas"}, só perde${linked === 1 ? "" : "m"} o vínculo.` : "",
+    ].filter(Boolean).join(" ");
+    if (!window.confirm(`Excluir ${what} para sempre?\n\nIsso não tem volta.${extra ? " " + extra : ""}`)) return;
+    for (const x of items) await store.remove("status" in x ? "projects" : "areas", x.id);
+    if (linked) await store.reload();
+    say(items.length === 1 ? `“${items[0].name}” foi excluído.` : "Arquivo esvaziado.");
+  };
   return (
     <section>
       <Top title="P.A.R.A." sub="Projetos têm fim. Áreas são responsabilidades contínuas. Recursos são interesses. Arquivo guarda o que saiu de cena." />
@@ -442,9 +458,13 @@ export function Para({ store, say }: P) {
           {archived.length === 0 && <p className="empty">Nada arquivado ainda.</p>}
           {archived.map((x) => (
             <div key={x.id} className="mini"><small>{x.name}</small>
-              <div className="acts"><button className="link" onClick={() => ("status" in x ? store.update("projects", x.id, { status: "active" }) : store.update("areas", x.id, { archived: false }))}>Restaurar</button></div>
+              <div className="acts arq">
+                <button className="link" onClick={() => ("status" in x ? store.update("projects", x.id, { status: "active" }) : store.update("areas", x.id, { archived: false }))}>Restaurar</button>
+                <button className="link danger" onClick={() => purge([x])}>Excluir para sempre</button>
+              </div>
             </div>
           ))}
+          {archived.length > 1 && <button className="ghost danger" style={{ marginTop: 8 }} onClick={() => purge(archived)}>Esvaziar arquivo</button>}
         </div>
       </div>
       {pics && (
