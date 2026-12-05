@@ -103,7 +103,8 @@ form.add input[name=t]{flex:1 1 220px}
 .loading{min-height:60vh;display:grid;place-items:center;color:var(--mute)}
 .mini select{border:0;background:none;color:var(--mute);font-size:13px;padding:0}
 .mini{display:flex;flex-direction:column;gap:2px}
-.mini .acts{display:flex;gap:4px;margin-top:4px}
+.mini .acts{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.mini .acts.arq{gap:16px}.link.danger,.ghost.danger{color:#d64545}.ghost.danger{border-color:#d6454555}
 .user{display:flex;gap:8px;align-items:center}
 
 .hero-band{background:var(--grad);color:#fff;border-radius:20px;padding:18px 20px}
@@ -132,6 +133,7 @@ h1 i{color:var(--fill)}
 .chip,.ghost{border:1.5px solid var(--line);color:var(--ink)}
 .chip::before,.ghost::before{background:var(--mid)}
 .chip:hover,.ghost:hover{color:#fff;border-color:var(--mid)}.chip:hover::before,.ghost:hover::before{transform:none}
+.ghost.danger::before{background:#d64545}.ghost.danger:hover{border-color:#d64545}
 .chip.on{border-color:var(--mid);color:var(--acc);background:color-mix(in srgb,var(--fill) 10%,transparent)}
 .chip.solid{background:#000;color:#fff;border-color:#000}
 .btn:active,.chip:active{transform:none}
