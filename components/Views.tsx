@@ -8,6 +8,8 @@ import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
+import { brl, looksLikeTx, parseTx, type Account } from "@/lib/finance";
+import { useVoice } from "@/lib/useVoice";
 import type { ViewKey } from "./App";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; session: Session };
@@ -157,34 +159,34 @@ function Bubble({ text }: { text: string }) {
   return <div className="bubble" role="status" aria-live="polite" key={text}><span aria-hidden="true">{shown}</span><span className="sr">{text}</span></div>;
 }
 
-type SpeechRec = { lang: string; interimResults: boolean; onresult: (e: { results: { 0: { transcript: string } }[] }) => void; onend: () => void; onerror: () => void; start: () => void; stop: () => void };
 function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
   const [v, setV] = useState("");
-  const [listening, setListening] = useState(false);
-  const rec = useRef<SpeechRec | null>(null);
-  async function submit(e: React.FormEvent) {
-    e.preventDefault(); const t = v.trim(); if (!t) return;
-    setV(""); if (await store.create("inbox", { content: t })) say("Guardado na Caixa de entrada");
+  async function save(text: string) {
+    const t = text.trim(); if (!t) return;
+    setV("");
+    // "gastei 8,97 no uber" goes straight to Finanças; everything else to the inbox.
+    if (looksLikeTx(t)) {
+      const { data: accs } = await supabase.from("fin_accounts").select("id,name,kind,archived").eq("archived", false).order("created_at");
+      const p = parseTx(t, (accs ?? []) as Pick<Account, "id" | "name" | "kind">[]);
+      if (p) {
+        const acc = p.accountId ?? accs?.find((a) => a.kind === "corrente")?.id ?? accs?.[0]?.id ?? null;
+        const { error } = await supabase.from("fin_transactions").insert({ kind: p.kind, amount: p.amount, description: p.description, category: p.category, date: p.date, account_id: acc });
+        if (!error) { say(`Anotado nas Finanças: ${brl(p.amount)} · ${p.category} (${p.description})`); return; }
+      }
+    }
+    if (await store.create("inbox", { content: t })) say("Guardado na Caixa de entrada");
   }
-  function voice() {
-    const W = window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec };
-    const C = W.SpeechRecognition || W.webkitSpeechRecognition;
-    if (!C) { say("Seu navegador não tem ditado por voz. Use o Chrome ou o Safari."); return; }
-    if (listening) { rec.current?.stop(); return; }
-    const r = new C(); r.lang = "pt-BR"; r.interimResults = false;
-    r.onresult = (e) => setV((p) => (p ? p + " " : "") + e.results[0][0].transcript);
-    r.onend = () => setListening(false); r.onerror = () => { setListening(false); say("Não consegui ouvir. Tente de novo."); };
-    rec.current = r; r.start(); setListening(true);
-  }
+  const voice = useVoice((heard) => { if (looksLikeTx(heard)) save(heard); else setV((p) => (p ? p + " " : "") + heard); }, say);
+  const listening = voice.listening;
   return (
     <>
-      <form className="cap" onSubmit={submit}>
+      <form className="cap" onSubmit={(e) => { e.preventDefault(); save(v); }}>
         <input value={v} onChange={(e) => setV(e.target.value)} placeholder={listening ? "Ouvindo…" : "O que está na sua cabeça agora?"} aria-label="Captura rápida" />
-        <button type="button" className="mic" onClick={voice} aria-label="Capturar por voz" aria-pressed={listening} style={listening ? { background: "var(--warn)" } : undefined}>
+        <button type="button" className="mic" onClick={voice.toggle} aria-label="Capturar por voz" aria-pressed={listening} style={listening ? { background: "var(--warn)" } : undefined}>
           <Icon n="mic" color="var(--onDark)" />
         </button>
       </form>
-      <p className="hint">Enter guarda na Caixa de entrada. Você classifica depois, na revisão.</p>
+      <p className="hint">Enter guarda na Caixa de entrada. Gastos como &quot;gastei 30 no almoço&quot; vão direto para Finanças.</p>
     </>
   );
 }

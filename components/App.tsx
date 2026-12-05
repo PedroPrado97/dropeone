@@ -5,11 +5,12 @@ import { supabase } from "@/lib/supabase";
 import { useData } from "@/lib/useData";
 import Icon from "./Icon";
 import Login from "./Login";
+import Financas from "./Financas";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
 export const VIEWS = [
   ["hoje", "Hoje"], ["tarefas", "Tarefas"], ["caixa", "Caixa"], ["projetos", "PARA"],
-  ["notas", "Notas"], ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"],
+  ["notas", "Notas"], ["agenda", "Agenda"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 
@@ -81,7 +82,7 @@ function Shell({ session }: { session: Session }) {
         <label className="search">
           <Icon n="search" />
           <input ref={searchRef} value={q} placeholder="Buscar em tudo" aria-label="Buscar"
-            onChange={(e) => { setQ(e.target.value); if (!["tarefas", "notas", "caixa"].includes(view)) go("tarefas"); }} />
+            onChange={(e) => { setQ(e.target.value); if (!["tarefas", "notas", "caixa", "financas"].includes(view)) go("tarefas"); }} />
           <span className="k">/</span>
         </label>
       </header>
@@ -94,6 +95,7 @@ function Shell({ session }: { session: Session }) {
             {view === "projetos" && <Para {...props} />}
             {view === "notas" && <Notas {...props} />}
             {view === "agenda" && <Agenda {...props} />}
+            {view === "financas" && <Financas say={say} q={q} name={store.data.profile?.display_name?.split(" ")[0] || "Drope"} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
           </>

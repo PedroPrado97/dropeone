@@ -1,0 +1,455 @@
+"use client";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFinance, type FinStore } from "@/lib/useFinance";
+import {
+  ACCOUNT_KIND, accountBalance, avgSurplus, brl, brlShort, budgetStatus, byCategory, catColor, catsFor, categoryIn, dateLabel,
+  goalPlan, inMonth, isQuestion, monthStats, norm, parseMoney, parseTx, periodFrom, shiftYm, sum, ymLabel, ymOf, ymdOf,
+  type Account, type AccountKind, type Tx, type TxKind,
+} from "@/lib/finance";
+import { useVoice } from "@/lib/useVoice";
+import Icon from "./Icon";
+import Dropinho, { type Mood } from "./Dropinho";
+
+type Say = (m: string) => void;
+
+export default function Financas({ say, q, name }: { say: Say; q: string; name: string }) {
+  const fin = useFinance(say);
+  const [ym, setYm] = useState(ymOf(new Date()));
+  const [editing, setEditing] = useState<Tx | null>(null);
+  if (fin.loading) return <div className="loading">Abrindo suas finanças…</div>;
+  const { accounts, txs } = fin.data;
+  const live = accounts.filter((a) => !a.archived);
+  const st = monthStats(txs, ym);
+  const total = live.reduce((s, a) => s + accountBalance(a, txs), 0);
+  const over = fin.data.budgets.some((b) => budgetStatus(b, txs, ym).state === "over");
+  const mood: Mood = over || st.result < 0 ? "worried" : st.savingsRate != null && st.savingsRate >= 0.2 ? "happy" : "ok";
+
+  return (
+    <section className="fin">
+      <div className="top">
+        <div><h2>Finanças</h2><p>Lance gastos falando com o Dropinho. Ele calcula, separa por categoria e acompanha seus planos e metas.</p></div>
+        <div className="month" role="group" aria-label="Mês">
+          <button className="ghost ico" onClick={() => setYm(shiftYm(ym, -1))} aria-label="Mês anterior"><Icon n="left" /></button>
+          <strong>{ymLabel(ym)}</strong>
+          <button className="ghost ico" onClick={() => setYm(shiftYm(ym, 1))} aria-label="Próximo mês"><Icon n="right" /></button>
+        </div>
+      </div>
+
+      <div className="kpis">
+        <Kpi ic="wallet" label="Saldo nas contas" value={brl(total)} sub={`${live.length} ${live.length === 1 ? "conta" : "contas"}`} dark />
+        <Kpi ic="up" label="Receitas do mês" value={brl(st.income)} sub={`${inMonth(txs, ym).filter((t) => t.kind === "income").length} entradas`} tone="pos" />
+        <Kpi ic="down" label="Despesas do mês" value={brl(st.expense)}
+          sub={st.vsPrev == null ? "sem mês anterior pra comparar" : `${st.vsPrev > 0 ? "+" : ""}${Math.round(st.vsPrev * 100)}% vs ${ymLabel(shiftYm(ym, -1), true).toLowerCase()}`} tone="neg" />
+        <Kpi ic="pie" label="Sobra do mês" value={brl(st.result)}
+          sub={st.savingsRate == null ? "lance uma receita pra calcular" : `você guardou ${Math.round(st.savingsRate * 100)}% do que entrou`} tone={st.result >= 0 ? "pos" : "neg"} />
+      </div>
+
+      <div className="fin-cols">
+        <div className="fin-main">
+          <Ranking txs={txs} ym={ym} />
+          <Evolucao txs={txs} ym={ym} />
+          <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} />
+        </div>
+        <aside className="fin-side">
+          <Assistente fin={fin} say={say} name={name} mood={mood} />
+          <Plano fin={fin} ym={ym} />
+          <Orcamentos fin={fin} ym={ym} />
+          <Metas fin={fin} />
+          <Contas fin={fin} ym={ym} />
+        </aside>
+      </div>
+      {editing && <TxEditor key={editing.id} tx={editing} fin={fin} close={() => setEditing(null)} />}
+    </section>
+  );
+}
+
+function Kpi({ ic, label, value, sub, tone, dark }: { ic: string; label: string; value: string; sub: string; tone?: "pos" | "neg"; dark?: boolean }) {
+  return (
+    <div className={`kpi ${dark ? "dark" : ""}`}>
+      <span className={`ic ${tone ?? ""}`}><Icon n={ic} /></span>
+      <div><small>{label}</small><strong className={tone ?? ""}>{value}</strong><em>{sub}</em></div>
+    </div>
+  );
+}
+
+/* ---------------- Assistant (voice + chat) ---------------- */
+type Msg = { from: "me" | "bot"; text: string; txId?: string; undone?: boolean };
+function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: string; mood: Mood }) {
+  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi, ${name}! Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pode perguntar "quanto gastei com mercado este mês?"` }]);
+  const [v, setV] = useState("");
+  const list = useRef<HTMLDivElement>(null);
+  const voice = useVoice((text) => send(text), say);
+  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" }); }, [msgs]);
+
+  async function send(raw: string) {
+    const text = raw.trim(); if (!text) return;
+    setV(""); setMsgs((m) => [...m, { from: "me", text }]);
+    const bot = (t: string, txId?: string) => setMsgs((m) => [...m, { from: "bot", text: t, txId }]);
+    if (isQuestion(text)) { bot(answer(text, fin)); return; }
+    const p = parseTx(text, fin.data.accounts.filter((a) => !a.archived));
+    if (!p) { bot(`Não achei o valor nessa frase. Tenta assim: "gastei 25 no almoço" ou "recebi 1.500 do cliente".`); return; }
+    const acc = p.accountId ?? defaultAccount(fin.data.accounts)?.id ?? null;
+    const tx = await fin.create("fin_transactions", { kind: p.kind, amount: p.amount, description: p.description, category: p.category, date: p.date, account_id: acc });
+    if (!tx) { bot("Não consegui salvar agora. Tenta de novo em instantes?"); return; }
+    const accName = fin.data.accounts.find((a) => a.id === acc)?.name;
+    let extra = "";
+    const b = fin.data.budgets.find((x) => x.category === p.category);
+    if (b && p.kind === "expense") {
+      const s = budgetStatus(b, [...fin.data.txs, tx as Tx], ymOf(new Date()));
+      extra = s.state === "over" ? ` Opa: ${p.category} passou do orçamento em ${brl(-s.left)}.` : s.state === "near" ? ` Atenção: já usou ${Math.round(s.pct * 100)}% do orçamento de ${p.category}.` : ` Ainda cabem ${brl(s.left)} em ${p.category} este mês.`;
+    }
+    bot(`Anotado! ${p.kind === "income" ? "Receita" : "Despesa"} de ${brl(p.amount)} em ${p.category} (${p.description}), ${dateLabel(p.date).toLowerCase()}${accName ? `, na ${accName}` : ""}.${extra}`, tx.id);
+  }
+  async function undo(i: number) {
+    const m = msgs[i]; if (!m.txId) return;
+    await fin.remove("fin_transactions", m.txId);
+    setMsgs((all) => all.map((x, k) => (k === i ? { ...x, undone: true } : x)));
+    say("Lançamento desfeito");
+  }
+
+  return (
+    <div className="box asst">
+      <div className="asst-h">
+        <div className="asst-bot"><Dropinho mood={voice.listening ? "listening" : mood} lookAt={null} /></div>
+        <div><h3>Dropinho financeiro</h3><p>{voice.listening ? "Ouvindo… pode falar." : "Fale ou escreva um gasto, receita ou pergunta."}</p></div>
+      </div>
+      <div className="chat" ref={list} aria-live="polite">
+        {msgs.map((m, i) => (
+          <div key={i} className={`msg ${m.from}`}>
+            <span>{m.text}</span>
+            {m.txId && (m.undone ? <small>Desfeito.</small> : <button className="link" onClick={() => undo(i)}>Desfazer</button>)}
+          </div>
+        ))}
+      </div>
+      <div className="sugs">
+        {["gastei 32 no mercado", "quanto gastei este mês?", "qual meu saldo?"].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}
+      </div>
+      <form className="cap" onSubmit={(e) => { e.preventDefault(); send(v); }}>
+        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={voice.listening ? "Ouvindo…" : "Ex.: gastei 8,97 numa corrida de uber"} aria-label="Fale com o Dropinho" />
+        {v.trim() && <button className="mic send" aria-label="Enviar"><Icon n="send" color="#fff" /></button>}
+        <button type="button" className={`mic ${voice.listening ? "on" : ""}`} onClick={voice.toggle} aria-label="Falar" aria-pressed={voice.listening}><Icon n="mic" color="#fff" /></button>
+      </form>
+    </div>
+  );
+}
+const defaultAccount = (a: Account[]) => a.find((x) => !x.archived && x.kind === "corrente") ?? a.find((x) => !x.archived);
+
+/** Answers simple questions with the user's own numbers. */
+function answer(text: string, fin: FinStore): string {
+  const t = norm(text);
+  const { txs, accounts, budgets, goals } = fin.data;
+  const ym = ymOf(new Date());
+  if (/saldo|quanto (eu )?tenho|dinheiro (eu )?tenho/.test(t)) {
+    const live = accounts.filter((a) => !a.archived);
+    const total = live.reduce((s, a) => s + accountBalance(a, txs), 0);
+    return `Somando suas contas você tem ${brl(total)}. ${live.map((a) => `${a.name}: ${brl(accountBalance(a, txs))}`).join(" · ")}.`;
+  }
+  if (/orcamento|posso gastar|limite/.test(t)) {
+    if (!budgets.length) return "Você ainda não tem orçamentos. Crie um na caixa Orçamentos, por exemplo R$ 800 por mês para Alimentação.";
+    return budgets.map((b) => { const s = budgetStatus(b, txs, ym); return `${b.category}: usou ${brl(s.spent)} de ${brl(s.limit)}${s.left >= 0 ? `, sobram ${brl(s.left)}${s.perDay ? ` (${brl(s.perDay)}/dia)` : ""}` : `, passou ${brl(-s.left)}`}`; }).join(". ") + ".";
+  }
+  if (/meta/.test(t)) {
+    if (!goals.length) return "Nenhuma meta ainda. Crie uma na caixa Metas, tipo \"Reserva de emergência, R$ 10.000 até dezembro\".";
+    const sur = avgSurplus(txs);
+    return goals.map((g) => { const p = goalPlan(g, sur); return `${g.name}: ${Math.round(p.pct * 100)}% (faltam ${brl(p.left)}${p.perMonth ? `, guarde ${brl(p.perMonth)}/mês` : ""})`; }).join(". ") + ".";
+  }
+  const per = periodFrom(t);
+  const inP = txs.filter((x) => x.date >= per.from && x.date <= per.to);
+  const cat = categoryIn(t.replace(/\b(gastei|gasto|recebi|ganhei)\b/g, ""));
+  if (/recebi|ganhei|entrou|receita/.test(t)) {
+    const list = inP.filter((x) => x.kind === "income" && (!cat || x.category === cat));
+    return `Você recebeu ${brl(list.reduce((s, x) => s + x.amount, 0))} ${per.label}${cat ? ` em ${cat}` : ""}.`;
+  }
+  if (/gastei|gasto|despesa|gastando/.test(t)) {
+    const list = inP.filter((x) => x.kind === "expense" && (!cat || x.category === cat));
+    const v = list.reduce((s, x) => s + x.amount, 0);
+    if (cat) return `Você gastou ${brl(v)} com ${cat} ${per.label}, em ${list.length} ${list.length === 1 ? "lançamento" : "lançamentos"}.`;
+    const top = byCategory(inP)[0];
+    return `Você gastou ${brl(v)} ${per.label}.${top ? ` O que mais pesou foi ${top.name} (${brl(top.value)}).` : ""}`;
+  }
+  const st = monthStats(txs, ym);
+  return `Neste mês: entrou ${brl(st.income)}, saiu ${brl(st.expense)}, sobra de ${brl(st.result)}.${st.current && st.expense ? ` No ritmo atual você fecha o mês gastando uns ${brl(st.projected)}.` : ""}`;
+}
+
+/* ---------------- Ranking & evolution ---------------- */
+function Ranking({ txs, ym }: { txs: Tx[]; ym: string }) {
+  const [kind, setKind] = useState<TxKind>("expense");
+  const rows = byCategory(inMonth(txs, ym), kind);
+  const max = rows[0]?.value ?? 0;
+  const total = sum(inMonth(txs, ym), kind);
+  return (
+    <div className="box">
+      <div className="bh"><h3>Ranking de categorias</h3>
+        <div className="pal">{(["expense", "income"] as const).map((k) => <button key={k} className={`chip ${kind === k ? "on" : ""}`} onClick={() => setKind(k)}>{k === "expense" ? "Despesas" : "Receitas"}</button>)}</div>
+      </div>
+      {rows.length === 0 ? <p className="empty">Nada lançado em {ymLabel(ym).toLowerCase()} ainda.</p> : (
+        <div className="rank">
+          {rows.map((r) => (
+            <div key={r.name} className="rk">
+              <span className="nm"><i style={{ background: catColor(r.name) }} />{r.name}</span>
+              <span className="track"><b style={{ width: `${(r.value / max) * 100}%`, background: catColor(r.name) }} /></span>
+              <span className="vl">{brl(r.value)}<small>{Math.round(r.pct * 100)}%</small></span>
+            </div>
+          ))}
+          <p className="foot">Total: <strong>{brl(total)}</strong>{rows[0] && kind === "expense" ? `. ${rows[0].name} é ${Math.round(rows[0].pct * 100)}% dos seus gastos.` : ""}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Evolucao({ txs, ym }: { txs: Tx[]; ym: string }) {
+  const months = [-5, -4, -3, -2, -1, 0].map((i) => shiftYm(ym, i));
+  const rows = months.map((m) => ({ m, inc: sum(inMonth(txs, m), "income"), exp: sum(inMonth(txs, m), "expense") }));
+  const max = Math.max(1, ...rows.flatMap((r) => [r.inc, r.exp]));
+  return (
+    <div className="box">
+      <div className="bh"><h3>Últimos 6 meses</h3><div className="legend"><span><i className="inc" />Receitas</span><span><i className="exp" />Despesas</span></div></div>
+      <div className="evo">
+        {rows.map((r) => (
+          <div key={r.m} className={`col ${r.m === ym ? "cur" : ""}`} title={`${ymLabel(r.m)}: receitas ${brl(r.inc)}, despesas ${brl(r.exp)}`}>
+            <div className="bars"><b className="inc" style={{ height: `${(r.inc / max) * 100}%` }} /><b className="exp" style={{ height: `${(r.exp / max) * 100}%` }} /></div>
+            <small>{ymLabel(r.m, true)}</small>
+            <em className={r.inc - r.exp >= 0 ? "pos" : "neg"}>{r.inc || r.exp ? brlShort(r.inc - r.exp) : "–"}</em>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Transactions ---------------- */
+function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: string; onEdit: (t: Tx) => void }) {
+  const { accounts, txs } = fin.data;
+  const [f, setF] = useState<"all" | TxKind>("all");
+  const [cat, setCat] = useState("");
+  const [form, setForm] = useState({ kind: "expense" as TxKind, amount: "", description: "", category: "Outros", account_id: defaultAccount(accounts)?.id ?? "", date: ymdOf(new Date()) });
+  const list = inMonth(txs, ym).filter((t) => (f === "all" || t.kind === f) && (!cat || t.category === cat) && (!q || norm(t.description + " " + t.category).includes(norm(q))));
+  const cats = [...new Set(inMonth(txs, ym).map((t) => t.category))].sort();
+  const acc = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? "Sem conta";
+  const groups = list.reduce<Record<string, Tx[]>>((g, t) => { (g[t.date] ??= []).push(t); return g; }, {});
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    const amount = parseMoney(form.amount); if (!amount) return;
+    const ok = await fin.create("fin_transactions", { kind: form.kind, amount, description: form.description.trim() || form.category, category: form.category, account_id: form.account_id || null, date: form.date });
+    if (ok) setForm({ ...form, amount: "", description: "" });
+  }
+  return (
+    <div className="box">
+      <div className="bh"><h3>Lançamentos</h3><span className="tag">{list.length}</span></div>
+      <form className="add txf" onSubmit={add}>
+        <select value={form.kind} onChange={(e) => { const k = e.target.value as TxKind; setForm({ ...form, kind: k, category: catsFor(k).at(-1)! }); }} aria-label="Tipo">
+          <option value="expense">Despesa</option><option value="income">Receita</option>
+        </select>
+        <input inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Valor (ex.: 8,97)" aria-label="Valor" required />
+        <input name="t" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Descrição" aria-label="Descrição" />
+        <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} aria-label="Categoria">{catsFor(form.kind).map((c) => <option key={c}>{c}</option>)}</select>
+        <select value={form.account_id} onChange={(e) => setForm({ ...form, account_id: e.target.value })} aria-label="Conta">
+          <option value="">Sem conta</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+        </select>
+        <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Data" required />
+        <button className="btn">Lançar</button>
+      </form>
+      <div className="pal" style={{ marginBottom: 10 }}>
+        {(["all", "expense", "income"] as const).map((k) => <button key={k} className={`chip ${f === k ? "on" : ""}`} onClick={() => setF(k)}>{k === "all" ? "Tudo" : k === "expense" ? "Despesas" : "Receitas"}</button>)}
+        {cats.length > 1 && <select className="field" style={{ width: "auto", height: 36 }} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filtrar categoria"><option value="">Todas as categorias</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>}
+      </div>
+      {list.length === 0 && <p className="empty">Nenhum lançamento{q ? " com essa busca" : ""} em {ymLabel(ym).toLowerCase()}.</p>}
+      {Object.entries(groups).map(([d, items]) => (
+        <div key={d} className="txg">
+          <div className="txd"><span>{dateLabel(d)}</span><span>{brl(items.reduce((s, t) => s + (t.kind === "income" ? t.amount : -t.amount), 0))}</span></div>
+          {items.map((t) => (
+            <div key={t.id} className="tx">
+              <i style={{ background: catColor(t.category) }} />
+              <div className="grow"><span>{t.description}</span><small>{t.category} · {acc(t.account_id)}</small></div>
+              <strong className={t.kind === "income" ? "pos" : "neg"}>{t.kind === "income" ? "+" : "−"} {brl(t.amount)}</strong>
+              <button className="x" onClick={() => onEdit(t)} aria-label="Editar"><Icon n="edit" /></button>
+              <button className="x" onClick={() => fin.remove("fin_transactions", t.id)} aria-label="Apagar"><Icon n="x" /></button>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function TxEditor({ tx, fin, close }: { tx: Tx; fin: FinStore; close: () => void }) {
+  const [f, setF] = useState({ ...tx, amount: String(tx.amount).replace(".", ","), account_id: tx.account_id ?? "" });
+  const cats = catsFor(f.kind).includes(f.category) ? catsFor(f.kind) : [f.category, ...catsFor(f.kind)];
+  function save() {
+    const amount = parseMoney(f.amount); if (!amount) return;
+    fin.update("fin_transactions", tx.id, { kind: f.kind, amount, description: f.description.trim() || f.category, category: f.category, account_id: f.account_id || null, date: f.date });
+    close();
+  }
+  return (
+    <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div role="dialog" aria-label="Editar lançamento">
+        <h3 style={{ margin: 0 }}>Editar lançamento</h3>
+        <div className="form2">
+          <label>Tipo<select className="field" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as TxKind })}><option value="expense">Despesa</option><option value="income">Receita</option></select></label>
+          <label>Valor<input className="field" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
+          <label>Descrição<input className="field" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
+          <label>Categoria<select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>
+          <label>Conta<select className="field" value={f.account_id} onChange={(e) => setF({ ...f, account_id: e.target.value })}><option value="">Sem conta</option>{fin.data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+          <label>Data<input className="field" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+        </div>
+        <div className="pal" style={{ justifyContent: "space-between" }}>
+          <button className="ghost" onClick={() => { fin.remove("fin_transactions", tx.id); close(); }}>Apagar</button>
+          <div className="pal"><button className="ghost" onClick={close}>Cancelar</button><button className="btn" onClick={save}>Salvar</button></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Plan of the month ---------------- */
+function Plano({ fin, ym }: { fin: FinStore; ym: string }) {
+  const { txs, budgets } = fin.data;
+  const st = monthStats(txs, ym);
+  const planned = budgets.reduce((s, b) => s + b.monthly_limit, 0);
+  const forecast = st.income - st.projected;
+  return (
+    <div className="box plan">
+      <h3>Plano do mês</h3>
+      <p>{st.current ? `Faltam ${st.daysLeft} ${st.daysLeft === 1 ? "dia" : "dias"} para o mês acabar.` : ymLabel(ym)}</p>
+      <dl>
+        <dt>Média de gasto por dia</dt><dd>{brl(st.dailyAvg)}</dd>
+        {st.current && <><dt title="Contas fixas + o ritmo dos gastos do dia a dia">Previsão de gastos no mês</dt><dd>{brl(st.projected)}</dd></>}
+        <dt>Orçamento planejado</dt><dd>{planned ? brl(planned) : "–"}</dd>
+        <dt>{st.current ? "Sobra prevista" : "Sobra"}</dt><dd className={forecast >= 0 ? "pos" : "neg"}>{brl(forecast)}</dd>
+      </dl>
+      {st.current && st.income > 0 && forecast < 0 && <p className="warn">No ritmo atual o mês fecha no vermelho. Segure uns {brl(-forecast / Math.max(1, st.daysLeft))} por dia.</p>}
+    </div>
+  );
+}
+
+/* ---------------- Budgets ---------------- */
+function Orcamentos({ fin, ym }: { fin: FinStore; ym: string }) {
+  const { budgets, txs } = fin.data;
+  const free = catsFor("expense").filter((c) => !budgets.some((b) => b.category === c));
+  const [f, setF] = useState({ category: "", limit: "" });
+  async function add(e: React.FormEvent) {
+    e.preventDefault(); const lim = parseMoney(f.limit); const category = f.category || free[0];
+    if (!lim || !category) return;
+    if (await fin.create("fin_budgets", { category, monthly_limit: lim })) setF({ category: "", limit: "" });
+  }
+  return (
+    <div className="box">
+      <h3>Orçamento de despesas</h3>
+      <p>Quanto você se permite gastar por mês em cada categoria.</p>
+      {budgets.map((b) => {
+        const s = budgetStatus(b, txs, ym);
+        return (
+          <div key={b.id} className={`bud ${s.state}`}>
+            <div className="bl"><span><i style={{ background: catColor(b.category) }} />{b.category}</span>
+              <span>{brl(s.spent)} <small>de</small> <LimitInput value={b.monthly_limit} onSave={(v) => fin.update("fin_budgets", b.id, { monthly_limit: v })} /></span></div>
+            <div className="bar"><i style={{ width: `${Math.min(100, s.pct * 100)}%` }} /></div>
+            <small>{s.state === "over" ? `Passou ${brl(-s.left)}` : `Sobram ${brl(s.left)}${s.perDay ? ` · ${brl(s.perDay)} por dia` : ""}`}
+              <button className="link" onClick={() => fin.remove("fin_budgets", b.id)}>remover</button></small>
+          </div>
+        );
+      })}
+      {free.length > 0 && (
+        <form className="add mini-f" onSubmit={add}>
+          <select value={f.category || free[0]} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label="Categoria">{free.map((c) => <option key={c}>{c}</option>)}</select>
+          <input inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} placeholder="Limite/mês" aria-label="Limite por mês" />
+          <button className="btn" aria-label="Criar orçamento"><Icon n="plus" /></button>
+        </form>
+      )}
+    </div>
+  );
+}
+function LimitInput({ value, onSave, signed }: { value: number; onSave: (v: number) => void; signed?: boolean }) {
+  const [v, setV] = useState<string | null>(null);
+  if (v === null) return <button className="link strong" onClick={() => setV(String(value).replace(".", ","))} title="Mudar o limite">{brl(value)}</button>;
+  return <input className="inl" autoFocus inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} aria-label="Novo valor"
+    onBlur={() => {
+      const neg = signed && v.trim().startsWith("-"); const raw = signed ? v.replace("-", "") : v;
+      const n = signed && /^\s*0([.,]0*)?\s*$/.test(raw) ? 0 : parseMoney(raw);
+      if (n != null && (neg ? -n : n) !== value) onSave(neg ? -n : n); setV(null);
+    }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setV(null); }} />;
+}
+
+/* ---------------- Goals ---------------- */
+function Metas({ fin }: { fin: FinStore }) {
+  const { goals, txs } = fin.data;
+  const sur = avgSurplus(txs);
+  const [f, setF] = useState({ name: "", target: "", due: "" });
+  const [adding, setAdding] = useState<string | null>(null);
+  const [amt, setAmt] = useState("");
+  async function add(e: React.FormEvent) {
+    e.preventDefault(); const target = parseMoney(f.target); if (!f.name.trim() || !target) return;
+    if (await fin.create("fin_goals", { name: f.name.trim(), target, due: f.due ? `${f.due}-28` : null })) setF({ name: "", target: "", due: "" });
+  }
+  return (
+    <div className="box">
+      <h3>Metas</h3>
+      <p>Para onde vai o dinheiro que sobra.</p>
+      {goals.map((g) => {
+        const p = goalPlan(g, sur);
+        return (
+          <div key={g.id} className="goal">
+            <div className="bl"><span><Icon n="target" /> {g.name}</span><span>{Math.round(p.pct * 100)}%</span></div>
+            <div className="bar"><i style={{ width: `${p.pct * 100}%` }} /></div>
+            <small>{brl(g.saved)} de {brl(g.target)}
+              {p.left === 0 ? " · Meta batida! 🎉" : p.perMonth ? ` · guarde ${brl(p.perMonth)}/mês até ${ymLabel(g.due!.slice(0, 7), true).toLowerCase()}/${g.due!.slice(2, 4)}` : p.eta ? ` · no seu ritmo, uns ${p.eta} ${p.eta === 1 ? "mês" : "meses"}` : ""}
+            </small>
+            {adding === g.id ? (
+              <form className="add mini-f" onSubmit={(e) => { e.preventDefault(); const n = parseMoney(amt.replace("-", "")); if (n) fin.update("fin_goals", g.id, { saved: Math.max(0, g.saved + (amt.trim().startsWith("-") ? -n : n)) }); setAdding(null); setAmt(""); }}>
+                <input autoFocus inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Quanto guardou? (use - para tirar)" aria-label="Valor guardado" />
+                <button className="btn">OK</button>
+              </form>
+            ) : (
+              <div className="acts"><button className="link" onClick={() => setAdding(g.id)}>Guardar dinheiro</button><button className="link" onClick={() => fin.remove("fin_goals", g.id)}>remover</button></div>
+            )}
+          </div>
+        );
+      })}
+      <form className="add mini-f wrap" onSubmit={add}>
+        <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova meta (ex.: Viagem)" aria-label="Nome da meta" />
+        <input inputMode="decimal" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Valor" aria-label="Valor da meta" />
+        <input type="month" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} aria-label="Até quando (opcional)" title="Até quando (opcional)" />
+        <button className="btn" aria-label="Criar meta"><Icon n="plus" /></button>
+      </form>
+    </div>
+  );
+}
+
+/* ---------------- Accounts ---------------- */
+function Contas({ fin, ym }: { fin: FinStore; ym: string }) {
+  const { accounts, txs } = fin.data;
+  const live = accounts.filter((a) => !a.archived);
+  const [f, setF] = useState({ name: "", kind: "corrente" as AccountKind, balance: "" });
+  const month = useMemo(() => inMonth(txs, ym), [txs, ym]);
+  async function add(e: React.FormEvent) {
+    e.preventDefault(); if (!f.name.trim()) return;
+    const neg = f.balance.trim().startsWith("-");
+    const b = parseMoney(f.balance.replace("-", "")) ?? 0;
+    if (await fin.create("fin_accounts", { name: f.name.trim(), kind: f.kind, initial_balance: neg ? -b : b })) setF({ name: "", kind: "corrente", balance: "" });
+  }
+  return (
+    <div className="box">
+      <h3>Contas</h3>
+      <p>Saldo de hoje. Toque no saldo inicial para ajustar.</p>
+      {live.map((a) => {
+        const inc = month.filter((t) => t.account_id === a.id && t.kind === "income").reduce((s, t) => s + t.amount, 0);
+        const exp = month.filter((t) => t.account_id === a.id && t.kind === "expense").reduce((s, t) => s + t.amount, 0);
+        const bal = accountBalance(a, txs);
+        return (
+          <div key={a.id} className="acc">
+            <div className="bl"><span><Icon n="wallet" /> {a.name}</span><strong className={bal < 0 ? "neg" : ""}>{brl(bal)}</strong></div>
+            <small>{ACCOUNT_KIND[a.kind]} · no mês <span className="pos">+{brl(inc)}</span> <span className="neg">−{brl(exp)}</span></small>
+            <div className="acts"><small>Saldo inicial:</small> <LimitInput signed value={a.initial_balance} onSave={(v) => fin.update("fin_accounts", a.id, { initial_balance: v })} />
+              <button className="link" onClick={() => fin.update("fin_accounts", a.id, { archived: true })}>arquivar</button></div>
+          </div>
+        );
+      })}
+      <form className="add mini-f wrap" onSubmit={add}>
+        <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova conta (ex.: Nubank)" aria-label="Nome da conta" />
+        <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as AccountKind })} aria-label="Tipo de conta">{Object.entries(ACCOUNT_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <input inputMode="decimal" value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo atual" aria-label="Saldo atual" />
+        <button className="btn" aria-label="Criar conta"><Icon n="plus" /></button>
+      </form>
+    </div>
+  );
+}
