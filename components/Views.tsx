@@ -324,7 +324,7 @@ export function Caixa({ store, say, q }: P) {
                 {s ? (
                   <>
                     <span className="guess" title="Sugestão do DROPPEX">
-                      <Icon n={s.icon} /> <b>{s.label}</b>{s.dest === "agenda" ? <> · {whenLabel(s)}</> : null}
+                      <Icon n={s.icon} /> <b>{s.label}</b>{s.dest === "agenda" ? <> · {whenLabel(s)} <button className="lnk" onClick={() => setOpen(i.id)} aria-label="Mudar a data"><Icon n="edit" /> mudar data</button></> : null}
                       <small>{s.dest === "agenda" ? "vai pra Agenda e Calendário" : `vai pra ${s.dest === "tarefa" ? "Tarefas" : s.dest === "projeto" ? "Projetos" : "Notas"}`}</small>
                     </span>
                     <button className="chip solid" disabled={busy === i.id} onClick={() => send(i, s.dest === "agenda" ? "agenda" : s.dest === "tarefa" ? "Tarefa" : s.dest === "projeto" ? "Projeto" : "Nota", s.title, s)}>Confirmar</button>

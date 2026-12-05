@@ -1,3 +1,5 @@
+import { holidays } from "./calendar";
+
 /** Lê o texto de um item da Caixa de entrada e sugere para onde ele deve ir. Sem React aqui (testável com node). */
 
 export type Dest = "agenda" | "tarefa" | "projeto" | "nota";
@@ -44,10 +46,100 @@ function nextDay(d: number, now: Date) {
   return x;
 }
 
-type Found = { start: Date; end?: Date; strong: boolean; cut: string[] };
+type Found = { start: Date; end?: Date; strong: boolean; cut: string[]; holiday?: boolean };
+
+/** Feriados e datas com nome, com apelidos. A data vem de holidays() do Calendário (inclui os móveis, como Corpus Christi). */
+const HOL_ALIASES: [RegExp, string | ((y: number) => Date)][] = [
+  [/corpus\s+christi|corpus\s+cristi|corpus\s+crist/, "Corpus Christi"],
+  [/carnaval/, "Carnaval"],
+  [/quarta(?:-feira)?\s+de\s+cinzas/, "Quarta de Cinzas"],
+  [/sexta(?:-feira)?\s+santa|paixao\s+de\s+cristo/, "Sexta-feira Santa"],
+  [/pascoa/, "Páscoa"],
+  [/tiradentes/, "Tiradentes"],
+  [/dia\s+do\s+trabalh(?:o|ador)/, "Dia do Trabalho"],
+  [/dia\s+das\s+maes/, "Dia das Mães"],
+  [/dia\s+dos\s+pais/, "Dia dos Pais"],
+  [/dia\s+dos\s+namorados/, (y) => new Date(y, 5, 12)],
+  [/independencia/, "Independência"],
+  [/(?:nossa\s+senhora|n\.?\s*sra\.?)\s+aparecida|dia\s+das\s+criancas/, "N. Sra. Aparecida"],
+  [/finados/, "Finados"],
+  [/proclamacao\s+da\s+republica/, "Proclamação da República"],
+  [/consciencia\s+negra/, "Consciência Negra"],
+  [/vespera\s+de\s+natal|noite\s+de\s+natal/, (y) => new Date(y, 11, 24)],
+  [/natal/, "Natal"],
+  [/reveillon|virada\s+do\s+ano|vespera\s+de\s+ano\s+novo/, (y) => new Date(y, 11, 31)],
+  [/ano\s+novo/, "Ano Novo"],
+];
+function holidayDate(name: string | ((y: number) => Date), y: number) {
+  if (typeof name === "function") return name(y);
+  const h = holidays(y).find((x) => x.label === name);
+  if (!h) return null;
+  const [a, b, c] = h.date.split("-").map(Number);
+  return new Date(a, b - 1, c);
+}
+const WD = "(domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira)?";
+
+/** "Corpus Christi", "quinta antes do Corpus Christi", "véspera do Natal", "sábado depois da Páscoa"... */
+function findHoliday(t: string, now: Date): Found | null {
+  for (const [re, name] of HOL_ALIASES) {
+    const hm = t.match(re);
+    if (!hm) continue;
+    let d: Date | null = null;
+    for (const y of [now.getFullYear(), now.getFullYear() + 1]) {
+      const x = holidayDate(name, y);
+      if (x && x >= day0(now)) { d = x; break; }
+    }
+    if (!d) continue;
+    const at = hm.index ?? 0, before = t.slice(0, at);
+    const cut = [hm[0]];
+    // "quinta(-feira) antecedente/anterior/antes do X" ou "quinta depois do X"
+    const rel = before.match(new RegExp(`\\b(?:n[ao]\\s+)?${WD}\\s+(antecedente|anterior|antes|que\\s+antecede|depois|seguinte|apos|que\\s+vem\\s+depois)\\s+(?:a[o]?|d[oa]|ao|o|a)?\\s*$`));
+    if (rel) {
+      const w = DIAS.indexOf(rel[1]);
+      const after = /depois|seguinte|apos|vem/.test(rel[2]);
+      const x = new Date(d);
+      if (x.getDay() !== w) {
+        // Quando o feriado já cai nesse dia da semana, a pessoa quase sempre quer o próprio feriado (o "feriadão").
+        if (after) do x.setDate(x.getDate() + 1); while (x.getDay() !== w);
+        else do x.setDate(x.getDate() - 1); while (x.getDay() !== w);
+      }
+      return { start: x, strong: true, cut: [rel[0] + hm[0], ...cut], holiday: true };
+    }
+    const ves = before.match(/\bvespera\s+(?:d[oa]\s+|de\s+)?$/);
+    if (ves) { const x = new Date(d); x.setDate(x.getDate() - 1); return { start: x, strong: true, cut: [ves[0] + hm[0]], holiday: true }; }
+    const pre = before.match(/\b(?:n[oa]\s+|para\s+o\s+|pro\s+|feriado\s+d[eo]\s+|feriadao\s+d[eo]\s+)$/);
+    return { start: d, strong: true, cut: [(pre?.[0] ?? "") + hm[0]], holiday: true };
+  }
+  return null;
+}
+
+/** "...e volto no domingo", "até segunda", "retorno dia 30": completa o fim de uma viagem. */
+function withReturn(t: string, f: Found): Found {
+  if (f.end) return f;
+  const m = t.match(new RegExp(`(?:,?\\s*e\\s+)?\\b(?:volto|voltando|volta|retorno|retornando|ate)\\s+(?:n[oa]\\s+|o\\s+|a\\s+)?(?:proxim[oa]\\s+)?${WD}`));
+  if (m) {
+    const w = DIAS.indexOf(m[1]);
+    const e = new Date(f.start);
+    do e.setDate(e.getDate() + 1); while (e.getDay() !== w);
+    return { ...f, end: e, cut: [...f.cut, m[0]] };
+  }
+  const n = t.match(/(?:,?\s*e\s+)?\b(?:volto|retorno|ate)\s+(?:n?o\s+)?dia\s+(\d{1,2})\b/);
+  if (n) {
+    const e = new Date(f.start.getFullYear(), f.start.getMonth(), +n[1]);
+    if (e < f.start) e.setMonth(e.getMonth() + 1);
+    return { ...f, end: e, cut: [...f.cut, n[0]] };
+  }
+  return f;
+}
+
 
 /** Acha datas em português no texto. strong = data de verdade (não só "hoje"). cut = pedaços a tirar do título. */
 export function findDate(text: string, now = new Date()): Found | null {
+  const f = findDate0(text, now);
+  return f && !f.end ? withReturn(strip(text), f) : f;
+}
+
+function findDate0(text: string, now: Date): Found | null {
   const t = strip(text);
   let m: RegExpMatchArray | null;
   const MR = strip(MES_RE);
@@ -75,6 +167,8 @@ export function findDate(text: string, now = new Date()): Found | null {
   if ((m = t.match(/\b(?:no\s+)?dia\s+(\d{1,2})\b/)) && +m[1] >= 1 && +m[1] <= 31) {
     return { start: nextDay(+m[1], now), strong: true, cut: [m[0]] };
   }
+  const hol = findHoliday(t, now);
+  if (hol) return withReturn(t, hol);
   if ((m = t.match(/\bdepois\s+de\s+amanha\b/))) return { start: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2), strong: true, cut: [m[0]] };
   if ((m = t.match(/\bamanha\b/))) return { start: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), strong: true, cut: [m[0]] };
   // "sexta", "na próxima segunda", "segunda-feira"
@@ -131,7 +225,7 @@ export function suggest(text: string, now = new Date()): Suggestion | null {
   if (!t) return null;
   const date = findDate(raw, now);
   const time = findTime(raw);
-  const isB = BIRTHDAY.test(t), isT = TRIP.test(t), isM = MEETING.test(t), isMoney = MONEY.test(t);
+  const isB = BIRTHDAY.test(t), isT = TRIP.test(t) || (!!date?.holiday && /\b(?:vou|vamos|ir|indo)\s+(?:pra|para|pro|a|ao)\b/.test(t)), isM = MEETING.test(t), isMoney = MONEY.test(t);
   // "Hoje" sozinho é diário ("hoje eu vim pra roça"); vira agenda só com hora ou assunto de compromisso.
   const dated = date && (date.strong || time || isM || isB);
 
@@ -148,7 +242,8 @@ export function suggest(text: string, now = new Date()): Suggestion | null {
       return { dest: "agenda", title, label: "Aniversário", icon: "cake", start, end, hasTime: false, kind: "birthday", yearly: true, cat: "aniversario" };
     }
     if (isT) {
-      title = tidy(title.replace(/^(?:eu\s+)?(?:vou\s+|vamos\s+|irei\s+)?(?:viajar|viagem|de\s+f[ée]rias|f[ée]rias)\b/i, "Viagem"));
+      const dest = title.match(/\b(?:para|pra|pro|p\/)\s+(.+)$/i);
+      title = dest ? tidy(`Viagem para ${dest[1]}`) : tidy(title.replace(/^(?:eu\s+)?(?:vou\s+|vamos\s+|irei\s+)?(?:viajar|viagem|de\s+f[ée]rias|f[ée]rias)\b/i, "Viagem"));
       if (!/^(viagem|f[ée]rias)/i.test(title)) title = `Viagem: ${title}`;
       return { dest: "agenda", title, label: "Viagem", icon: "send", start, end, hasTime: !!time, kind: "reminder", cat: "viagem" };
     }

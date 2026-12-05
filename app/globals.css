@@ -448,3 +448,5 @@ textarea{font:inherit;color:inherit}
 .undo span{display:inline-flex;align-items:center;gap:8px}.undo svg{width:16px;height:16px}
 .undo .chip{color:var(--onDark);border-color:var(--onDark)}
 @media (max-width:640px){.guess{width:100%}}
+.guess .lnk{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:2px 4px;font-size:13px;color:var(--acc);text-decoration:underline;cursor:pointer;min-height:28px}
+.guess .lnk svg{width:13px;height:13px}
