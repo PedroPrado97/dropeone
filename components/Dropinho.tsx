@@ -18,11 +18,13 @@ const LEFT = { c: 4, r: -9 }, RIGHT = { c: 9, r: -9 };
 type Cell = [number, number];
 const bar = (rows: number[]): Cell[] => rows.flatMap((r) => [[0, r], [1, r]] as Cell[]);
 // Shapes in cells relative to each eye's top-left; `inner` = the column that faces the other eye.
+// Drope's favourite: the little arch ("^^") is Dropinho's everyday face on every screen.
+const ARCH: Cell[] = [[-1, 4], [0, 3], [1, 3], [2, 4], [-1, 5], [2, 5]];
 const SHAPES: Record<Mood | "blink", (inner: number) => Cell[]> = {
-  ok: () => bar([0, 1, 2, 3, 4, 5, 6]),
-  listening: () => bar([1, 2, 3, 4, 5]),
-  happy: () => [[-1, 4], [0, 3], [1, 3], [2, 4], [-1, 5], [2, 5]],
-  worried: (inner) => [...bar([2, 3, 4, 5, 6]), [inner, 1]],
+  ok: () => ARCH,
+  listening: () => ARCH,
+  happy: () => ARCH,
+  worried: () => ARCH,
   sleepy: () => [[-1, 5], [0, 5], [1, 5], [2, 5]],
   blink: () => [[-1, 4], [0, 4], [1, 4], [2, 4]],
 };
@@ -67,7 +69,7 @@ export default function Dropinho({ mood, lookAt, onPoke }: {
     ...shape(1).map(([c, r]) => [LEFT.c + c + gaze.x, LEFT.r + r + gaze.y]),
     ...shape(0).map(([c, r]) => [RIGHT.c + c + gaze.x, RIGHT.r + r + gaze.y]),
   ];
-  const color = mood === "worried" && !poked ? "#ffb02e" : "#7dff52";
+  const color = "#7dff52";
 
   return (
     <div ref={ref} className={`dropinho mood-${mood}${poked ? " poked" : ""}`} role="img" aria-label="Dropinho, o robô do seu segundo cérebro"
