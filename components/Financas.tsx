@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFinance, type FinStore } from "@/lib/useFinance";
 import {
   ACCOUNT_KIND, accountBalance, avgSurplus, brl, brlShort, budgetStatus, byCategory, catColor, catsFor, categoryIn, dateLabel,
-  goalPlan, MIN_DAYS, inMonth, isQuestion, monthStats, norm, parseMoney, parseTx, periodFrom, shiftYm, sum, ymLabel, ymOf, ymdOf,
+  FIXED_CATS, goalPlan, inMonth, isQuestion, monthStats, norm, parseMoney, parseTx, periodFrom, shiftYm, sum, ymLabel, ymOf, ymdOf,
   type Account, type AccountKind, type Tx, type TxKind,
 } from "@/lib/finance";
 import { useVoice } from "@/lib/useVoice";
@@ -64,7 +64,7 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
 
       <div className="fin-cols">
         <div className="fin-main">
-          {tab === "geral" && <><AtePagamento fin={fin} go={() => setTab("plano")} />{self && <Bolsos txs={txs} ym={ym} />}<Ranking txs={txs} ym={ym} /><Evolucao txs={txs} ym={ym} /><Plano fin={fin} ym={ym} /></>}
+          {tab === "geral" && <><AtePagamento fin={fin} go={() => setTab("plano")} />{self && <Bolsos txs={txs} ym={ym} />}<Ranking txs={txs} ym={ym} /><Evolucao txs={txs} ym={ym} /><Plano fin={fin} ym={ym} go={() => setTab("plano")} /></>}
           {tab === "plano" && <><Saude fin={fin} />{persona === "clt" && <DecimoFerias fin={fin} />}{persona === "estudante" && <DicaEstudante />}<Fixos fin={fin} />{persona === "autonomo" && <ImpostoMei fin={fin} say={say} />}<Dividas fin={fin} /><MetasPlan fin={fin} /><Orcamentos fin={fin} ym={ym} /></>}
           {tab === "receber" && self && <AReceber fin={fin} say={say} />}
           {tab === "lanc" && <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} self={self} />}
@@ -330,24 +330,56 @@ function TxEditor({ tx, fin, say, close, self }: { tx: Tx; fin: FinStore; say: S
 }
 
 /* ---------------- Plan of the month ---------------- */
-function Plano({ fin, ym }: { fin: FinStore; ym: string }) {
+/**
+ * Mês atual: renda (Planejamento > Renda e contas fixas) − contas fixas e parcelas − o que já gastou no dia a dia = quanto ainda sobra.
+ * Um gasto avulso não vira previsão: o ritmo diário só entra quando há gastos em pelo menos MIN_DAYS dias diferentes.
+ */
+function Plano({ fin, ym, go }: { fin: FinStore; ym: string; go: () => void }) {
   const { txs, budgets } = fin.data;
   const st = monthStats(txs, ym);
+  const { pic } = computePlan(fin);
   const planned = budgets.reduce((s, b) => s + b.monthly_limit, 0);
-  const forecast = st.income - st.projected;
+  if (!st.current) {
+    const forecast = st.income - st.expense;
+    return (
+      <div className="box plan">
+        <h3>Plano do mês</h3>
+        <p>{ymLabel(ym)}</p>
+        <dl>
+          <dt>Entrou</dt><dd>{brl(st.income)}</dd>
+          <dt>Saiu</dt><dd>{brl(st.expense)}</dd>
+          <dt>Sobra</dt><dd className={forecast >= 0 ? "pos" : "neg"}>{brl(forecast)}</dd>
+        </dl>
+      </div>
+    );
+  }
+  const list = inMonth(txs, ym);
+  // Entradas fora do plano (um freela, um Pix recebido) somam à renda fixa.
+  const extraIn = list.filter((t) => t.kind === "income" && !t.source?.startsWith("rec:")).reduce((s, t) => s + t.amount, 0);
+  const income = pic.income + extraIn;
+  const fixed = pic.committed;
+  // Gastos do dia a dia: tudo que saiu e não foi uma conta fixa/parcela do plano.
+  const daily = list.filter((t) => t.kind === "expense" && !t.source && !(pic.bills > 0 && FIXED_CATS.includes(t.category))).reduce((s, t) => s + t.amount, 0);
+  const left = income - fixed - daily;
+  const perDay = st.daysLeft > 0 ? left / (st.daysLeft + 1) : left;
+  const today = new Date().getDate();
+  const rhythmEnd = st.enough ? income - fixed - (daily / today) * (today + st.daysLeft) : null;
   return (
     <div className="box plan">
       <h3>Plano do mês</h3>
-      <p>{st.current ? `Faltam ${st.daysLeft} ${st.daysLeft === 1 ? "dia" : "dias"} para o mês acabar.` : ymLabel(ym)}</p>
+      <p>Faltam {st.daysLeft} {st.daysLeft === 1 ? "dia" : "dias"} para o mês acabar.</p>
       <dl>
-        {st.current && !st.enough ? <><dt>Gasto até agora</dt><dd>{brl(st.expense)}</dd></> : <><dt>Média de gasto por dia</dt><dd>{brl(st.dailyAvg)}</dd></>}
-        {st.current && st.enough && <><dt title="Contas fixas + o ritmo dos gastos do dia a dia">Previsão de gastos no mês</dt><dd>{brl(st.projected)}</dd></>}
-        <dt>Orçamento planejado</dt><dd>{planned ? brl(planned) : "–"}</dd>
-        <dt>{st.current ? "Sobra prevista" : "Sobra"}</dt>{st.income > 0 ? <dd className={forecast >= 0 ? "pos" : "neg"}>{brl(forecast)}</dd> : <dd>–</dd>}
+        <dt>Renda do mês</dt><dd>{income ? brl(income) : "–"}</dd>
+        <dt>Contas fixas e parcelas</dt><dd>{fixed ? `− ${brl(fixed)}` : "–"}</dd>
+        <dt>Gastos do dia a dia até agora</dt><dd>{daily ? `− ${brl(daily)}` : "–"}</dd>
+        <dt><b>Ainda sobra</b></dt>{income ? <dd className={left >= 0 ? "pos" : "neg"}><b>{brl(left)}</b></dd> : <dd>–</dd>}
+        {income > 0 && left > 0 && <><dt>Dá pra gastar por dia</dt><dd>{brl(perDay)}</dd></>}
+        {rhythmEnd != null && income > 0 && <><dt title="Contando o seu ritmo de gastos do dia a dia até o fim do mês">No seu ritmo, o mês fecha com</dt><dd className={rhythmEnd >= 0 ? "pos" : "neg"}>{brl(rhythmEnd)}</dd></>}
+        {planned > 0 && <><dt>Orçamento planejado</dt><dd>{brl(planned)}</dd></>}
       </dl>
-      {st.current && !st.enough && st.expense > 0 && <p className="hint">Ainda é cedo pra prever o mês: {st.varDays === 1 ? "só 1 dia tem gasto" : `só ${st.varDays} dias têm gastos`}. A previsão aparece quando houver gastos em pelo menos {MIN_DAYS} dias diferentes. Até lá, eu conto só o que já saiu de verdade.</p>}
-      {st.current && st.income === 0 && <p className="hint">Pra calcular a sobra, registre quanto você recebe (renda) em Planejamento.</p>}
-      {st.current && st.income > 0 && forecast < 0 && <p className="warn">No ritmo atual o mês fecha no vermelho. Segure uns {brl(-forecast / Math.max(1, st.daysLeft))} por dia.</p>}
+      {!income && <p className="hint">Pra fazer a conta, cadastre sua renda (salário) e suas contas fixas (internet, Netflix, Spotify…) uma vez só. <button className="link" onClick={go}>Abrir Planejamento</button></p>}
+      {income > 0 && !fixed && <p className="hint">Tem conta fixa todo mês (internet, streaming, aluguel)? <button className="link" onClick={go}>Cadastre em Planejamento</button> que ela já sai da conta.</p>}
+      {income > 0 && left < 0 && <p className="warn">As contas e gastos já passaram da renda do mês em {brl(-left)}.</p>}
     </div>
   );
 }
