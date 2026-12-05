@@ -190,27 +190,32 @@ export function Dividas({ fin }: { fin: FinStore }) {
   const base = payoffPlan(live, 0, false);
   const extra = pic.free > 0 ? Math.round(pic.free / 2 / 10) * 10 : 0;
   const fast = extra > 0 ? payoffPlan(live, extra, true) : null;
-  const [f, setF] = useState({ name: "", kind: "parcelamento" as DebtKind | "boleto", installment: "", left: "", balance: "", rate: "", day: "10" });
+  const [f, setF] = useState({ name: "", kind: "fatura" as DebtKind | "boleto" | "fatura", installment: "", left: "", balance: "", rate: "", day: "10" });
+  const [more, setMore] = useState(false);
+  const reset = () => { setF({ name: "", kind: "fatura", installment: "", left: "", balance: "", rate: "", day: "10" }); setMore(false); };
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const installment = parseMoney(f.installment); if (!f.name.trim() || !installment) return;
     const day = Math.min(31, Math.max(1, Number(f.day) || 10));
-    // Boleto: one-off payment, stored as a 1-installment debt; it leaves the list once paid.
-    if (f.kind === "boleto") {
-      if (await fin.create("fin_debts", { name: f.name.trim(), kind: "outro", installment, installments_left: 1, balance: 0, rate: 0, day, account_id: defaultAcc(fin.data.accounts) }))
-        setF({ name: "", kind: "parcelamento", installment: "", left: "", balance: "", rate: "", day: "10" });
+    const name = f.name.trim(), account_id = defaultAcc(fin.data.accounts);
+    // Card bill: same due day every month, amount changes (adjust it when tapping "Paguei").
+    if (f.kind === "fatura") {
+      if (await fin.create("fin_recurring", { kind: "bill", name, amount: installment, day, category: "Dívidas e parcelas", account_id })) reset();
       return;
     }
-    const left = f.left ? Number(f.left) : null; const bal = parseMoney(f.balance) ?? 0;
-    const rate = f.rate ? Number(f.rate.replace(",", ".")) || 0 : 0;
-    if (!left && !bal) { window.alert("Informe quantas parcelas faltam ou o saldo devedor."); return; }
-    if (await fin.create("fin_debts", { name: f.name.trim(), kind: f.kind, installment, installments_left: left, balance: bal, rate, day: Math.min(31, Math.max(1, Number(f.day) || 10)), account_id: defaultAcc(fin.data.accounts) }))
-      setF({ name: "", kind: "parcelamento", installment: "", left: "", balance: "", rate: "", day: "10" });
+    const left = more && f.left ? Number(f.left) : null; const bal = more ? parseMoney(f.balance) ?? 0 : 0;
+    const rate = more && f.rate ? Number(f.rate.replace(",", ".")) || 0 : 0;
+    // Nothing about installments: it's a one-off payment (boleto). Leaves the list once paid.
+    if (f.kind === "boleto" || (!left && !bal)) {
+      if (await fin.create("fin_debts", { name, kind: "outro", installment, installments_left: 1, balance: 0, rate: 0, day, account_id })) reset();
+      return;
+    }
+    if (await fin.create("fin_debts", { name, kind: f.kind, installment, installments_left: left, balance: bal, rate, day, account_id })) reset();
   }
   return (
     <div className="box">
       <h3>Dívidas</h3>
-      <p>Financiamentos, empréstimos, cartão e parcelamentos.</p>
+      <p>Só precisa de nome, valor e dia do vencimento. Parcelas e juros são opcionais.</p>
       {live.length > 0 && (
         <div className="debt-sum">
           <div><small>Falta pagar</small><strong className="neg">{brl(total)}</strong></div>
@@ -242,9 +247,10 @@ export function Dividas({ fin }: { fin: FinStore }) {
       })}
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Financiamento do carro" aria-label="Nome da dívida" style={{ flexBasis: "100%" }} />
-        <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as DebtKind })} aria-label="Tipo de dívida">{Object.entries(DEBT_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="boleto">Boleto (pagamento único)</option></select>
-        <input inputMode="decimal" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} placeholder={f.kind === "boleto" ? "Valor do boleto" : "Parcela/mês"} aria-label="Valor da parcela" />
-        {f.kind !== "boleto" && <>
+        <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as DebtKind })} aria-label="Tipo de dívida"><option value="fatura">Fatura do cartão (todo mês)</option><option value="boleto">Boleto (paga uma vez)</option>{Object.entries(DEBT_KIND).filter(([k]) => k !== "cartao").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <input inputMode="decimal" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} placeholder={f.kind === "boleto" ? "Valor do boleto" : f.kind === "fatura" ? "Valor da fatura" : "Parcela/mês"} aria-label="Valor da parcela" />
+        {f.kind !== "boleto" && f.kind !== "fatura" && !more && <button type="button" className="link" onClick={() => setMore(true)}>+ parcelas, saldo e juros (opcional)</button>}
+        {f.kind !== "boleto" && f.kind !== "fatura" && more && <>
         <input inputMode="numeric" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value.replace(/\D/g, "") })} placeholder="Faltam (parcelas)" aria-label="Parcelas que faltam" />
         <input inputMode="decimal" value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo devedor (opcional)" aria-label="Saldo devedor" />
         <input inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder="Juros % a.m. (opcional)" aria-label="Juros ao mês" />
@@ -252,6 +258,7 @@ export function Dividas({ fin }: { fin: FinStore }) {
         <input inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="Dia" aria-label="Dia do vencimento" style={{ flex: "0 0 64px" }} />
         <button className="btn" aria-label="Adicionar dívida"><Icon n="plus" /></button>
       </form>
+      {f.kind === "fatura" && <p className="empty sm">A fatura vai para Contas fixas e aparece na agenda todo mês. Quando for pagar, toque em Paguei e ajuste o valor daquele mês.</p>}
     </div>
   );
 }
