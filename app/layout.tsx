@@ -1,7 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "DROPPEX", description: "Seu segundo cérebro" };
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000";
+const description = "Seu segundo cérebro. Tarefas, notas, projetos, agenda e finanças num lugar só.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site),
+  title: "DROPPEX",
+  description,
+  openGraph: { title: "DROPPEX · Seu segundo cérebro", description, siteName: "DROPPEX", type: "website", locale: "pt_BR" },
+  twitter: { card: "summary_large_image", title: "DROPPEX · Seu segundo cérebro", description },
+};
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
