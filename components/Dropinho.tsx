@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
  * eyes removed; the eyes are drawn on top, aligned to the render's LED grid, so they can
  * follow the cursor, blink and change expression.
  */
-export type Mood = "ok" | "happy" | "worried" | "sleepy" | "listening";
+export type Mood = "ok" | "happy" | "worried" | "sleepy" | "listening" | "sad" | "angry";
 
 // LED grid of the 1254x1254 render: cell (c, r) top-left corner and size.
 const cx = (c: number) => 413 + 32 * c;
@@ -18,6 +18,11 @@ const LEFT = { c: 4, r: -9 }, RIGHT = { c: 9, r: -9 };
 type Cell = [number, number];
 const bar = (rows: number[]): Cell[] => rows.flatMap((r) => [[0, r], [1, r]] as Cell[]);
 // Shapes in cells relative to each eye's top-left; `inner` = the column that faces the other eye.
+/** Brow from the outer side to the inner side at the given rows, plus a 2×2 eye under it. */
+const brow = (inner: number, rows: number[]): Cell[] => {
+  const cols = inner ? [-1, 0, 1, 2] : [2, 1, 0, -1];
+  return [...cols.map((c, i) => [c, rows[i]] as Cell), [0, 5], [1, 5], [0, 6], [1, 6]];
+};
 // Drope's favourite: the little arch ("^^") is Dropinho's everyday face on every screen.
 const ARCH: Cell[] = [[-1, 4], [0, 3], [1, 3], [2, 4], [-1, 5], [2, 5]];
 const SHAPES: Record<Mood | "blink", (inner: number) => Cell[]> = {
@@ -25,6 +30,9 @@ const SHAPES: Record<Mood | "blink", (inner: number) => Cell[]> = {
   listening: () => ARCH,
   happy: () => ARCH,
   worried: () => ARCH,
+  // Emotions (red eyes): a slanted brow over a small eye. `inner` = 1 for the left eye.
+  angry: (inner) => brow(inner, [1, 2, 2, 3]),
+  sad: (inner) => brow(inner, [3, 2, 2, 1]),
   sleepy: () => [[-1, 5], [0, 5], [1, 5], [2, 5]],
   blink: () => [[-1, 4], [0, 4], [1, 4], [2, 4]],
 };
@@ -69,7 +77,7 @@ export default function Dropinho({ mood, lookAt, onPoke }: {
     ...shape(1).map(([c, r]) => [LEFT.c + c + gaze.x, LEFT.r + r + gaze.y]),
     ...shape(0).map(([c, r]) => [RIGHT.c + c + gaze.x, RIGHT.r + r + gaze.y]),
   ];
-  const color = "#7dff52";
+  const color = (mood === "sad" || mood === "angry") && !poked ? "#ff4040" : "#7dff52";
 
   return (
     <div ref={ref} className={`dropinho mood-${mood}${poked ? " poked" : ""}`} role="img" aria-label="Dropinho, o robô do seu segundo cérebro"

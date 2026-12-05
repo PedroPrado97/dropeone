@@ -31,7 +31,9 @@ export default function Financas({ say, q, name }: { say: Say; q: string; name: 
   const total = live.reduce((s, a) => s + accountBalance(a, txs), 0);
   const over = fin.data.budgets.some((b) => budgetStatus(b, txs, ym).state === "over");
   const plan = computePlan(fin);
-  const mood: Mood = over || st.result < 0 || plan.pay.available < 0 ? "worried" : st.savingsRate != null && st.savingsRate >= 0.2 ? "happy" : "ok";
+  // Emotions: angry when installments/commitments are bigger than the income, sad when the money is short this month.
+  const angry = plan.pic.income > 0 && (plan.pic.debt > plan.pic.income || plan.pic.free < 0);
+  const mood: Mood = angry ? "angry" : over || st.result < 0 || plan.pay.available < 0 ? "sad" : st.savingsRate != null && st.savingsRate >= 0.2 ? "happy" : "ok";
 
   return (
     <section className="fin">
