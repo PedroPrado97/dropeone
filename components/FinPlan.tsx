@@ -181,6 +181,7 @@ export function Fixos({ fin }: { fin: FinStore }) {
 }
 
 /* ---------------- Debts ---------------- */
+const isBoleto = (d: { kind: string; installments_left: number | null; rate: number; balance: number }) => d.kind === "outro" && d.installments_left != null && d.installments_left <= 1 && !d.rate && !d.balance;
 export function Dividas({ fin }: { fin: FinStore }) {
   const { pic } = computePlan(fin);
   const debts = fin.data.debts;
@@ -189,10 +190,17 @@ export function Dividas({ fin }: { fin: FinStore }) {
   const base = payoffPlan(live, 0, false);
   const extra = pic.free > 0 ? Math.round(pic.free / 2 / 10) * 10 : 0;
   const fast = extra > 0 ? payoffPlan(live, extra, true) : null;
-  const [f, setF] = useState({ name: "", kind: "parcelamento" as DebtKind, installment: "", left: "", balance: "", rate: "", day: "10" });
+  const [f, setF] = useState({ name: "", kind: "parcelamento" as DebtKind | "boleto", installment: "", left: "", balance: "", rate: "", day: "10" });
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const installment = parseMoney(f.installment); if (!f.name.trim() || !installment) return;
+    const day = Math.min(31, Math.max(1, Number(f.day) || 10));
+    // Boleto: one-off payment, stored as a 1-installment debt; it leaves the list once paid.
+    if (f.kind === "boleto") {
+      if (await fin.create("fin_debts", { name: f.name.trim(), kind: "outro", installment, installments_left: 1, balance: 0, rate: 0, day, account_id: defaultAcc(fin.data.accounts) }))
+        setF({ name: "", kind: "parcelamento", installment: "", left: "", balance: "", rate: "", day: "10" });
+      return;
+    }
     const left = f.left ? Number(f.left) : null; const bal = parseMoney(f.balance) ?? 0;
     const rate = f.rate ? Number(f.rate.replace(",", ".")) || 0 : 0;
     if (!left && !bal) { window.alert("Informe quantas parcelas faltam ou o saldo devedor."); return; }
@@ -214,13 +222,13 @@ export function Dividas({ fin }: { fin: FinStore }) {
         <p className="tipbox"><Icon n="bulb" /><span>Se você colocar {brl(extra)} a mais por mês (metade da sua sobra) na dívida com juros mais altos, quita tudo em <b>{endLabel(fast.months)}</b>, {base.months - fast.months} {base.months - fast.months === 1 ? "mês" : "meses"} antes{base.interest - fast.interest > 1 ? `, e economiza ${brl(base.interest - fast.interest)} de juros` : ""}.</span></p>
       )}
       {base.months == null && <p className="warn">Alguma parcela não cobre nem os juros do mês. Essa dívida só cresce: renegocie ou aumente o pagamento.</p>}
-      {debts.map((d) => {
+      {debts.filter((d) => !(isBoleto(d) && debtInfo(d).remaining <= 0)).map((d) => {
         const i = debtInfo(d);
         return (
           <div key={d.id} className={`goal ${i.remaining <= 0 ? "done-d" : ""}`}>
             <div className="bl"><span><Icon n="down" /> {d.name}</span><strong className="neg">{brl(i.remaining)}</strong></div>
-            <small>{DEBT_KIND[d.kind]} · {brl(d.installment)}/mês dia {d.day}
-              {i.months != null && i.remaining > 0 ? ` · ${i.months} ${i.months === 1 ? "parcela" : "parcelas"}, termina em ${addMonthsLabel(Math.max(0, i.months - (d.paid_ym === ymOf(new Date()) ? 0 : 1)))}` : ""}
+            <small>{isBoleto(d) ? `Boleto · vence dia ${d.day}` : `${DEBT_KIND[d.kind]} · ${brl(d.installment)}/mês dia ${d.day}`}
+              {!isBoleto(d) && i.months != null && i.remaining > 0 ? ` · ${i.months} ${i.months === 1 ? "parcela" : "parcelas"}, termina em ${addMonthsLabel(Math.max(0, i.months - (d.paid_ym === ymOf(new Date()) ? 0 : 1)))}` : ""}
               {d.rate ? ` · juros ${String(d.rate).replace(".", ",")}% a.m.` : ""}
               {i.interest ? ` · ${brl(i.interest)} só de juros` : ""}
               {i.months == null && i.remaining > 0 ? " · parcela não cobre os juros!" : ""}
@@ -234,11 +242,13 @@ export function Dividas({ fin }: { fin: FinStore }) {
       })}
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Financiamento do carro" aria-label="Nome da dívida" style={{ flexBasis: "100%" }} />
-        <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as DebtKind })} aria-label="Tipo de dívida">{Object.entries(DEBT_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <input inputMode="decimal" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} placeholder="Parcela/mês" aria-label="Valor da parcela" />
+        <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as DebtKind })} aria-label="Tipo de dívida">{Object.entries(DEBT_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}<option value="boleto">Boleto (pagamento único)</option></select>
+        <input inputMode="decimal" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} placeholder={f.kind === "boleto" ? "Valor do boleto" : "Parcela/mês"} aria-label="Valor da parcela" />
+        {f.kind !== "boleto" && <>
         <input inputMode="numeric" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value.replace(/\D/g, "") })} placeholder="Faltam (parcelas)" aria-label="Parcelas que faltam" />
         <input inputMode="decimal" value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo devedor (opcional)" aria-label="Saldo devedor" />
         <input inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder="Juros % a.m. (opcional)" aria-label="Juros ao mês" />
+        </>}
         <input inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="Dia" aria-label="Dia do vencimento" style={{ flex: "0 0 64px" }} />
         <button className="btn" aria-label="Adicionar dívida"><Icon n="plus" /></button>
       </form>
