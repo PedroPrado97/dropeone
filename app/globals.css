@@ -453,3 +453,18 @@ textarea{font:inherit;color:inherit}
 @media (max-width:640px){.guess{width:100%}}
 .guess .lnk{display:inline-flex;align-items:center;gap:4px;background:none;border:0;padding:2px 4px;font-size:13px;color:var(--acc);text-decoration:underline;cursor:pointer;min-height:28px}
 .guess .lnk svg{width:13px;height:13px}
+/* Botões redondos do topo (busca no celular, engrenagem de Ajustes) */
+.hbtn{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:999px;color:var(--mute);border:1.5px solid var(--line);text-decoration:none}
+.hbtn:hover,.hbtn[aria-current]{color:var(--ink);border-color:var(--acc)}
+.only-phone{display:none}
+@media(max-width:760px){.only-phone{display:grid}}
+.subtabs{margin-bottom:16px}.subtabs a{text-decoration:none}
+/* Busca em tudo */
+.busca-in{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.busca-in input{flex:1}
+.hits{display:grid;gap:18px}
+.hits h3{margin:0 0 6px;font-size:15px;color:var(--mute);display:flex;gap:8px;align-items:center}
+.hit{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 12px;border-radius:10px;background:var(--sf);border:1px solid var(--line);margin-bottom:6px;cursor:pointer;color:inherit;font:inherit}
+.hit:hover{border-color:var(--acc)}
+.hit small{display:block;color:var(--mute);font-size:13px}
+.hit mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:inherit;border-radius:3px}

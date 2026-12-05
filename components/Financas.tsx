@@ -88,7 +88,7 @@ function Kpi({ ic, label, value, sub, tone, dark }: { ic: string; label: string;
 /* ---------------- Assistant (voice + chat) ---------------- */
 type Msg = { from: "me" | "bot"; text: string; txId?: string; undone?: boolean; action?: Reply["action"]; acted?: boolean };
 function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: string; mood: Mood }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi, ${name}! Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pergunte "quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?" ou "quanto falta pra quitar minhas dívidas?"` }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi${name ? `, ${name}` : ""}! Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pergunte "quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?" ou "quanto falta pra quitar minhas dívidas?"` }]);
   const [v, setV] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const voice = useVoice((text) => send(text), say);
