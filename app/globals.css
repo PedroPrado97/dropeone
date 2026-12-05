@@ -538,3 +538,4 @@ textarea{font:inherit;color:inherit}
 .pl-total{font-size:17px;border-bottom:0!important}
 .pl-foot{margin-top:4px}
 @media (max-width:640px){.pl-act{width:100%}.pl-calc input:not([type=checkbox]){width:96px}}
+.ag-edit{display:flex;gap:4px;align-items:center}.ag-edit input{width:80px}

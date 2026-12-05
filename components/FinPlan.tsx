@@ -26,7 +26,8 @@ export function computePlan(fin: FinStore, now = new Date()) {
 const defaultAcc = (a: Account[]) => a.find((x) => !x.archived && x.kind === "corrente")?.id ?? a.find((x) => !x.archived)?.id ?? null;
 
 /** Marks a fixed income, bill or installment as received/paid and records the transaction. */
-export async function payEvent(fin: FinStore, e: Event, say: Say) {
+export async function payEvent(fin: FinStore, ev: Event, say: Say, amount?: number) {
+  const e = amount && amount > 0 ? { ...ev, amount } : ev;
   const today = ymdOf(new Date());
   if (e.kind === "debt") {
     const d = fin.data.debts.find((x) => x.id === e.refId); if (!d) return;
@@ -46,10 +47,12 @@ export async function payEvent(fin: FinStore, e: Event, say: Say) {
 }
 
 /** Undoes the latest "Paguei/Recebi": deletes the transaction it created and reopens that month. */
-export async function undoEvent(fin: FinStore, e: Event, say: Say) {
+export async function undoEvent(fin: FinStore, e0: Event, say: Say) {
+  let e = e0;
   const src = `${e.kind === "debt" ? "debt" : "rec"}:${e.refId}`;
   const tx = fin.data.txs.filter((t) => t.source === src).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   if (tx) await fin.remove("fin_transactions", tx.id);
+  if (tx) e = { ...e, amount: tx.amount };
   const prev = shiftYm(e.ym, -1);
   if (e.kind === "debt") {
     const d = fin.data.debts.find((x) => x.id === e.refId);
@@ -93,12 +96,13 @@ export function Agenda({ fin, say }: { fin: FinStore; say: Say }) {
   const ev = withRunningBalance(upcoming(fin.data.recurring, fin.data.debts, 45), pay.balance);
   // Only the next unpaid occurrence of each item can be marked; later months are just a forecast.
   // Only the latest paid occurrence can be undone.
+  const [edit, setEdit] = useState<{ key: string; v: string } | null>(null);
   const firstOpen = new Set<string>(), lastPaid = new Map<string, string>();
   for (const e of ev) { if (!e.paid && ![...firstOpen].some((k) => k.startsWith(e.refId + ":"))) firstOpen.add(e.key); if (e.paid) lastPaid.set(e.refId, e.key); }
   return (
     <div className="box">
       <div className="bh"><h3>Agenda financeira</h3><span className="tag">próximos 45 dias</span></div>
-      <p>Tudo que vai entrar e sair, com o saldo previsto depois de cada item. Toque em Paguei/Recebi quando acontecer.</p>
+      <p>Tudo que vai entrar e sair, com o saldo previsto depois de cada item. Toque em Paguei/Recebi quando acontecer: dá para ajustar o valor só daquele mês. Para mudar o valor de vez (reajuste), use "valor" em Renda e contas fixas.</p>
       {ev.length === 0 && <p className="empty">Nada agendado. Cadastre renda, contas fixas e dívidas em Planejamento.</p>}
       <div className="agenda">
         {ev.map((e) => (
@@ -112,7 +116,13 @@ export function Agenda({ fin, say }: { fin: FinStore; say: Say }) {
                 ? <button className="chip on" title="Desfazer" onClick={() => undoEvent(fin, e, say)}>{e.kind === "income" ? "Recebido" : "Pago"} · desfazer</button>
                 : <span className="tag ok">{e.kind === "income" ? "Recebido" : "Pago"}</span>)
               : firstOpen.has(e.key)
-                ? <button className="chip" onClick={() => payEvent(fin, e, say)}>{e.kind === "income" ? "Recebi" : "Paguei"}</button>
+                ? (edit?.key === e.key
+                  ? <form className="ag-edit" onSubmit={(x) => { x.preventDefault(); const n = parseMoney(edit.v); if (!n) return; setEdit(null); payEvent(fin, e, say, n); }}>
+                      <input autoFocus inputMode="decimal" aria-label="Valor deste mês" value={edit.v} onChange={(x) => setEdit({ key: e.key, v: x.target.value })} />
+                      <button className="chip on" type="submit">ok</button>
+                      <button className="link" type="button" onClick={() => setEdit(null)}>cancelar</button>
+                    </form>
+                  : <button className="chip" onClick={() => setEdit({ key: e.key, v: String(e.amount).replace(".", ",") })}>{e.kind === "income" ? "Recebi" : "Paguei"}</button>)
                 : <span className="tag">previsto</span>}
           </div>
         ))}
