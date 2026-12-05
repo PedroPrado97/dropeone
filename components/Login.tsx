@@ -25,7 +25,7 @@ export default function Login() {
         <span className="logo" style={{ width: 44, height: 44, borderRadius: 12, display: "grid", placeItems: "center" }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" strokeDasharray="3 3" /></svg>
         </span>
-        <h1>Sinapse</h1>
+        <h1>DROPPEX</h1>
         <p>{mode === "in" ? "Entre no seu segundo cérebro." : "Crie seu acesso. Só você vê seus dados."}</p>
         <input type="email" required autoComplete="email" placeholder="Seu e-mail" value={email} onChange={(e) => setEmail(e.target.value)} />
         <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Senha" value={pass} onChange={(e) => setPass(e.target.value)} />
@@ -39,7 +39,7 @@ export default function Login() {
 function traduz(m: string) {
   if (/Invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
-  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "Este Sinapse é de uso pessoal.";
+  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "O DROPPEX é de uso pessoal.";
   if (/already registered/i.test(m)) return "Esse e-mail já tem conta. Entre com sua senha.";
   if (/rate limit/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
   return m;

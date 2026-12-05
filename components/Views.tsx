@@ -488,14 +488,14 @@ export function Revisao({ store, go }: P) {
 /* ---------------- Ajustes ---------------- */
 export function Ajustes({ store, session, say }: P) {
   const p = store.data.profile;
-  const [brand, setBrand] = useState(p?.brand ?? "Sinapse");
+  const [brand, setBrand] = useState(p?.brand ?? "DROPPEX");
   const [name, setName] = useState(p?.display_name ?? "");
   const [focus, setFocus] = useState(p?.focus_hours ?? 0);
   return (
     <section>
       <Top title="Ajustes" sub="Seu nome, o nome do sistema e o tema." />
       <div className="grid">
-        <form className="box" onSubmit={(e) => { e.preventDefault(); store.saveProfile({ brand: brand.trim() || "Sinapse", display_name: name.trim() || null, focus_hours: focus }); say("Salvo"); }}>
+        <form className="box" onSubmit={(e) => { e.preventDefault(); store.saveProfile({ brand: brand.trim() || "DROPPEX", display_name: name.trim() || null, focus_hours: focus }); say("Salvo"); }}>
           <h3>Identidade</h3><p>Como o sistema chama você e a si mesmo.</p>
           <div style={{ display: "grid", gap: 8 }}>
             <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" aria-label="Seu nome" />
