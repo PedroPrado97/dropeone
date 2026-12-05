@@ -118,7 +118,7 @@ function Shell({ session }: { session: Session }) {
             {(view === "agenda" || view === "calendario") && <CalTabs view={view} />}
             {view === "agenda" && <Agenda {...props} />}
             {view === "calendario" && <Calendario say={say} />}
-            {view === "financas" && <Financas say={say} q="" name={firstName} />}
+            {view === "financas" && <Financas say={say} q="" name={firstName} persona={store.data.profile?.persona ?? null} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
