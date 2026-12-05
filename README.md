@@ -1,6 +1,6 @@
 # DROPPEX
 
-Segundo cérebro pessoal no método de Tiago Forte (CODE e PARA), com a identidade visual da Drope Studio.
+Organizador pessoal no método de Tiago Forte (CODE e PARA), com a identidade visual da Drope Studio.
 
 - **Front-end:** Next.js 16 (React 19), App Router.
 - **Back-end:** Supabase (Postgres + Auth). Cada tabela tem Row Level Security: cada usuário só vê os próprios dados.

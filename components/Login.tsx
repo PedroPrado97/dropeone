@@ -25,7 +25,7 @@ export default function Login() {
       <form onSubmit={submit}>
         <img src="/droppex-icon.png" alt="" width={56} height={56} style={{ display: "block", objectFit: "contain" }} />
         <h1>DROPPEX</h1>
-        <p>{mode === "in" ? "Entre no seu segundo cérebro." : "Crie seu acesso. Só você vê seus dados."}</p>
+        <p>{mode === "in" ? "Entre no seu DROPPEX." : "Crie seu acesso. Só você vê seus dados."}</p>
         <input type={mode === "in" ? "text" : "email"} required autoComplete={mode === "in" ? "username" : "email"} autoCapitalize="none" autoCorrect="off" placeholder={mode === "in" ? "E-mail ou usuário" : "Seu e-mail"} value={email} onChange={(e) => setEmail(e.target.value)} />
         <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Senha" value={pass} onChange={(e) => setPass(e.target.value)} />
         <button className="btn" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
