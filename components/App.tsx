@@ -9,13 +9,14 @@ import Financas from "./Financas";
 import Calendario from "./Calendario";
 import Admin from "./Admin";
 import Busca from "./Busca";
+import Boasvindas from "./Boasvindas";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
 /** Todas as telas (endereços #...). Só as de NAV aparecem no menu; o resto abre por botões. */
 export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
-  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"],
+  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 const NAV: ViewKey[] = ["hoje", "caixa", "tarefas", "projetos", "notas", "calendario", "financas"];
@@ -29,7 +30,7 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
-  if (session === undefined) return <div className="loading">Carregando…</div>;
+  if (session === undefined) return <Loading />;
   if (!session) return <Login />;
   return <Shell session={session} />;
 }
@@ -106,9 +107,9 @@ function Shell({ session }: { session: Session }) {
         <a className="hbtn" href="#ajustes" aria-label={isAdmin ? "Ajustes e Admin" : "Ajustes"} title="Ajustes" aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
       </header>
       <main>
-        {store.loading ? <div className="loading">Abrindo seu segundo cérebro…</div> : (
+        {store.loading ? <Loading /> : (
           <>
-            {view === "hoje" && <Hoje {...props} />}
+            {(view === "hoje" || view === "tutorial") && <Hoje {...props} />}
             {view === "busca" && <Busca {...props} />}
             {view === "tarefas" && <Tarefas {...props} />}
             {view === "caixa" && <Caixa {...props} />}
@@ -124,6 +125,9 @@ function Shell({ session }: { session: Session }) {
           </>
         )}
       </main>
+      {!store.loading && (store.data.profile?.welcomed === false || view === "tutorial") && (
+        <Boasvindas store={store} onlyTour={store.data.profile?.welcomed !== false} close={() => { if (view === "tutorial") go("hoje"); }} />
+      )}
       <div id="toast" role="status" className={toast ? "on" : ""}>{toast}</div>
     </>
   );
@@ -137,4 +141,9 @@ function CalTabs({ view }: { view: ViewKey }) {
       <a role="tab" aria-selected={view === "agenda"} className={`chip ${view === "agenda" ? "on" : ""}`} href="#agenda">Compromissos</a>
     </div>
   );
+}
+
+/** Enquanto carrega: só o ícone do Dropinho respirando, sem texto. */
+function Loading() {
+  return <div className="loading" role="status" aria-label="Carregando"><img className="breathe" src="/droppex-icon.png" alt="" width={64} height={64} /></div>;
 }

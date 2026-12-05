@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Store } from "@/lib/useData";
-import type { CalEvent, EventKind, InboxItem, Note, ProjectStatus, Task } from "@/lib/types";
+import type { CalEvent, EventKind, InboxItem, Note, Persona, ProjectStatus, Task } from "@/lib/types";
+import { PERSONAS, personaLabel } from "@/lib/persona";
 import { PRIORITY, PRIORITY_COLOR, REPEAT_LABEL, REPEAT_SHORT, dueLabel, isLate, isToday, nextDue, sortTasks, type Repeat } from "@/lib/tasks";
 import { daysBetween, suggest, whenLabel, type CalCat, type Suggestion } from "@/lib/inbox";
 import { addMarks, removeMarks } from "@/lib/calMarks";
@@ -737,6 +738,14 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
               </button>
             ))}
           </div>
+        </div>
+        <div className="box">
+          <h3>Seu perfil</h3><p>{p?.persona ? personaLabel(p.persona) : "Ainda não escolhido."} Muda as dicas e o que aparece em Finanças.</p>
+          <select className="field" value={p?.persona ?? ""} onChange={(e) => { store.saveProfile({ persona: (e.target.value || null) as Persona | null }); say("Perfil salvo"); }} aria-label="Seu perfil">
+            <option value="">Escolher…</option>
+            {PERSONAS.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.label}</option>)}
+          </select>
+          <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do Dropinho de novo</a></p>
         </div>
         <div className="box">
           <h3>Conta</h3><p>{loginLabel(session.user.email ?? "")}</p>

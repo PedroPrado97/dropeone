@@ -1,0 +1,191 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import type { Store } from "@/lib/useData";
+import type { Persona } from "@/lib/types";
+import { PERSONAS, STARTER, TIP } from "@/lib/persona";
+import { answer } from "@/lib/ajuda";
+import Dropinho from "./Dropinho";
+import Icon from "./Icon";
+
+type Msg = { from: "bot" | "me"; text: string };
+type Step = "espera" | "nome" | "perfil" | "areas" | "tour" | "duvidas";
+
+/** Conversa com o Dropinho: boas-vindas (nome e perfil), áreas prontas e o tutorial. Pode pular a qualquer hora. */
+export default function Boasvindas({ store, onlyTour, close }: { store: Store; onlyTour?: boolean; close: () => void }) {
+  const p = store.data.profile;
+  const [msgs, setMsgs] = useState<Msg[]>([]);
+  const [step, setStep] = useState<Step>(onlyTour ? "tour" : "espera");
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState("");
+  const [persona, setPersona] = useState<Persona | null>(p?.persona ?? null);
+  const [pick, setPick] = useState<string[]>([]);
+  const end = useRef<HTMLDivElement>(null);
+  const first = (store.data.profile?.display_name || "").split(" ")[0];
+
+  // Falas em fila: a primeira aparece sozinha, as outras quando a pessoa toca no Dropinho (ou em Próximo).
+  const pending = useRef<string[]>([]);
+  const after = useRef<(() => void) | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  async function show(l: string) {
+    setTyping(true);
+    await new Promise((r) => setTimeout(r, Math.min(1100, 300 + l.length * 8)));
+    setTyping(false);
+    setMsgs((m) => [...m, { from: "bot", text: l }]);
+  }
+  async function bot(lines: string[], then?: () => void) {
+    pending.current = lines.slice(1); after.current = then ?? null;
+    await show(lines[0]);
+    settle();
+  }
+  function settle() {
+    if (pending.current.length) { setWaiting(true); return; }
+    setWaiting(false);
+    const f = after.current; after.current = null; f?.();
+  }
+  async function poke() {
+    if (typing || !pending.current.length) return;
+    const l = pending.current.shift()!; setWaiting(false);
+    await show(l);
+    settle();
+  }
+  const me = (t: string) => setMsgs((m) => [...m, { from: "me", text: t }]);
+
+  useEffect(() => {
+    if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
+    const known = p?.display_name?.split(" ")[0];
+    bot([
+      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no DROPPEX! 🎉 Eu sou o Dropinho, o seu segundo cérebro.`,
+      "Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima.",
+      "A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌",
+      known ? "Primeiro, me conta: o que melhor descreve você hoje?" : "Primeiro: como posso te chamar?",
+    ], () => setStep(known ? "perfil" : "nome"));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, typing, step]);
+
+  async function sendName(e: React.FormEvent) {
+    e.preventDefault(); const n = text.trim(); if (!n) return;
+    setText(""); me(n); await store.saveProfile({ display_name: n });
+    setStep("espera");
+    bot([`Prazer, ${n.split(" ")[0]}! 😄`, "O que melhor descreve você hoje?"], () => setStep("perfil"));
+  }
+  async function choosePersona(id: Persona) {
+    const pz = PERSONAS.find((x) => x.id === id)!;
+    setPersona(id); setStep("espera"); me(`${pz.emoji} ${pz.label}`); store.saveProfile({ persona: id });
+    const have = new Set(store.data.areas.map((a) => a.name.toLowerCase()));
+    const s = STARTER[id];
+    const fresh = [...s.areas, ...s.resources].filter((x) => !have.has(x.toLowerCase()));
+    setPick(fresh);
+    if (!fresh.length) return bot(["Show! Você já tem as áreas que eu ia sugerir. 👌"], () => startTour(id));
+    bot(["Show! Separei umas Áreas (coisas que você cuida sempre) e Recursos (assuntos que te interessam) pra você já começar organizado.", "Toque nelas pra tirar o que não fizer sentido:"], () => setStep("areas"));
+  }
+  async function confirmAreas() {
+    if (!persona) return;
+    const s = STARTER[persona];
+    const rows = pick.map((name) => ({ name, kind: s.resources.includes(name) ? "resource" as const : "area" as const }));
+    setStep("espera");
+    me(rows.length ? `Pode criar (${rows.length})` : "Não quero nenhuma agora");
+    for (const r of rows) await store.create("areas", r);
+    bot([rows.length ? "Prontinho, criei tudo. Você muda quando quiser em Projetos." : "Tranquilo, você cria quando quiser em Projetos.", "Agora o tour: vou te mostrar cada parte do DROPPEX. Toque em mim pra seguir."], () => startTour(persona));
+  }
+
+  const tips = (pz: Persona | null = persona): string[] => [
+    "📥 **Caixa de entrada.** Tudo que passar pela sua cabeça, você joga no campo \"O que está na sua cabeça agora?\" na tela Hoje. Pode falar pelo microfone. Eu leio e sugiro onde guardar: é só confirmar.",
+    "✅ **Tarefas.** Coisas pra fazer. Dá pra pôr data, repetir (tipo \"pagar aluguel todo mês\") e prioridade. As atrasadas ficam em vermelho.",
+    "📁 **Projetos (método P.A.R.A.).** Projeto tem fim (uma viagem, um trabalho). Área é o que você cuida sempre (saúde, casa). Recurso é assunto que te interessa. Arquivo guarda o que acabou.",
+    "💡 **Notas.** Ideias, resumos e prints. Cada vez que você volta numa nota, destaca o mais importante: isso se chama resumo progressivo.",
+    "📅 **Calendário.** O planejamento do seu ano (palavra do ano, metas por trimestre, hábitos) e seus compromissos com dia e hora.",
+    "💰 **Finanças.** Escreva \"gastei 30 no almoço\" que eu lanço sozinho. E pergunte \"quanto sobra até o salário?\".",
+    ...(pz ? [TIP[pz]] : []),
+    "🔍 A lupa acha qualquer coisa, e toda sexta tem a **Revisão semanal** no Hoje. A engrenagem ⚙️ guarda seu nome, o tema escuro e este tutorial.",
+  ];
+  function startTour(pz: Persona | null = persona) {
+    setStep("tour");
+    const all = tips(pz);
+    pending.current = [...all, "É isso! Ficou alguma dúvida? Pode me perguntar aqui embaixo. Quando quiser, toque em Começar a usar."];
+    after.current = () => setStep("duvidas");
+    setWaiting(true);
+  }
+  async function ask(e: React.FormEvent) {
+    e.preventDefault(); const q = text.trim(); if (!q) return;
+    setText(""); me(q);
+    const rest = pending.current, then = after.current; // não perde o lugar no tour
+    await show(answer(q));
+    pending.current = rest; after.current = then;
+  }
+  async function finish(skipped = false) {
+    // Quem pula sem ter nenhuma área ganha um começo genérico.
+    if (skipped && !store.data.areas.length) {
+      const s = STARTER[persona ?? "outro"];
+      for (const name of s.areas) await store.create("areas", { name, kind: "area" });
+      for (const name of s.resources) await store.create("areas", { name, kind: "resource" });
+    }
+    await store.saveProfile({ welcomed: true, ...(skipped ? {} : { tour_done: true }) });
+    close();
+  }
+
+  const inTour = step === "tour" || step === "duvidas";
+  return (
+    <div className="welcome" role="dialog" aria-label="Boas-vindas do Dropinho">
+      <div className="w-box">
+        <div className="w-top">
+          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label="Próxima mensagem do Dropinho"><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
+          <div><strong>Dropinho</strong><small>{typing ? "digitando…" : "seu segundo cérebro"}</small></div>
+          <button className="ghost" onClick={() => finish(true)}>{onlyTour ? "Fechar" : "Pular introdução"}</button>
+        </div>
+        <div className="w-chat" aria-live="polite">
+          {msgs.map((m, i) => <div key={i} className={`w-msg ${m.from}`}>{rich(m.text)}</div>)}
+          {typing && <div className="w-msg bot typing" aria-label="Dropinho digitando"><i /><i /><i /></div>}
+          {waiting && !typing && <button className="w-next" onClick={poke}>Próximo ▸ <small>(ou toque no Dropinho)</small></button>}
+          <div ref={end} />
+        </div>
+        {!typing && step !== "espera" && (
+          <div className="w-act">
+            {step === "nome" && (
+              <form className="w-in" onSubmit={sendName}>
+                <input className="field" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Seu nome ou apelido" aria-label="Seu nome" />
+                <button className="btn" aria-label="Enviar"><Icon n="send" /></button>
+              </form>
+            )}
+            {step === "perfil" && (
+              <div className="w-opts">
+                {PERSONAS.map((x) => (
+                  <button key={x.id} className="w-opt" onClick={() => choosePersona(x.id)}>
+                    <span>{x.emoji}</span><span>{x.label}<small>{x.hint}</small></span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {step === "areas" && persona && (
+              <>
+                <div className="pal" style={{ marginBottom: 10 }}>
+                  {[...STARTER[persona].areas, ...STARTER[persona].resources].filter((n) => !store.data.areas.some((a) => a.name.toLowerCase() === n.toLowerCase())).map((n) => (
+                    <button key={n} className={`chip ${pick.includes(n) ? "on" : ""}`} aria-pressed={pick.includes(n)} onClick={() => setPick(pick.includes(n) ? pick.filter((x) => x !== n) : [...pick, n])}>
+                      {pick.includes(n) && <Icon n="check" />} {n}{STARTER[persona].resources.includes(n) ? " · recurso" : ""}
+                    </button>
+                  ))}
+                </div>
+                <button className="btn" onClick={confirmAreas}>{pick.length ? `Criar ${pick.length} ${pick.length === 1 ? "item" : "itens"}` : "Continuar sem criar"}</button>
+              </>
+            )}
+            {inTour && (
+              <>
+                <form className="w-in" onSubmit={ask}>
+                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte algo, ex.: como crio uma tarefa?" aria-label="Pergunte ao Dropinho" />
+                  <button className="btn" aria-label="Perguntar"><Icon n="send" /></button>
+                </form>
+                <div className="pal" style={{ marginTop: 8 }}>
+                  <button className={step === "duvidas" ? "btn" : "ghost"} onClick={() => finish(false)}>{onlyTour ? "Terminar" : "Começar a usar"}</button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** **negrito** simples nas falas. */
+function rich(t: string) {
+  return t.split(/(\*\*[^*]+\*\*)/).map((s, i) => (s.startsWith("**") ? <b key={i}>{s.slice(2, -2)}</b> : s));
+}
