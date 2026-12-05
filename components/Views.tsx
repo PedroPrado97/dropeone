@@ -19,6 +19,8 @@ import { useVoice } from "@/lib/useVoice";
 import type { ViewKey } from "./App";
 import Anexos, { Clip } from "./Anexos";
 import { useAttachmentCounts } from "@/lib/attachments";
+import { isRich } from "@/lib/plano";
+import PlanoCard from "./Plano";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
@@ -176,6 +178,11 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
     const t = text.trim(); if (!t) return;
     setV("");
     // "gastei 8,97 no uber" goes straight to Finanças; everything else to the inbox.
+    // Mensagem completa (datas + gastos + viagem...) vai para a Caixa, onde é separada em partes.
+    if (isRich(t)) {
+      if (await store.create("inbox", { content: t })) say("Mensagem completa! Separei em partes na Caixa de entrada, é só conferir.");
+      return;
+    }
     if (looksLikeTx(t)) {
       const { data: accs } = await supabase.from("fin_accounts").select("id,name,kind,archived").eq("archived", false).order("created_at");
       const p = parseTx(t, (accs ?? []) as Pick<Account, "id" | "name" | "kind">[]);
@@ -187,7 +194,7 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
     }
     if (await store.create("inbox", { content: t })) say("Guardado na Caixa de entrada");
   }
-  const voice = useVoice((heard) => { if (looksLikeTx(heard)) save(heard); else setV((p) => (p ? p + " " : "") + heard); }, say);
+  const voice = useVoice((heard) => { if (looksLikeTx(heard) && !isRich(heard)) save(heard); else setV((p) => (p ? p + " " : "") + heard); }, say);
   const listening = voice.listening;
   return (
     <>
@@ -329,6 +336,7 @@ export function Caixa({ store, say, q }: P) {
   const undoTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const now = new Date();
   const guesses = useMemo(() => new Map(data.inbox.map((i) => [i.id, suggest(i.content, now)])), [data.inbox]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [plain, setPlain] = useState<string[]>([]); // itens "ricos" que a pessoa quis tratar como um item só
 
   function offerUndo(u: Undo) {
     setUndo(u); clearTimeout(undoTimer.current);
@@ -398,6 +406,12 @@ export function Caixa({ store, say, q }: P) {
         {items.length === 0 && <div className="box"><h3>Caixa vazia.</h3><p>Tudo classificado. Capture algo novo na aba Hoje.</p></div>}
         {items.map((i) => {
           const s = guesses.get(i.id) ?? null;
+          if (!plain.includes(i.id) && isRich(i.content)) return (
+            <div key={i.id} className="inb">
+              <PlanoCard item={i} store={store} say={say} single={() => setPlain([...plain, i.id])}
+                finish={async (text, undoAll) => { await store.remove("inbox", i.id); offerUndo({ text, run: async () => { await undoAll(); await restore(i); } }); }} />
+            </div>
+          );
           return (
             <div key={i.id} className="inb">
               <div className="row">

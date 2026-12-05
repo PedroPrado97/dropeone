@@ -4,6 +4,7 @@ import type { Store } from "@/lib/useData";
 import type { Persona } from "@/lib/types";
 import { PERSONAS, STARTER, TIP } from "@/lib/persona";
 import { answer } from "@/lib/ajuda";
+import { isRich } from "@/lib/plano";
 import Dropinho from "./Dropinho";
 import Icon from "./Icon";
 
@@ -110,7 +111,9 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     e.preventDefault(); const q = text.trim(); if (!q) return;
     setText(""); me(q);
     const rest = pending.current, then = after.current; // não perde o lugar no tour
-    await show(answer(q, first));
+    if (isRich(q) && (await store.create("inbox", { content: q }))) {
+      await show("Opa, mensagem completa! 🧠 Separei tudo por área (datas, tarefas e gastos, com a conta somada). Tá esperando você na **Caixa de entrada** pra confirmar.");
+    } else await show(answer(q, first));
     pending.current = rest; after.current = then;
   }
   async function finish(skipped = false) {

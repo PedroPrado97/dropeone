@@ -513,3 +513,28 @@ textarea{font:inherit;color:inherit}
 .chat-cta{display:inline-flex;align-items:center;gap:8px;margin:10px 0 18px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
 .chat-cta small{font-weight:400;color:var(--mute)}
 .chat-cta:hover{border-color:var(--acc);color:var(--acc)}
+
+/* Mensagem completa (Caixa de entrada): partes por área */
+.plano{display:grid;gap:8px;border:1px dashed var(--acc);border-radius:16px;padding:14px;background:var(--bg)}
+.plano h4{display:flex;align-items:center;gap:6px;margin:8px 0 0;font-size:14px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.plano h4 svg{width:16px;height:16px}
+.plano ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pl-top small,.pl-row small{display:block;font-size:13px;color:var(--mute)}
+.pl-orig summary{cursor:pointer;font-size:13px;color:var(--mute)}.pl-orig p{font-size:14px;margin:6px 0 0;color:var(--mute)}
+.pl-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.pl-row>svg{width:18px;height:18px;flex:none}
+.pl-row .grow{flex:1 1 200px;min-width:0}
+.pl-row.done{opacity:.75}.pl-row.done b{text-decoration:none}.pl-row.skipped{opacity:.55}.pl-row.skipped b{text-decoration:line-through}
+.pl-act{display:inline-flex;align-items:center;gap:6px}
+.pl-costs li{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 2px;border-bottom:1px solid var(--line)}
+.pl-costs label{display:inline-flex;align-items:center;gap:8px}
+.pl-fuel{display:grid!important;grid-template-columns:1fr auto}
+.pl-calc,.pl-conta,.pl-note{grid-column:1/-1}
+.pl-calc{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+.pl-calc label{display:grid;gap:4px;font-size:12px;color:var(--mute)}
+.pl-calc input:not([type=checkbox]){width:110px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--sf);color:var(--ink)}
+.pl-calc .pl-round{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink);padding-bottom:6px}
+.pl-conta{font-size:14px;color:var(--ink)}.pl-note{font-size:12px;color:var(--mute)}
+.pl-total{font-size:17px;border-bottom:0!important}
+.pl-foot{margin-top:4px}
+@media (max-width:640px){.pl-act{width:100%}.pl-calc input:not([type=checkbox]){width:96px}}

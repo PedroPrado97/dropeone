@@ -28,9 +28,9 @@ const MES_RE = "(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setem
 const DIAS = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
 const UF = new Set("ac al ap am ba ce df es go ma mt ms mg pa pb pr pe pi rj rn rs ro rr sc sp se to bh".split(" "));
 
-const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const mesIdx = (m: string) => { const k = strip(m).replace(".", "").slice(0, 3); return MESES.findIndex((x) => x.startsWith(k)); };
-const day0 = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+export const day0 = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 
 /** Próxima data com esse dia/mês a partir de hoje (se já passou neste ano, vai pro ano que vem). */
 function nextDayMonth(d: number, m: number, now: Date, y?: number) {
