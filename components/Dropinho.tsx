@@ -23,6 +23,8 @@ const brow = (inner: number, rows: number[]): Cell[] => {
   const cols = inner ? [-1, 0, 1, 2] : [2, 1, 0, -1];
   return [...cols.map((c, i) => [c, rows[i]] as Cell), [0, 5], [1, 5], [0, 6], [1, 6]];
 };
+/** Frowning mouth (absolute grid cells), centred between the eyes. */
+const FROWN: Cell[] = [[6, -1], [7, -1], [8, -1], [5, 0], [9, 0], [4, 1], [10, 1]];
 // Drope's favourite: the little arch ("^^") is Dropinho's everyday face on every screen.
 const ARCH: Cell[] = [[-1, 4], [0, 3], [1, 3], [2, 4], [-1, 5], [2, 5]];
 const SHAPES: Record<Mood | "blink", (inner: number) => Cell[]> = {
@@ -76,6 +78,8 @@ export default function Dropinho({ mood, lookAt, onPoke }: {
   const cells = [
     ...shape(1).map(([c, r]) => [LEFT.c + c + gaze.x, LEFT.r + r + gaze.y]),
     ...shape(0).map(([c, r]) => [RIGHT.c + c + gaze.x, RIGHT.r + r + gaze.y]),
+    // Sad gets a little frown under the eyes so it can't be mistaken for a smile.
+    ...(mood === "sad" && !poked && !blink ? FROWN.map(([c, r]) => [c + gaze.x, r + gaze.y]) : []),
   ];
   const color = (mood === "sad" || mood === "angry") && !poked ? "#ff4040" : "#7dff52";
 
