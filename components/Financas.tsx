@@ -9,6 +9,8 @@ import {
 import { useVoice } from "@/lib/useVoice";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
+import Anexos, { Clip } from "./Anexos";
+import { useAttachmentCounts } from "@/lib/attachments";
 
 type Say = (m: string) => void;
 
@@ -58,7 +60,7 @@ export default function Financas({ say, q, name }: { say: Say; q: string; name: 
           <Contas fin={fin} ym={ym} />
         </aside>
       </div>
-      {editing && <TxEditor key={editing.id} tx={editing} fin={fin} close={() => setEditing(null)} />}
+      {editing && <TxEditor key={editing.id} tx={editing} fin={fin} say={say} close={() => setEditing(null)} />}
     </section>
   );
 }
@@ -221,6 +223,7 @@ function Evolucao({ txs, ym }: { txs: Tx[]; ym: string }) {
 /* ---------------- Transactions ---------------- */
 function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: string; onEdit: (t: Tx) => void }) {
   const { accounts, txs } = fin.data;
+  const clips = useAttachmentCounts("fin_transactions");
   const [f, setF] = useState<"all" | TxKind>("all");
   const [cat, setCat] = useState("");
   const [form, setForm] = useState({ kind: "expense" as TxKind, amount: "", description: "", category: "Outros", account_id: defaultAccount(accounts)?.id ?? "", date: ymdOf(new Date()) });
@@ -261,8 +264,9 @@ function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: str
           {items.map((t) => (
             <div key={t.id} className="tx">
               <i style={{ background: catColor(t.category) }} />
-              <div className="grow"><span>{t.description}</span><small>{t.category} · {acc(t.account_id)}</small></div>
+              <div className="grow"><span>{t.description}<Clip n={clips[t.id]} /></span><small>{t.category} · {acc(t.account_id)}</small></div>
               <strong className={t.kind === "income" ? "pos" : "neg"}>{t.kind === "income" ? "+" : "−"} {brl(t.amount)}</strong>
+              <button className="x" onClick={() => onEdit(t)} aria-label="Anexar comprovante" title="Anexar comprovante"><Icon n="clip" /></button>
               <button className="x" onClick={() => onEdit(t)} aria-label="Editar"><Icon n="edit" /></button>
               <button className="x" onClick={() => fin.remove("fin_transactions", t.id)} aria-label="Apagar"><Icon n="x" /></button>
             </div>
@@ -273,7 +277,7 @@ function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: str
   );
 }
 
-function TxEditor({ tx, fin, close }: { tx: Tx; fin: FinStore; close: () => void }) {
+function TxEditor({ tx, fin, say, close }: { tx: Tx; fin: FinStore; say: Say; close: () => void }) {
   const [f, setF] = useState({ ...tx, amount: String(tx.amount).replace(".", ","), account_id: tx.account_id ?? "" });
   const cats = catsFor(f.kind).includes(f.category) ? catsFor(f.kind) : [f.category, ...catsFor(f.kind)];
   function save() {
@@ -293,6 +297,7 @@ function TxEditor({ tx, fin, close }: { tx: Tx; fin: FinStore; close: () => void
           <label>Conta<select className="field" value={f.account_id} onChange={(e) => setF({ ...f, account_id: e.target.value })}><option value="">Sem conta</option>{fin.data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           <label>Data<input className="field" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
         </div>
+        <Anexos table="fin_transactions" id={tx.id} say={say} label="Comprovantes" hint="Foto da nota fiscal, recibo ou print do Pix. Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
         <div className="pal" style={{ justifyContent: "space-between" }}>
           <button className="ghost" onClick={() => { fin.remove("fin_transactions", tx.id); close(); }}>Apagar</button>
           <div className="pal"><button className="ghost" onClick={close}>Cancelar</button><button className="btn" onClick={save}>Salvar</button></div>
