@@ -11,6 +11,10 @@ import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import Anexos, { Clip } from "./Anexos";
 import { useAttachmentCounts } from "@/lib/attachments";
+import { Agenda, AtePagamento, Dividas, Fixos, MetasPlan, Saude, computePlan, planAnswer, type Reply } from "./FinPlan";
+
+const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
+type Tab = (typeof TABS)[number][0];
 
 type Say = (m: string) => void;
 
@@ -18,18 +22,21 @@ export default function Financas({ say, q, name }: { say: Say; q: string; name: 
   const fin = useFinance(say);
   const [ym, setYm] = useState(ymOf(new Date()));
   const [editing, setEditing] = useState<Tx | null>(null);
+  const [tab, setTab] = useState<Tab>(q ? "lanc" : "geral");
+  useEffect(() => { if (q) setTab("lanc"); }, [q]);
   if (fin.loading) return <div className="loading">Abrindo suas finanças…</div>;
   const { accounts, txs } = fin.data;
   const live = accounts.filter((a) => !a.archived);
   const st = monthStats(txs, ym);
   const total = live.reduce((s, a) => s + accountBalance(a, txs), 0);
   const over = fin.data.budgets.some((b) => budgetStatus(b, txs, ym).state === "over");
-  const mood: Mood = over || st.result < 0 ? "worried" : st.savingsRate != null && st.savingsRate >= 0.2 ? "happy" : "ok";
+  const plan = computePlan(fin);
+  const mood: Mood = over || st.result < 0 || plan.pay.available < 0 ? "worried" : st.savingsRate != null && st.savingsRate >= 0.2 ? "happy" : "ok";
 
   return (
     <section className="fin">
       <div className="top">
-        <div><h2>Finanças</h2><p>Lance gastos falando com o Dropinho. Ele calcula, separa por categoria e acompanha seus planos e metas.</p></div>
+        <div><h2>Finanças</h2><p>Seu assistente financeiro: quanto você já tem comprometido antes de receber, plano para quitar dívidas e quanto guardar para cada meta. Fale com o Dropinho.</p></div>
         <div className="month" role="group" aria-label="Mês">
           <button className="ghost ico" onClick={() => setYm(shiftYm(ym, -1))} aria-label="Mês anterior"><Icon n="left" /></button>
           <strong>{ymLabel(ym)}</strong>
@@ -46,18 +53,20 @@ export default function Financas({ say, q, name }: { say: Say; q: string; name: 
           sub={st.savingsRate == null ? "lance uma receita pra calcular" : `você guardou ${Math.round(st.savingsRate * 100)}% do que entrou`} tone={st.result >= 0 ? "pos" : "neg"} />
       </div>
 
+      <div className="tabs" role="tablist">
+        {TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{n}</button>)}
+      </div>
+
       <div className="fin-cols">
         <div className="fin-main">
-          <Ranking txs={txs} ym={ym} />
-          <Evolucao txs={txs} ym={ym} />
-          <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} />
+          {tab === "geral" && <><AtePagamento fin={fin} go={() => setTab("plano")} /><Ranking txs={txs} ym={ym} /><Evolucao txs={txs} ym={ym} /><Plano fin={fin} ym={ym} /></>}
+          {tab === "plano" && <><Saude fin={fin} /><Fixos fin={fin} /><Dividas fin={fin} /><MetasPlan fin={fin} /><Orcamentos fin={fin} ym={ym} /></>}
+          {tab === "lanc" && <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} />}
+          {tab === "contas" && <Contas fin={fin} ym={ym} />}
         </div>
         <aside className="fin-side">
           <Assistente fin={fin} say={say} name={name} mood={mood} />
-          <Plano fin={fin} ym={ym} />
-          <Orcamentos fin={fin} ym={ym} />
-          <Metas fin={fin} />
-          <Contas fin={fin} ym={ym} />
+          <Agenda fin={fin} say={say} />
         </aside>
       </div>
       {editing && <TxEditor key={editing.id} tx={editing} fin={fin} say={say} close={() => setEditing(null)} />}
@@ -75,9 +84,9 @@ function Kpi({ ic, label, value, sub, tone, dark }: { ic: string; label: string;
 }
 
 /* ---------------- Assistant (voice + chat) ---------------- */
-type Msg = { from: "me" | "bot"; text: string; txId?: string; undone?: boolean };
+type Msg = { from: "me" | "bot"; text: string; txId?: string; undone?: boolean; action?: Reply["action"]; acted?: boolean };
 function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: string; mood: Mood }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi, ${name}! Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pode perguntar "quanto gastei com mercado este mês?"` }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi, ${name}! Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pergunte "quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?" ou "quanto falta pra quitar minhas dívidas?"` }]);
   const [v, setV] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const voice = useVoice((text) => send(text), say);
@@ -87,6 +96,8 @@ function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: s
     const text = raw.trim(); if (!text) return;
     setV(""); setMsgs((m) => [...m, { from: "me", text }]);
     const bot = (t: string, txId?: string) => setMsgs((m) => [...m, { from: "bot", text: t, txId }]);
+    const planned = planAnswer(text, fin);
+    if (planned) { setMsgs((m) => [...m, { from: "bot", text: planned.text, action: planned.action }]); return; }
     if (isQuestion(text)) { bot(answer(text, fin)); return; }
     const p = parseTx(text, fin.data.accounts.filter((a) => !a.archived));
     if (!p) { bot(`Não achei o valor nessa frase. Tenta assim: "gastei 25 no almoço" ou "recebi 1.500 do cliente".`); return; }
@@ -119,12 +130,13 @@ function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: s
         {msgs.map((m, i) => (
           <div key={i} className={`msg ${m.from}`}>
             <span>{m.text}</span>
+            {m.action && (m.acted ? <small>Feito.</small> : <button className="link" onClick={async () => { const a = m.action!; setMsgs((all) => all.map((x, k) => (k === i ? { ...x, acted: true } : x))); const r = await a.run(); setMsgs((all) => [...all, { from: "bot", text: r }]); }}>{m.action.label}</button>)}
             {m.txId && (m.undone ? <small>Desfeito.</small> : <button className="link" onClick={() => undo(i)}>Desfazer</button>)}
           </div>
         ))}
       </div>
       <div className="sugs">
-        {["gastei 32 no mercado", "quanto gastei este mês?", "qual meu saldo?"].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}
+        {["quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?", "quanto falta pra quitar minhas dívidas?", "posso gastar 300?", "gastei 32 no mercado", "quanto gastei este mês?"].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}
       </div>
       <form className="cap" onSubmit={(e) => { e.preventDefault(); send(v); }}>
         <input value={voice.listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={voice.listening} placeholder={voice.listening ? "Ouvindo… pode falar" : "Ex.: gastei 8,97 numa corrida de uber"} aria-label="Fale com o Dropinho" />
@@ -373,51 +385,6 @@ function LimitInput({ value, onSave, signed }: { value: number; onSave: (v: numb
       const n = signed && /^\s*0([.,]0*)?\s*$/.test(raw) ? 0 : parseMoney(raw);
       if (n != null && (neg ? -n : n) !== value) onSave(neg ? -n : n); setV(null);
     }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setV(null); }} />;
-}
-
-/* ---------------- Goals ---------------- */
-function Metas({ fin }: { fin: FinStore }) {
-  const { goals, txs } = fin.data;
-  const sur = avgSurplus(txs);
-  const [f, setF] = useState({ name: "", target: "", due: "" });
-  const [adding, setAdding] = useState<string | null>(null);
-  const [amt, setAmt] = useState("");
-  async function add(e: React.FormEvent) {
-    e.preventDefault(); const target = parseMoney(f.target); if (!f.name.trim() || !target) return;
-    if (await fin.create("fin_goals", { name: f.name.trim(), target, due: f.due ? `${f.due}-28` : null })) setF({ name: "", target: "", due: "" });
-  }
-  return (
-    <div className="box">
-      <h3>Metas</h3>
-      <p>Para onde vai o dinheiro que sobra.</p>
-      {goals.map((g) => {
-        const p = goalPlan(g, sur);
-        return (
-          <div key={g.id} className="goal">
-            <div className="bl"><span><Icon n="target" /> {g.name}</span><span>{Math.round(p.pct * 100)}%</span></div>
-            <div className="bar"><i style={{ width: `${p.pct * 100}%` }} /></div>
-            <small>{brl(g.saved)} de {brl(g.target)}
-              {p.left === 0 ? " · Meta batida! 🎉" : p.perMonth ? ` · guarde ${brl(p.perMonth)}/mês até ${ymLabel(g.due!.slice(0, 7), true).toLowerCase()}/${g.due!.slice(2, 4)}` : p.eta ? ` · no seu ritmo, uns ${p.eta} ${p.eta === 1 ? "mês" : "meses"}` : ""}
-            </small>
-            {adding === g.id ? (
-              <form className="add mini-f" onSubmit={(e) => { e.preventDefault(); const n = parseMoney(amt.replace("-", "")); if (n) fin.update("fin_goals", g.id, { saved: Math.max(0, g.saved + (amt.trim().startsWith("-") ? -n : n)) }); setAdding(null); setAmt(""); }}>
-                <input autoFocus inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Quanto guardou? (use - para tirar)" aria-label="Valor guardado" />
-                <button className="btn">OK</button>
-              </form>
-            ) : (
-              <div className="acts"><button className="link" onClick={() => setAdding(g.id)}>Guardar dinheiro</button><button className="link" onClick={() => fin.remove("fin_goals", g.id)}>remover</button></div>
-            )}
-          </div>
-        );
-      })}
-      <form className="add mini-f wrap" onSubmit={add}>
-        <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova meta (ex.: Viagem)" aria-label="Nome da meta" />
-        <input inputMode="decimal" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Valor" aria-label="Valor da meta" />
-        <input type="month" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} aria-label="Até quando (opcional)" title="Até quando (opcional)" />
-        <button className="btn" aria-label="Criar meta"><Icon n="plus" /></button>
-      </form>
-    </div>
-  );
 }
 
 /* ---------------- Accounts ---------------- */
