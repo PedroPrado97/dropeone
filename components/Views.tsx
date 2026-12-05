@@ -276,7 +276,7 @@ export function Para({ store, say }: P) {
   const archived = [...data.projects.filter((p) => p.status === "archived"), ...data.areas.filter((a) => a.archived)];
   return (
     <section>
-      <Top title="PARA" sub="Projetos têm fim. Áreas são responsabilidades contínuas. Recursos são interesses. Arquivo guarda o que saiu de cena." />
+      <Top title="P.A.R.A." sub="Projetos têm fim. Áreas são responsabilidades contínuas. Recursos são interesses. Arquivo guarda o que saiu de cena." />
       <div className="cols">
         <div>
           <h3>Projetos<span className="tag">{activeProjects(store).length}</span></h3>
