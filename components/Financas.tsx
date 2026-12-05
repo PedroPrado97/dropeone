@@ -127,7 +127,7 @@ function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: s
         {["gastei 32 no mercado", "quanto gastei este mês?", "qual meu saldo?"].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}
       </div>
       <form className="cap" onSubmit={(e) => { e.preventDefault(); send(v); }}>
-        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={voice.listening ? "Ouvindo…" : "Ex.: gastei 8,97 numa corrida de uber"} aria-label="Fale com o Dropinho" />
+        <input value={voice.listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={voice.listening} placeholder={voice.listening ? "Ouvindo… pode falar" : "Ex.: gastei 8,97 numa corrida de uber"} aria-label="Fale com o Dropinho" />
         {v.trim() && <button className="mic send" aria-label="Enviar"><Icon n="send" color="#fff" /></button>}
         <button type="button" className={`mic ${voice.listening ? "on" : ""}`} onClick={voice.toggle} aria-label="Falar" aria-pressed={voice.listening}><Icon n="mic" color="#fff" /></button>
       </form>

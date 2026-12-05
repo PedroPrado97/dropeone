@@ -183,7 +183,7 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
   return (
     <>
       <form className="cap" onSubmit={(e) => { e.preventDefault(); save(v); }}>
-        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={listening ? "Ouvindo…" : "O que está na sua cabeça agora?"} aria-label="Captura rápida" />
+        <input value={listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={listening} placeholder={listening ? "Ouvindo… pode falar" : "O que está na sua cabeça agora?"} aria-label="Captura rápida" />
         <button type="button" className="mic" onClick={voice.toggle} aria-label="Capturar por voz" aria-pressed={listening} style={listening ? { background: "var(--warn)" } : undefined}>
           <Icon n="mic" color="var(--onDark)" />
         </button>
