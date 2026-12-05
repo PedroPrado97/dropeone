@@ -518,6 +518,7 @@ export function Ajustes({ store, session, say }: P) {
         </div>
         <div className="box">
           <h3>Conta</h3><p>{session.user.email}</p>
+          {session.user.app_metadata?.role === "admin" && <p><a href="#admin">Abrir a aba Admin (testadores)</a></p>}
           <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> Sair</span></button>
         </div>
       </div>

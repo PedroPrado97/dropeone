@@ -1,0 +1,118 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+type Tester = { id: string; email: string; name: string; admin: boolean; active: boolean; created_at: string; last_sign_in_at: string | null };
+type Body = { action: string; id?: string; email?: string; password?: string; name?: string };
+
+// Fala com a função "admin-testers" no servidor do Supabase (onde fica a chave secreta).
+async function call<T>(body: Body): Promise<T> {
+  const { data, error } = await supabase.functions.invoke("admin-testers", { body });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await (error as { context?: Response }).context?.json())?.error ?? msg; } catch { /* mantém a mensagem */ }
+    throw new Error(msg);
+  }
+  return data as T;
+}
+
+const newPassword = () => {
+  const abc = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const n = crypto.getRandomValues(new Uint32Array(10));
+  return Array.from(n, (x) => abc[x % abc.length]).join("");
+};
+const when = (s: string | null) => (s ? new Date(s).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) : "nunca");
+
+export default function Admin({ say }: { say: (m: string) => void }) {
+  const [list, setList] = useState<Tester[] | null>(null);
+  const [err, setErr] = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [pass, setPass] = useState(newPassword);
+  const [busy, setBusy] = useState("");
+  const [done, setDone] = useState<{ name: string; email: string; pass: string } | null>(null);
+
+  const load = useCallback(async () => {
+    try { setList((await call<{ users: Tester[] }>({ action: "list" })).users); setErr(""); }
+    catch (e) { setErr((e as Error).message); setList([]); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault(); setBusy("new"); setErr("");
+    try {
+      await call({ action: "create", name, email, password: pass });
+      setDone({ name: name.trim(), email: email.trim().toLowerCase(), pass });
+      setName(""); setEmail(""); setPass(newPassword());
+      say("Testador cadastrado"); load();
+    } catch (e) { setErr((e as Error).message); }
+    setBusy("");
+  }
+
+  async function act(t: Tester, action: "activate" | "deactivate" | "delete" | "password") {
+    if (action === "delete" && !window.confirm(`Apagar a conta de ${t.name || t.email}? Tudo o que a pessoa guardou some junto e não dá para desfazer.`)) return;
+    const pw = action === "password" ? newPassword() : undefined;
+    setBusy(t.id); setErr("");
+    try {
+      await call({ action, id: t.id, password: pw });
+      if (pw) setDone({ name: t.name, email: t.email, pass: pw });
+      say({ activate: "Acesso reativado", deactivate: "Acesso desativado", delete: "Conta apagada", password: "Senha nova criada" }[action]);
+      load();
+    } catch (e) { setErr((e as Error).message); }
+    setBusy("");
+  }
+
+  const site = typeof window !== "undefined" ? window.location.origin : "";
+  const recado = done ? `Oi, ${done.name.split(" ")[0]}! Seu acesso ao DROPPEX:\n${site}\nE-mail: ${done.email}\nSenha: ${done.pass}` : "";
+  const testers = (list ?? []).filter((u) => !u.admin);
+
+  return (
+    <section>
+      <div className="top"><div><h2>Admin</h2><p>Só você vê esta aba. Cadastre quem vai testar o DROPPEX. Cada pessoa vê apenas os próprios dados.</p></div></div>
+      <div className="grid">
+        <form className="box" onSubmit={create}>
+          <h3>Novo testador</h3><p>A conta já nasce pronta para entrar. Depois é só mandar o recado com a senha.</p>
+          <div style={{ display: "grid", gap: 8 }}>
+            <input className="field" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome" aria-label="Nome" />
+            <input className="field" required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="E-mail" aria-label="E-mail" />
+            <div style={{ display: "flex", gap: 8 }}>
+              <input className="field" required minLength={8} value={pass} onChange={(e) => setPass(e.target.value)} placeholder="Senha" aria-label="Senha" style={{ flex: 1 }} />
+              <button type="button" className="chip" onClick={() => setPass(newPassword())}>Gerar outra</button>
+            </div>
+            <button className="btn" disabled={busy === "new"}>{busy === "new" ? "Cadastrando…" : "Cadastrar testador"}</button>
+          </div>
+        </form>
+        {done && (
+          <div className="box">
+            <h3>Recado para {done.name.split(" ")[0] || done.email}</h3><p>Copie e mande pelo WhatsApp. A senha só aparece agora.</p>
+            <pre style={{ whiteSpace: "pre-wrap", font: "inherit", background: "var(--sf2)", borderRadius: 12, padding: 12, margin: "0 0 10px" }}>{recado}</pre>
+            <div style={{ display: "flex", gap: 8 }}>
+              <button className="btn" onClick={() => navigator.clipboard.writeText(recado).then(() => say("Recado copiado"))}>Copiar recado</button>
+              <button className="ghost" onClick={() => setDone(null)}>Fechar</button>
+            </div>
+          </div>
+        )}
+      </div>
+      {err && <p className="err" role="alert" style={{ marginTop: 12 }}>{err}</p>}
+
+      <h3 style={{ margin: "28px 0 10px" }}>Testadores {list && <span className="tag">{testers.length}</span>}</h3>
+      {list === null ? <div className="empty">Carregando…</div> : testers.length === 0 ? (
+        <div className="empty">Ninguém cadastrado ainda. Use o formulário acima.</div>
+      ) : (
+        <div className="list">
+          {testers.map((t) => (
+            <div key={t.id} className="row" style={t.active ? undefined : { opacity: 0.6 }}>
+              <div className="grow">{t.name || t.email} <span className={`tag ${t.active ? "ok" : ""}`}>{t.active ? "Ativo" : "Desativado"}</span>
+                <small>{t.email} · criado em {when(t.created_at)} · último acesso: {when(t.last_sign_in_at)}</small>
+              </div>
+              <button className="chip" disabled={busy === t.id} onClick={() => act(t, "password")}>Nova senha</button>
+              <button className="chip" disabled={busy === t.id} onClick={() => act(t, t.active ? "deactivate" : "activate")}>{t.active ? "Desativar" : "Reativar"}</button>
+              <button className="chip" disabled={busy === t.id} onClick={() => act(t, "delete")} style={{ color: "var(--warn)" }}>Apagar</button>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="hint">Desativar bloqueia a entrada mas guarda os dados da pessoa. Apagar remove a conta e tudo o que ela guardou.</p>
+    </section>
+  );
+}

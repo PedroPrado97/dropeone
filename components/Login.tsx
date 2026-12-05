@@ -37,9 +37,10 @@ export default function Login() {
 }
 
 function traduz(m: string) {
+  if (/banned/i.test(m)) return "Seu acesso está pausado. Fale com o Drope.";
   if (/Invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
-  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "O DROPPEX é de uso pessoal.";
+  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "O DROPPEX é só para convidados.";
   if (/already registered/i.test(m)) return "Esse e-mail já tem conta. Entre com sua senha.";
   if (/rate limit/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
   return m;

@@ -7,11 +7,12 @@ import Icon from "./Icon";
 import Login from "./Login";
 import Financas from "./Financas";
 import Calendario from "./Calendario";
+import Admin from "./Admin";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
 export const VIEWS = [
   ["hoje", "Hoje"], ["tarefas", "Tarefas"], ["caixa", "Caixa"], ["projetos", "P.A.R.A."],
-  ["notas", "Notas"], ["agenda", "Agenda"], ["calendario", "Calendário"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"],
+  ["notas", "Notas"], ["agenda", "Agenda"], ["calendario", "Calendário"], ["financas", "Finanças"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 
@@ -34,6 +35,12 @@ function Shell({ session }: { session: Session }) {
     setToast(m); clearTimeout(timer.current); timer.current = setTimeout(() => setToast(""), 3000);
   }, []);
   const store = useData(session.user.id, say);
+  // Aba Admin só para o dono. Lê do servidor (getUser) para não depender de um login antigo.
+  const [isAdmin, setIsAdmin] = useState(session.user.app_metadata?.role === "admin");
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => { if (data.user) setIsAdmin(data.user.app_metadata?.role === "admin"); });
+  }, []);
+  const views = VIEWS.filter(([k]) => k !== "admin" || isAdmin);
   const [view, setView] = useState<ViewKey>("hoje");
   const [q, setQ] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
@@ -42,7 +49,7 @@ function Shell({ session }: { session: Session }) {
   useEffect(() => {
     const read = () => {
       const h = location.hash.slice(1) as ViewKey;
-      setView(VIEWS.some(([k]) => k === h) ? h : "hoje");
+      setView(VIEWS.some(([k]) => k === h) ? h : "hoje"); // "admin" sem permissão cai em Hoje abaixo
       window.scrollTo(0, 0);
     };
     read(); window.addEventListener("hashchange", read);
@@ -74,7 +81,7 @@ function Shell({ session }: { session: Session }) {
           <span>{brand}</span>
         </a>
         <nav aria-label="Seções">
-          {VIEWS.map(([k, n]) => (
+          {views.map(([k, n]) => (
             <a key={k} href={`#${k}`} aria-current={k === view ? "page" : undefined}>
               {n}{k === "caixa" && inboxCount > 0 && <b>{inboxCount}</b>}
             </a>
@@ -100,6 +107,7 @@ function Shell({ session }: { session: Session }) {
             {view === "financas" && <Financas say={say} q={q} name={store.data.profile?.display_name?.split(" ")[0] || "Drope"} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
+            {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
           </>
         )}
       </main>
