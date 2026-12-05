@@ -38,7 +38,8 @@ export function useData(userId: string | null, onError: (msg: string) => void) {
       const { data: u } = await supabase.auth.getUser();
       const ins = await supabase.from("profiles").insert({ display_name: (u.user?.user_metadata?.name as string) || null }).select().single();
       prof = ins.data as Profile | null;
-      if (!areas.data?.length) {
+      // Áreas prontas agora vêm da conversa de boas-vindas (conforme o perfil). Sem a coluna nova, usa o padrão antigo.
+      if (!areas.data?.length && prof && (prof as Partial<Profile>).welcomed === undefined) {
         const rows = [
           ...DEFAULT_AREAS.map((name) => ({ name, kind: "area" })),
           ...DEFAULT_RESOURCES.map((name) => ({ name, kind: "resource" })),

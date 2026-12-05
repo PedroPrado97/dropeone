@@ -11,14 +11,17 @@ import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import Anexos, { Clip } from "./Anexos";
 import { useAttachmentCounts } from "@/lib/attachments";
+import type { Persona } from "@/lib/types";
+import { AReceber, Bolsos, DecimoFerias, DicaEstudante, ImpostoMei, worksForSelf } from "./FinPerfil";
 import { Agenda, AtePagamento, Dividas, Fixos, MetasPlan, Saude, computePlan, planAnswer, type Reply } from "./FinPlan";
 
-const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
+const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["receber", "A receber"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 type Say = (m: string) => void;
 
-export default function Financas({ say, q, name }: { say: Say; q: string; name: string }) {
+export default function Financas({ say, q, name, persona }: { say: Say; q: string; name: string; persona: Persona | null }) {
+  const self = worksForSelf(persona);
   const fin = useFinance(say);
   const [ym, setYm] = useState(ymOf(new Date()));
   const [editing, setEditing] = useState<Tx | null>(null);
@@ -56,14 +59,15 @@ export default function Financas({ say, q, name }: { say: Say; q: string; name: 
       </div>
 
       <div className="tabs" role="tablist">
-        {TABS.map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{n}</button>)}
+        {TABS.filter(([k]) => k !== "receber" || self).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={`chip ${tab === k ? "on" : ""}`} onClick={() => setTab(k)}>{n}</button>)}
       </div>
 
       <div className="fin-cols">
         <div className="fin-main">
-          {tab === "geral" && <><AtePagamento fin={fin} go={() => setTab("plano")} /><Ranking txs={txs} ym={ym} /><Evolucao txs={txs} ym={ym} /><Plano fin={fin} ym={ym} /></>}
-          {tab === "plano" && <><Saude fin={fin} /><Fixos fin={fin} /><Dividas fin={fin} /><MetasPlan fin={fin} /><Orcamentos fin={fin} ym={ym} /></>}
-          {tab === "lanc" && <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} />}
+          {tab === "geral" && <><AtePagamento fin={fin} go={() => setTab("plano")} />{self && <Bolsos txs={txs} ym={ym} />}<Ranking txs={txs} ym={ym} /><Evolucao txs={txs} ym={ym} /><Plano fin={fin} ym={ym} /></>}
+          {tab === "plano" && <><Saude fin={fin} />{persona === "clt" && <DecimoFerias fin={fin} />}{persona === "estudante" && <DicaEstudante />}<Fixos fin={fin} />{persona === "autonomo" && <ImpostoMei fin={fin} say={say} />}<Dividas fin={fin} /><MetasPlan fin={fin} /><Orcamentos fin={fin} ym={ym} /></>}
+          {tab === "receber" && self && <AReceber fin={fin} say={say} />}
+          {tab === "lanc" && <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} self={self} />}
           {tab === "contas" && <Contas fin={fin} ym={ym} />}
         </div>
         <aside className="fin-side">
@@ -71,7 +75,7 @@ export default function Financas({ say, q, name }: { say: Say; q: string; name: 
           <Agenda fin={fin} say={say} />
         </aside>
       </div>
-      {editing && <TxEditor key={editing.id} tx={editing} fin={fin} say={say} close={() => setEditing(null)} />}
+      {editing && <TxEditor key={editing.id} tx={editing} fin={fin} say={say} close={() => setEditing(null)} self={self} />}
     </section>
   );
 }
@@ -235,20 +239,21 @@ function Evolucao({ txs, ym }: { txs: Tx[]; ym: string }) {
 }
 
 /* ---------------- Transactions ---------------- */
-function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: string; onEdit: (t: Tx) => void }) {
+function Lancamentos({ fin, ym, q, onEdit, self }: { fin: FinStore; ym: string; q: string; onEdit: (t: Tx) => void; self: boolean }) {
+  const [bolso, setBolso] = useState<"" | "pessoal" | "trabalho">("");
   const { accounts, txs } = fin.data;
   const clips = useAttachmentCounts("fin_transactions");
   const [f, setF] = useState<"all" | TxKind>("all");
   const [cat, setCat] = useState("");
-  const [form, setForm] = useState({ kind: "expense" as TxKind, amount: "", description: "", category: "Outros", account_id: defaultAccount(accounts)?.id ?? "", date: ymdOf(new Date()) });
-  const list = inMonth(txs, ym).filter((t) => (f === "all" || t.kind === f) && (!cat || t.category === cat) && (!q || norm(t.description + " " + t.category).includes(norm(q))));
+  const [form, setForm] = useState({ kind: "expense" as TxKind, amount: "", description: "", category: "Outros", account_id: defaultAccount(accounts)?.id ?? "", date: ymdOf(new Date()), scope: "pessoal" as "pessoal" | "trabalho" });
+  const list = inMonth(txs, ym).filter((t) => (f === "all" || t.kind === f) && (!cat || t.category === cat) && (!bolso || (t.scope ?? "pessoal") === bolso) && (!q || norm(t.description + " " + t.category).includes(norm(q))));
   const cats = [...new Set(inMonth(txs, ym).map((t) => t.category))].sort();
   const acc = (id: string | null) => accounts.find((a) => a.id === id)?.name ?? "Sem conta";
   const groups = list.reduce<Record<string, Tx[]>>((g, t) => { (g[t.date] ??= []).push(t); return g; }, {});
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const amount = parseMoney(form.amount); if (!amount) return;
-    const ok = await fin.create("fin_transactions", { kind: form.kind, amount, description: form.description.trim() || form.category, category: form.category, account_id: form.account_id || null, date: form.date });
+    const ok = await fin.create("fin_transactions", { kind: form.kind, amount, description: form.description.trim() || form.category, category: form.category, account_id: form.account_id || null, date: form.date, ...(self ? { scope: form.scope } : {}) });
     if (ok) setForm({ ...form, amount: "", description: "" });
   }
   return (
@@ -265,10 +270,12 @@ function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: str
           <option value="">Sem conta</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Data" required />
+        {self && <select value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value as "pessoal" | "trabalho" })} aria-label="Bolso"><option value="pessoal">Pessoal</option><option value="trabalho">Trabalho</option></select>}
         <button className="btn">Lançar</button>
       </form>
       <div className="pal" style={{ marginBottom: 10 }}>
         {(["all", "expense", "income"] as const).map((k) => <button key={k} className={`chip ${f === k ? "on" : ""}`} onClick={() => setF(k)}>{k === "all" ? "Tudo" : k === "expense" ? "Despesas" : "Receitas"}</button>)}
+        {self && (["", "pessoal", "trabalho"] as const).map((k) => <button key={k || "x"} className={`chip ${bolso === k ? "on" : ""}`} onClick={() => setBolso(k)}>{k === "" ? "Os dois bolsos" : k === "pessoal" ? "Pessoal" : "Trabalho"}</button>)}
         {cats.length > 1 && <select className="field" style={{ width: "auto", height: 36 }} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filtrar categoria"><option value="">Todas as categorias</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>}
       </div>
       {list.length === 0 && <p className="empty">Nenhum lançamento{q ? " com essa busca" : ""} em {ymLabel(ym).toLowerCase()}.</p>}
@@ -278,7 +285,7 @@ function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: str
           {items.map((t) => (
             <div key={t.id} className="tx">
               <i style={{ background: catColor(t.category) }} />
-              <div className="grow"><span>{t.description}<Clip n={clips[t.id]} /></span><small>{t.category} · {acc(t.account_id)}</small></div>
+              <div className="grow"><span>{t.description}<Clip n={clips[t.id]} /></span><small>{t.category} · {acc(t.account_id)}{self && t.scope === "trabalho" ? " · Trabalho" : ""}</small></div>
               <strong className={t.kind === "income" ? "pos" : "neg"}>{t.kind === "income" ? "+" : "−"} {brl(t.amount)}</strong>
               <button className="x" onClick={() => onEdit(t)} aria-label="Anexar comprovante" title="Anexar comprovante"><Icon n="clip" /></button>
               <button className="x" onClick={() => onEdit(t)} aria-label="Editar"><Icon n="edit" /></button>
@@ -291,12 +298,12 @@ function Lancamentos({ fin, ym, q, onEdit }: { fin: FinStore; ym: string; q: str
   );
 }
 
-function TxEditor({ tx, fin, say, close }: { tx: Tx; fin: FinStore; say: Say; close: () => void }) {
-  const [f, setF] = useState({ ...tx, amount: String(tx.amount).replace(".", ","), account_id: tx.account_id ?? "" });
+function TxEditor({ tx, fin, say, close, self }: { tx: Tx; fin: FinStore; say: Say; close: () => void; self: boolean }) {
+  const [f, setF] = useState({ ...tx, amount: String(tx.amount).replace(".", ","), account_id: tx.account_id ?? "", scope: tx.scope ?? "pessoal" });
   const cats = catsFor(f.kind).includes(f.category) ? catsFor(f.kind) : [f.category, ...catsFor(f.kind)];
   function save() {
     const amount = parseMoney(f.amount); if (!amount) return;
-    fin.update("fin_transactions", tx.id, { kind: f.kind, amount, description: f.description.trim() || f.category, category: f.category, account_id: f.account_id || null, date: f.date });
+    fin.update("fin_transactions", tx.id, { kind: f.kind, amount, description: f.description.trim() || f.category, category: f.category, account_id: f.account_id || null, date: f.date, ...(self ? { scope: f.scope } : {}) });
     close();
   }
   return (
@@ -310,6 +317,7 @@ function TxEditor({ tx, fin, say, close }: { tx: Tx; fin: FinStore; say: Say; cl
           <label>Categoria<select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Conta<select className="field" value={f.account_id} onChange={(e) => setF({ ...f, account_id: e.target.value })}><option value="">Sem conta</option>{fin.data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
           <label>Data<input className="field" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          {self && <label>Bolso<select className="field" value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value as "pessoal" | "trabalho" })}><option value="pessoal">Pessoal</option><option value="trabalho">Trabalho</option></select></label>}
         </div>
         <Anexos table="fin_transactions" id={tx.id} say={say} label="Comprovantes" hint="Foto da nota fiscal, recibo ou print do Pix. Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
         <div className="pal" style={{ justifyContent: "space-between" }}>

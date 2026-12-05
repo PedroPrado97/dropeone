@@ -7,7 +7,7 @@
 export type TxKind = "expense" | "income";
 export type AccountKind = "corrente" | "carteira" | "poupanca" | "cartao" | "investimento";
 export type Account = { id: string; name: string; kind: AccountKind; initial_balance: number; archived: boolean; created_at: string };
-export type Tx = { id: string; kind: TxKind; amount: number; description: string; category: string; account_id: string | null; date: string; created_at: string; source?: string | null };
+export type Tx = { id: string; kind: TxKind; amount: number; description: string; category: string; account_id: string | null; date: string; created_at: string; source?: string | null; scope?: "pessoal" | "trabalho" };
 export type Budget = { id: string; category: string; monthly_limit: number };
 export type Goal = { id: string; name: string; target: number; saved: number; due: string | null; created_at: string };
 
@@ -30,12 +30,14 @@ export const EXPENSE_CATS: Cat[] = [
   { name: "Contas e serviços", color: "#64748b", words: ["conta de celular", "telefone", "plano de celular", "boleto", "banco", "tarifa", "anuidade", "seguro", "imposto", "taxa", "cartorio"] },
   { name: "Dívidas e parcelas", color: "#b91c1c", words: ["parcela", "prestacao", "financiamento", "emprestimo", "fatura", "consignado", "divida"] },
   { name: "Pets", color: "#a16207", words: ["pet", "racao", "veterinario", "petshop", "banho e tosa"] },
+  { name: "Impostos", color: "#7c3aed", words: ["das do mei", "guia do mei", "boleto do das", "darf", "simples nacional", "carne leao", "irpf"] },
   { name: "Trabalho", color: "#0f766e", words: ["coworking", "dominio", "hospedagem", "material de trabalho", "freela pago"] },
   { name: "Outros", color: "#9ca3af", words: [] },
 ];
 export const INCOME_CATS: Cat[] = [
   { name: "Salário", color: "#3b903e", words: ["salario", "pagamento do mes", "holerite", "decimo terceiro", "ferias"] },
   { name: "Projetos e clientes", color: "#6dc249", words: ["cliente", "freela", "freelance", "projeto", "job", "orcamento aprovado", "nota fiscal"] },
+  { name: "Bolsa e mesada", color: "#65a30d", words: ["bolsa", "mesada", "estagio", "auxilio", "bolsa auxilio"] },
   { name: "Vendas", color: "#22c55e", words: ["vendi", "venda", "vendas"] },
   { name: "Rendimentos", color: "#10b981", words: ["rendimento", "rendimentos", "juros", "dividendo", "dividendos", "cdb", "tesouro"] },
   { name: "Reembolso", color: "#84cc16", words: ["reembolso", "devolucao", "estorno", "cashback"] },
