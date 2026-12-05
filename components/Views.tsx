@@ -5,6 +5,7 @@ import type { Store } from "@/lib/useData";
 import type { CalEvent, EventKind, Note, ProjectStatus } from "@/lib/types";
 import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
+import { loginLabel } from "@/lib/login";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
@@ -517,7 +518,7 @@ export function Ajustes({ store, session, say }: P) {
           </div>
         </div>
         <div className="box">
-          <h3>Conta</h3><p>{session.user.email}</p>
+          <h3>Conta</h3><p>{loginLabel(session.user.email ?? "")}</p>
           {session.user.app_metadata?.role === "admin" && <p><a href="#admin">Abrir a aba Admin (testadores)</a></p>}
           <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> Sair</span></button>
         </div>
