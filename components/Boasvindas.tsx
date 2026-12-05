@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Store } from "@/lib/useData";
 import type { Persona } from "@/lib/types";
 import { PERSONAS, STARTER, TIP } from "@/lib/persona";
-import { askDropinho } from "@/lib/ajuda";
+import { answer } from "@/lib/ajuda";
 import Dropinho from "./Dropinho";
 import Icon from "./Icon";
 
@@ -51,7 +51,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
   const me = (t: string) => setMsgs((m) => [...m, { from: "me", text: t }]);
 
   useEffect(() => {
-    if (chat) { bot([`Oi${first ? `, ${first}` : ""}! 👋 Pode me perguntar qualquer coisa: uma dúvida do DROPPEX, uma receita, uma ideia de presente… Tô aqui.`]); return; }
+    if (chat) { bot([`Oi${first ? `, ${first}` : ""}! 👋 Bora conversar! Pode me perguntar como usar o DROPPEX, pedir uma dica de produtividade, uma piada, as horas… Tô aqui.`]); return; }
     if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
@@ -110,11 +110,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     e.preventDefault(); const q = text.trim(); if (!q) return;
     setText(""); me(q);
     const rest = pending.current, then = after.current; // não perde o lugar no tour
-    setTyping(true);
-    const hist = [...msgs, { from: "me" as const, text: q }];
-    const reply = await askDropinho(hist, { name: store.data.profile?.display_name ?? undefined, persona: persona });
-    setTyping(false);
-    setMsgs((m) => [...m, { from: "bot", text: reply }]);
+    await show(answer(q, first));
     pending.current = rest; after.current = then;
   }
   async function finish(skipped = false) {
