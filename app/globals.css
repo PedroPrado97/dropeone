@@ -501,3 +501,12 @@ textarea{font:inherit;color:inherit}
 @keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .w-next{align-self:flex-start;border:1.5px dashed var(--acc);background:none;color:var(--acc);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
 .w-next small{font-weight:400;color:var(--mute)}
+/* Barra de rolagem no estilo DROPPEX: fina, arredondada, verde do Dropinho */
+@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:var(--acc) transparent}}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7dff52,var(--acc));border-radius:999px;border:3px solid var(--bg);box-shadow:0 0 6px #7dff5255}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#9dff7a,#7dff52);border-width:2px}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;height:0;width:0}
+.w-chat::-webkit-scrollbar-thumb,.modal ::-webkit-scrollbar-thumb{border-color:var(--sf)}
