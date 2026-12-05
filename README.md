@@ -1,4 +1,4 @@
-# Sinapse
+# DROPPEX
 
 Segundo cérebro pessoal no método de Tiago Forte (CODE e PARA), com a identidade visual da Drope Studio.
 
