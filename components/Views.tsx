@@ -2,7 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Store } from "@/lib/useData";
-import type { CalEvent, EventKind, InboxItem, Note, ProjectStatus } from "@/lib/types";
+import type { CalEvent, EventKind, InboxItem, Note, ProjectStatus, Task } from "@/lib/types";
+import { PRIORITY, PRIORITY_COLOR, REPEAT_LABEL, REPEAT_SHORT, dueLabel, isLate, isToday, nextDue, sortTasks, type Repeat } from "@/lib/tasks";
 import { daysBetween, suggest, whenLabel, type CalCat, type Suggestion } from "@/lib/inbox";
 import { addMarks, removeMarks } from "@/lib/calMarks";
 import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/lib/dates";
@@ -48,7 +49,7 @@ export function Hoje({ store, go, say }: P) {
   const now = new Date();
   const h = now.getHours();
   const name = data.profile?.display_name || "";
-  const today = data.tasks.filter((t) => t.today && !t.done);
+  const today = data.tasks.filter((t) => isToday(t));
   const meetsToday = upcoming(data.events, 1).filter((x) => x.e.kind === "meeting");
   const stale = staleProjects(store);
   const reviewDone = data.review?.done.length ?? 0;
@@ -199,41 +200,116 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
 }
 
 /* ---------------- Tarefas ---------------- */
-export function Tarefas({ store, q }: P) {
+export function Tarefas({ store, q, say }: P) {
   const { data } = store;
   const [t, setT] = useState(""); const [p, setP] = useState("");
-  const [filter, setFilter] = useState<"hoje" | "todas" | "feitas">("todas");
-  const pname = (id: string | null) => data.projects.find((x) => x.id === id)?.name || "Avulsa";
-  const list = data.tasks
+  const [when, setWhen] = useState<"hoje" | "amanha" | "data" | "sem">("hoje");
+  const [date, setDate] = useState(ymd(addDays(new Date(), 2)));
+  const [rep, setRep] = useState<Repeat | "">("");
+  const [pri, setPri] = useState(0);
+  const [more, setMore] = useState(false);
+  const [edit, setEdit] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"hoje" | "todas" | "proximas" | "feitas">("todas");
+  const pname = (id: string | null) => data.projects.find((x) => x.id === id)?.name || "";
+  const list = sortTasks(data.tasks
     .filter((x) => match(q, x.title))
-    .filter((x) => (filter === "hoje" ? x.today && !x.done : filter === "feitas" ? x.done : !x.done))
-    .sort((a, b) => Number(b.today) - Number(a.today));
+    .filter((x) => (filter === "hoje" ? isToday(x) : filter === "feitas" ? x.done : filter === "proximas" ? !x.done && !!x.due && !isToday(x) : !x.done)));
+  async function add(e: React.FormEvent) {
+    e.preventDefault(); if (!t.trim()) return;
+    const due = when === "amanha" ? ymd(addDays(new Date(), 1)) : when === "data" ? date : when === "hoje" && rep ? ymd(new Date()) : null;
+    await store.create("tasks", { title: t.trim(), project_id: p || null, today: when === "hoje", due, repeat: rep || null, priority: pri });
+    setT(""); setRep(""); setPri(0);
+  }
+  async function check(x: Task) {
+    if (!x.done && x.repeat) { // repete: em vez de sumir, pula para a próxima data
+      const due = nextDue(x.due, x.repeat);
+      await store.update("tasks", x.id, { due, today: false });
+      say(`Feito! Próxima vez: ${dueLabel(due).toLowerCase()}.`);
+    } else store.update("tasks", x.id, { done: !x.done });
+  }
+  const counts = { todas: data.tasks.filter((x) => !x.done).length, hoje: data.tasks.filter((x) => isToday(x)).length };
   return (
     <section>
-      <Top title="Tarefas" sub="Próximas ações, ligadas aos seus projetos." />
-      <form className="add" onSubmit={async (e) => { e.preventDefault(); if (!t.trim()) return; await store.create("tasks", { title: t.trim(), project_id: p || null, today: true }); setT(""); }}>
-        <input value={t} onChange={(e) => setT(e.target.value)} placeholder="Nova tarefa para hoje" aria-label="Nova tarefa" name="t" />
-        <select value={p} onChange={(e) => setP(e.target.value)} aria-label="Projeto">
-          <option value="">Sem projeto</option>
-          {activeProjects(store).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+      <Top title="Tarefas" sub="Próximas ações, com prazo, repetição e prioridade." />
+      <form className="add" onSubmit={add}>
+        <input value={t} onChange={(e) => setT(e.target.value)} placeholder="Nova tarefa (ex.: pagar aluguel)" aria-label="Nova tarefa" name="t" />
+        <select value={when} onChange={(e) => setWhen(e.target.value as typeof when)} aria-label="Quando">
+          <option value="hoje">Hoje</option><option value="amanha">Amanhã</option><option value="data">Escolher data</option><option value="sem">Sem data</option>
         </select>
+        {when === "data" && <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Data" required />}
+        <button type="button" className="ghost" onClick={() => setMore(!more)} aria-expanded={more}>{more ? "Menos" : "Mais opções"}</button>
         <button className="btn">Adicionar</button>
       </form>
+      {more && (
+        <div className="add" style={{ marginTop: -6 }}>
+          <select value={rep} onChange={(e) => setRep(e.target.value as Repeat | "")} aria-label="Repetir">
+            <option value="">Não repete</option>
+            {Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+          <select value={pri} onChange={(e) => setPri(Number(e.target.value))} aria-label="Prioridade">
+            {PRIORITY.map(([k, v]) => <option key={k} value={k}>{k ? `Prioridade ${v.toLowerCase()}` : v}</option>)}
+          </select>
+          <select value={p} onChange={(e) => setP(e.target.value)} aria-label="Projeto">
+            <option value="">Sem projeto</option>
+            {activeProjects(store).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </div>
+      )}
       <div className="pal" style={{ marginBottom: 12 }}>
-        {(["todas", "hoje", "feitas"] as const).map((f) => <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{cap(f === "todas" ? "a fazer" : f)}</button>)}
+        {([["todas", `A fazer · ${counts.todas}`], ["hoje", `Hoje · ${counts.hoje}`], ["proximas", "Próximas"], ["feitas", "Feitas"]] as const).map(([f, l]) => <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{l}</button>)}
       </div>
       <div className="list">
         {list.length === 0 && <p className="empty">Nada por aqui.</p>}
         {list.map((x) => (
           <div key={x.id} className={`row ${x.done ? "done" : ""}`}>
-            <button className={`chk ${x.done ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { done: !x.done })} aria-label={x.done ? "Desmarcar" : "Concluir"}>{x.done && <Icon n="check" />}</button>
-            <div className="grow">{x.title}<small>{pname(x.project_id)}</small></div>
-            <button className={`chip ${x.today ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { today: !x.today })}>{x.today ? "Hoje" : "Mover para hoje"}</button>
+            <button className={`chk ${x.done ? "on" : ""}`} onClick={() => check(x)} aria-label={x.done ? "Desmarcar" : "Concluir"} style={x.priority && !x.done ? { borderColor: PRIORITY_COLOR[x.priority] } : undefined}>{x.done && <Icon n="check" />}</button>
+            <div className="grow">{x.title}
+              <small className="tmeta">
+                {x.priority > 0 && <span style={{ color: PRIORITY_COLOR[x.priority] }}>● {PRIORITY.find(([k]) => k === x.priority)?.[1]}</span>}
+                {x.due && <span className={isLate(x) ? "late" : ""}>{dueLabel(x.due)}</span>}
+                {x.repeat && <span>↻ {REPEAT_SHORT[x.repeat]}</span>}
+                {pname(x.project_id) && <span>{pname(x.project_id)}</span>}
+                {!x.priority && !x.due && !x.repeat && !pname(x.project_id) && <span>Avulsa</span>}
+              </small>
+            </div>
+            {!x.done && !x.due && <button className={`chip ${x.today ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { today: !x.today })}>{x.today ? "Hoje" : "Mover para hoje"}</button>}
+            <button className="x" onClick={() => setEdit(x.id)} aria-label="Editar"><Icon n="edit" /></button>
             <button className="x" onClick={() => store.remove("tasks", x.id)} aria-label="Apagar"><Icon n="x" /></button>
           </div>
         ))}
       </div>
+      {edit && (() => { const x = data.tasks.find((k) => k.id === edit); return x ? <TaskEditor key={x.id} task={x} store={store} close={() => setEdit(null)} /> : null; })()}
     </section>
+  );
+}
+
+function TaskEditor({ task, store, close }: { task: Task; store: Store; close: () => void }) {
+  const [f, setF] = useState({ title: task.title, due: task.due ?? "", repeat: task.repeat ?? "", priority: task.priority ?? 0, project_id: task.project_id ?? "", today: task.today });
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    const due = f.due || (f.repeat ? ymd(new Date()) : null);
+    store.update("tasks", task.id, { title: f.title.trim() || task.title, due, repeat: (f.repeat || null) as Repeat | null, priority: f.priority, project_id: f.project_id || null, today: f.today });
+    close();
+  }
+  return (
+    <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
+      <form role="dialog" aria-label="Editar tarefa" onSubmit={save} style={{ display: "grid", gap: 10 }}>
+        <h3 style={{ margin: 0 }}>Editar tarefa</h3>
+        <label>Nome<input className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+        <label>Prazo<input className="field" type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></label>
+        <label>Repetir<select className="field" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })}>
+          <option value="">Não repete</option>{Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
+        <label>Prioridade<select className="field" value={f.priority} onChange={(e) => setF({ ...f, priority: Number(e.target.value) })}>
+          {PRIORITY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
+        <label>Projeto<select className="field" value={f.project_id} onChange={(e) => setF({ ...f, project_id: e.target.value })}>
+          <option value="">Sem projeto</option>{activeProjects(store).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select></label>
+        <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={f.today} onChange={(e) => setF({ ...f, today: e.target.checked })} /> Fazer hoje</label>
+        <div className="pal"><button className="btn">Salvar</button><button type="button" className="ghost" onClick={close}>Cancelar</button></div>
+      </form>
+    </div>
   );
 }
 
