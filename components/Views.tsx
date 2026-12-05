@@ -91,6 +91,7 @@ export function Hoje({ store, go, say }: P) {
           <span>{stale.length ? `${stale.length === 1 ? "Um projeto está parado" : `${stale.length} projetos estão parados`} há mais de ${STALE} dias.` : "Nenhum projeto parado."}</span>
         </p>
         <Capture store={store} say={say} />
+        <a className="chat-cta" href="#conversar">💬 Conversar com o Dropinho <small>dúvidas, dicas e papo</small></a>
         <button className="alert" onClick={() => go(stale.length ? "projetos" : "revisao")}>
           {stale.length
             ? <><strong>Parados</strong><span>{stale.length} {stale.length === 1 ? "projeto" : "projetos"}. O mais antigo está há {oldest} dias sem movimento.</span></>
@@ -150,7 +151,7 @@ function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => voi
       {box && robot && (
         <div className="robot" style={{ left: robot.left - box.left, top: robot.top - box.top, width: robot.width, height: robot.height }}>
           <Bubble text={line} />
-          <Dropinho mood={mood} lookAt={target} onPoke={onPoke} />
+          <Dropinho mood={mood} lookAt={target} onPoke={() => { onPoke(); }} />
         </div>
       )}
     </div>

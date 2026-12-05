@@ -11,10 +11,10 @@ type Msg = { from: "bot" | "me"; text: string };
 type Step = "espera" | "nome" | "perfil" | "areas" | "tour" | "duvidas";
 
 /** Conversa com o Dropinho: boas-vindas (nome e perfil), áreas prontas e o tutorial. Pode pular a qualquer hora. */
-export default function Boasvindas({ store, onlyTour, close }: { store: Store; onlyTour?: boolean; close: () => void }) {
+export default function Boasvindas({ store, onlyTour, chat, close }: { store: Store; onlyTour?: boolean; chat?: boolean; close: () => void }) {
   const p = store.data.profile;
   const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [step, setStep] = useState<Step>(onlyTour ? "tour" : "espera");
+  const [step, setStep] = useState<Step>(chat ? "duvidas" : onlyTour ? "tour" : "espera");
   const [typing, setTyping] = useState(false);
   const [text, setText] = useState("");
   const [persona, setPersona] = useState<Persona | null>(p?.persona ?? null);
@@ -51,6 +51,7 @@ export default function Boasvindas({ store, onlyTour, close }: { store: Store; o
   const me = (t: string) => setMsgs((m) => [...m, { from: "me", text: t }]);
 
   useEffect(() => {
+    if (chat) { bot([`Oi${first ? `, ${first}` : ""}! 👋 Bora conversar! Pode me perguntar como usar o DROPPEX, pedir uma dica de produtividade, uma piada, as horas… Tô aqui.`]); return; }
     if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
@@ -109,7 +110,7 @@ export default function Boasvindas({ store, onlyTour, close }: { store: Store; o
     e.preventDefault(); const q = text.trim(); if (!q) return;
     setText(""); me(q);
     const rest = pending.current, then = after.current; // não perde o lugar no tour
-    await show(answer(q));
+    await show(answer(q, first));
     pending.current = rest; after.current = then;
   }
   async function finish(skipped = false) {
@@ -130,7 +131,7 @@ export default function Boasvindas({ store, onlyTour, close }: { store: Store; o
         <div className="w-top">
           <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label="Próxima mensagem do Dropinho"><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
           <div><strong>Dropinho</strong><small>{typing ? "digitando…" : "seu parceiro de organização"}</small></div>
-          <button className="ghost" onClick={() => finish(true)}>{onlyTour ? "Fechar" : "Pular introdução"}</button>
+          <button className="ghost" onClick={() => (chat ? close() : finish(true))}>{chat || onlyTour ? "Fechar" : "Pular introdução"}</button>
         </div>
         <div className="w-chat" aria-live="polite">
           {msgs.map((m, i) => <div key={i} className={`w-msg ${m.from}`}>{rich(m.text)}</div>)}
@@ -170,11 +171,11 @@ export default function Boasvindas({ store, onlyTour, close }: { store: Store; o
             {inTour && (
               <>
                 <form className="w-in" onSubmit={ask}>
-                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte algo, ex.: como crio uma tarefa?" aria-label="Pergunte ao Dropinho" />
+                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte qualquer coisa…" aria-label="Pergunte ao Dropinho" />
                   <button className="btn" aria-label="Perguntar"><Icon n="send" /></button>
                 </form>
                 <div className="pal" style={{ marginTop: 8 }}>
-                  <button className={step === "duvidas" ? "btn" : "ghost"} onClick={() => finish(false)}>{onlyTour ? "Terminar" : "Começar a usar"}</button>
+                  {!chat && <button className={step === "duvidas" ? "btn" : "ghost"} onClick={() => finish(false)}>{onlyTour ? "Terminar" : "Começar a usar"}</button>}
                 </div>
               </>
             )}
