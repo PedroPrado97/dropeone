@@ -122,6 +122,7 @@ function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => voi
   const wrap = useRef<HTMLDivElement>(null);
   const [geo, setGeo] = useState<{ robot: DOMRect | null; nodes: DOMRect[]; box: DOMRect | null }>({ robot: null, nodes: [], box: null });
   const [hover, setHover] = useState<number | null>(null);
+  const [bubH, setBubH] = useState(0);
   useEffect(() => {
     const el = wrap.current; if (!el) return;
     const measure = () => {
@@ -139,7 +140,7 @@ function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => voi
   const target = hover != null && nodes[hover] ? { x: nodes[hover].left + nodes[hover].width / 2, y: nodes[hover].top + nodes[hover].height / 2 } : null;
   const wide = robot && nodes[0] && nodes[0].left > robot.right - 10;
   return (
-    <div ref={wrap} style={{ position: "relative" }} onPointerLeave={() => setHover(null)}>
+    <div ref={wrap} style={{ position: "relative", ["--bub" as string]: `${robot ? Math.ceil(bubH + robot.height * 0.04 + 16) : 0}px` }} onPointerLeave={() => setHover(null)}>
       {box && robot && wide && (
         <svg className="wires" width={box.width} height={box.height} aria-hidden="true">
           {nodes.map((n, i) => {
@@ -152,7 +153,7 @@ function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => voi
       {children}
       {box && robot && (
         <div className="robot" style={{ left: robot.left - box.left, top: robot.top - box.top, width: robot.width, height: robot.height }}>
-          <Bubble text={line} />
+          <Bubble text={line} onSize={setBubH} />
           <Dropinho mood={mood} lookAt={target} onPoke={() => { onPoke(); }} />
         </div>
       )}
@@ -161,15 +162,25 @@ function Stage({ mood, onPoke, line, children }: { mood: Mood; onPoke: () => voi
 }
 
 /** Speech bubble that types its text out like Dropinho is talking. */
-export function Bubble({ text }: { text: string }) {
+export function Bubble({ text, onSize }: { text: string; onSize?: (h: number) => void }) {
   const [shown, setShown] = useState("");
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!onSize) return;
+    if (!el) { onSize(0); return; }
+    const ro = new ResizeObserver(() => onSize(el.offsetHeight)); ro.observe(el);
+    return () => ro.disconnect();
+  }, [text, onSize]);
   useEffect(() => {
     if (!text) return; let i = 0; setShown("");
     const t = setInterval(() => { i++; setShown(text.slice(0, i)); if (i >= text.length) clearInterval(t); }, 32);
     return () => clearInterval(t);
   }, [text]);
   if (!text) return null;
-  return <div className="bubble" role="status" aria-live="polite" key={text}><span aria-hidden="true">{shown}</span><span className="sr">{text}</span></div>;
+  // The invisible full text keeps the bubble at its final size while the letters appear,
+  // so it never grows line by line and the space reserved for it stays right.
+  return <div ref={boxRef} className="bubble" role="status" aria-live="polite" key={text}><span className="bub-full" aria-hidden="true">{text}</span><span className="bub-typed" aria-hidden="true">{shown}</span><span className="sr">{text}</span></div>;
 }
 
 function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
