@@ -218,8 +218,22 @@ const tidy = (s: string) => {
   return x.charAt(0).toUpperCase() + x.slice(1);
 };
 
+/** Título curto para Agenda/Calendário: corta mensagens longas na primeira pausa ("Palmeiras x Grêmio, eu sou..." → "Palmeiras x Grêmio"). */
+export function shortTitle(t: string, max = 50): string {
+  if (t.length <= max) return t;
+  const m = t.slice(15).search(/[,.;:!?]|\s(?:eu|que|porque|pq|e eu|mas|né|ne)\s/i);
+  if (m >= 0 && m + 15 <= max) return t.slice(0, m + 15).trim();
+  const cut = t.slice(0, max); const sp = cut.lastIndexOf(" ");
+  return (sp > 20 ? cut.slice(0, sp) : cut).replace(/[,.;:\s]+$/, "") + "…";
+}
+
 /** O palpite do sistema. null = sem contexto: a pessoa escolhe o destino. */
 export function suggest(text: string, now = new Date()): Suggestion | null {
+  const s = suggest0(text, now);
+  return s && s.dest !== "nota" ? { ...s, title: shortTitle(s.title) } : s;
+}
+
+function suggest0(text: string, now: Date): Suggestion | null {
   const raw = text.trim();
   const t = strip(raw);
   if (!t) return null;
