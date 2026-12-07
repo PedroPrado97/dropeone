@@ -687,6 +687,20 @@ export function Agenda({ store }: P) {
     await store.create("events", { title: f.t.trim(), starts_at: new Date(y, m - 1, d, hh, mm).toISOString(), kind: f.k, yearly: f.k === "birthday" });
     setF({ ...f, t: "" });
   }
+  const [imp, setImp] = useState<string | null>(null);
+  async function importIcs(file: File) {
+    setImp("Lendo o arquivo…");
+    const { parseIcs, toImport } = await import("@/lib/ics");
+    const evs = toImport(parseIcs(await file.text()));
+    const seen = new Set(data.events.map((e) => `${e.title}|${new Date(e.starts_at).getTime()}`));
+    let n = 0;
+    for (const ev of evs.slice(0, 500)) {
+      if (seen.has(`${ev.title}|${ev.start.getTime()}`)) continue;
+      const kind: EventKind = ev.birthday ? "birthday" : ev.allDay ? "reminder" : "meeting";
+      if (await store.create("events", { title: ev.title, starts_at: ev.start.toISOString(), kind, yearly: ev.yearly })) n++;
+    }
+    setImp(n ? `Pronto! ${n} ${n === 1 ? "compromisso importado" : "compromissos importados"}.` : "Nenhum compromisso novo encontrado no arquivo.");
+  }
   return (
     <section>
       <Top title="Compromissos" sub="Reuniões, lembretes e aniversários com dia e hora. Aniversários se repetem todo ano sozinhos." />
@@ -699,6 +713,16 @@ export function Agenda({ store }: P) {
         </select>
         <button className="btn">Agendar</button>
       </form>
+      <details className="ics-imp">
+        <summary>Trazer da Agenda do Google</summary>
+        <ol>
+          <li>No computador, abra <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noreferrer">calendar.google.com → Configurações → Importar e exportar</a> e clique em <b>Exportar</b>.</li>
+          <li>Abra o arquivo .zip baixado: dentro tem um arquivo .ics para cada agenda.</li>
+          <li>Escolha o arquivo aqui embaixo. Entram os compromissos de hoje em diante e os aniversários. Repetidos não entram duas vezes.</li>
+        </ol>
+        <label className="btn ghost">Escolher arquivo .ics<input type="file" accept=".ics,text/calendar" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importIcs(f); e.target.value = ""; }} /></label>
+        {imp && <p className="tag ok">{imp}</p>}
+      </details>
       {list.length === 0 && <p className="empty">Nada agendado.</p>}
       {list.map(({ e, at }) => (
         <div key={e.id} className="ev">

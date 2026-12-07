@@ -541,3 +541,4 @@ textarea{font:inherit;color:inherit}
 .pl-foot{margin-top:4px}
 @media (max-width:640px){.pl-act{width:100%}.pl-calc input:not([type=checkbox]){width:96px}}
 .ag-edit{display:flex;gap:4px;align-items:center}.ag-edit input{width:80px}
+.ics-imp{margin:8px 0 16px}.ics-imp summary{cursor:pointer;font-weight:600}.ics-imp ol{margin:8px 0 8px 18px;line-height:1.5}
