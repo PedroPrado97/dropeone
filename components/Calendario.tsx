@@ -60,7 +60,7 @@ export default function Calendario({ say }: { say: (m: string) => void }) {
   );
 }
 
-/* ---------- Visão do ano: Dropinho, palavra do ano, semestres e trimestres ---------- */
+/* ---------- Visão do ano: Dropinho, palavra do ano e trimestres ---------- */
 function Ano({ data, up, year, goMonth }: { data: CalData; up: Up; year: number; goMonth: (m: number) => void }) {
   const lines = useMemo(() => calLines(data, year), [data, year]);
   const [line, setLine] = useState("");
@@ -88,17 +88,6 @@ function Ano({ data, up, year, goMonth }: { data: CalData; up: Up; year: number;
           <input className="ed big" value={data.intention} placeholder={`Uma palavra para ${year}`} maxLength={40}
             onChange={(e) => up((d) => ({ ...d, intention: e.target.value }))} />
         </label>
-        <div className="sems">
-          {data.semesters.map((s, i) => (
-            <div className="sem" key={i}>
-              <small>Foco do {i + 1}º semestre <em>{i ? "jul a dez" : "jan a jun"}</em></small>
-              <input className="ed h" value={s.focus} placeholder="Qual vai ser o foco/tema?" maxLength={60}
-                onChange={(e) => up((d) => { d.semesters[i].focus = e.target.value; return d; })} />
-              <textarea className="ed" rows={2} value={s.why} placeholder="Por que esse foco? O que muda se der certo?"
-                onChange={(e) => up((d) => { d.semesters[i].why = e.target.value; return d; })} />
-            </div>
-          ))}
-        </div>
         <div className="qs">
           {data.quarters.map((q, i) => {
             const r = habitRate(data, year, i);

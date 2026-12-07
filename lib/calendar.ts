@@ -155,7 +155,6 @@ export function calLines(data: CalData, y: number, now = new Date()): string[] {
     out.push(`Faltam ${days} ${days === 1 ? "dia" : "dias"} pra ${y} começar!`, `Bora deixar ${y} pronto antes de começar?`);
   }
   if (!data.intention.trim()) out.push(`Qual palavra vai guiar o seu ${y}?`);
-  data.semesters.forEach((s, i) => { if (!s.focus.trim()) out.push(`Qual vai ser o foco do ${i + 1}º semestre?`); });
   const qi = ny === y ? q : 0, qq = data.quarters[qi];
   if (!qq.name.trim()) out.push(`Dá um nome pro ${qi + 1}º trimestre. Tipo um tema.`);
   if (!qq.habits.some((h) => h.trim())) out.push(`Escolhe ${qq.habits.length} hábitos novos pro ${qi + 1}º trimestre.`);
