@@ -10,6 +10,7 @@ import Calendario from "./Calendario";
 import Admin from "./Admin";
 import Busca from "./Busca";
 import Boasvindas from "./Boasvindas";
+import Agente, { AgentesHub } from "./Agentes";
 import Aceite, { acceptedTerms } from "./Aceite";
 import Pingo from "./Pingo";
 import Menu from "./Menu";
@@ -20,6 +21,7 @@ export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "P.A.R.A."],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
   ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"],
+  ["agentes", "Agentes"], ["saude", "Personal"], ["viagens", "Viagens"], ["estudos", "Estudos"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 /** Telas fora do menu: qual aba do menu fica acesa quando você está nelas. */
@@ -127,6 +129,8 @@ function Shell({ session }: { session: Session }) {
             {view === "pingo" && <Pingo session={session} say={say} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
+            {view === "agentes" && <AgentesHub />}
+            {(view === "saude" || view === "viagens" || view === "estudos") && <Agente key={view} kind={view} store={store} say={say} />}
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
           </>
         )}
