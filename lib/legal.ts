@@ -59,7 +59,7 @@ export const privacy = (): Section[] => [
   ]},
   { h: "2. Quais dados guardamos", p: [[
     "Dados da conta: e-mail ou nome de usuário, senha (guardada de forma embaralhada, nem nós conseguimos ver) e data do aceite destes termos.",
-    "Perfil: seu nome, o perfil que você escolher (estudante, autônomo, CLT...), tema claro/escuro.",
+    "Perfil: seu nome, o perfil que você escolher (estudante, autônomo, CLT...), sua cidade (para mostrar os feriados dela no calendário) e o tema claro/escuro.",
     "O que você cadastra: tarefas, notas, projetos, caixa de entrada, compromissos, calendário do ano, contas, gastos, rendas, dívidas, metas e as imagens que você anexar.",
     "Dados técnicos básicos de acesso, como endereço IP, data e hora, que os nossos fornecedores registram por segurança.",
   ]]},
@@ -83,7 +83,7 @@ export const privacy = (): Section[] => [
     "Cada pessoa vê só os próprios dados. O banco tem travas que impedem uma conta de ler a de outra. O administrador consegue criar, pausar e apagar contas de testadores, mas a tela de Admin não mostra o conteúdo que você guardou. Quem administra o banco de dados tecnicamente consegue acessá-lo, e só faz isso quando você pede ajuda, para corrigir um erro grave ou por obrigação legal.",
   ]},
   { h: "6. No seu aparelho", p: [
-    "O DROPPEX guarda algumas coisas no próprio navegador para funcionar: a sessão de login, preferências (como o preço do litro da gasolina e sua cidade) e cópias temporárias enquanto algo é salvo. Não usamos cookies de propaganda nem de rastreamento.",
+    "O DROPPEX guarda algumas coisas no próprio navegador para funcionar: a sessão de login, preferências (como o preço do litro da gasolina e sua cidade), o progresso do jogo Pingo e cópias temporárias enquanto algo é salvo. Não usamos cookies de propaganda nem de rastreamento.",
   ]},
   { h: "7. Por quanto tempo", p: [
     "Guardamos seus dados enquanto sua conta existir. Se você pedir para apagar a conta, ou se ela for apagada, seus dados e imagens são excluídos. Registros técnicos dos fornecedores são apagados por eles em prazos próprios, e alguns dados podem ser mantidos se a lei mandar.",

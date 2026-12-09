@@ -13,9 +13,11 @@ import Anexos, { Clip } from "./Anexos";
 import { useAttachmentCounts } from "@/lib/attachments";
 import type { Persona } from "@/lib/types";
 import { AReceber, Bolsos, DecimoFerias, DicaEstudante, ImpostoMei, worksForSelf } from "./FinPerfil";
+import Caixinhas from "./Caixinhas";
+import { boxedFromBalance } from "@/lib/plan";
 import { Agenda, AtePagamento, Dividas, Fixos, MetasPlan, Saude, computePlan, planAnswer, type Reply } from "./FinPlan";
 
-const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["receber", "A receber"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
+const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["caixinhas", "Caixinhas"], ["receber", "A receber"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 type Say = (m: string) => void;
@@ -35,8 +37,10 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
   const done = txs.filter((t) => t.date <= today);
   const st = monthStats(done, ym);
   const stAll = monthStats(txs, ym);
-  const total = live.reduce((s, a) => s + accountBalance(a, txs, today), 0);
-  const totalAll = live.reduce((s, a) => s + accountBalance(a, txs), 0);
+  // Money moved into caixinhas is set aside: it leaves the free balance.
+  const boxed = boxedFromBalance(fin.data.boxMoves);
+  const total = live.reduce((s, a) => s + accountBalance(a, txs, today), 0) - boxed;
+  const totalAll = live.reduce((s, a) => s + accountBalance(a, txs), 0) - boxed;
   const fut = inMonth(txs, ym).filter((t) => t.date > today);
   const futIn = sum(fut, "income"), futOut = sum(fut, "expense");
   const over = fin.data.budgets.some((b) => budgetStatus(b, txs, ym).state === "over");
@@ -57,7 +61,7 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
       </div>
 
       <div className="kpis">
-        <Kpi ic="wallet" label="Saldo hoje" value={brl(total)} sub={totalAll !== total ? `previsto com agendados: ${brl(totalAll)}` : `${live.length} ${live.length === 1 ? "conta" : "contas"}`} dark />
+        <Kpi ic="wallet" label="Saldo hoje" value={brl(total)} sub={totalAll !== total ? `previsto com agendados: ${brl(totalAll)}` : boxed > 0 ? `fora ${brl(boxed)} nas caixinhas` : `${live.length} ${live.length === 1 ? "conta" : "contas"}`} dark />
         <Kpi ic="up" label="Receitas do mês" value={brl(st.income)} sub={futIn ? `+ ${brl(futIn)} ainda vai entrar` : `${inMonth(done, ym).filter((t) => t.kind === "income").length} entradas`} tone="pos" />
         <Kpi ic="down" label="Despesas do mês" value={brl(st.expense)}
           sub={futOut ? `+ ${brl(futOut)} ainda vai sair` : st.vsPrev == null ? "sem mês anterior pra comparar" : `${st.vsPrev > 0 ? "+" : ""}${Math.round(st.vsPrev * 100)}% vs ${ymLabel(shiftYm(ym, -1), true).toLowerCase()}`} tone="neg" />
@@ -73,6 +77,7 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
         <div className="fin-main">
           {tab === "geral" && <><AtePagamento fin={fin} go={() => setTab("plano")} />{self && <Bolsos txs={txs} ym={ym} />}<Ranking txs={txs} ym={ym} /><Evolucao txs={txs} ym={ym} /><Plano fin={fin} ym={ym} go={() => setTab("plano")} /></>}
           {tab === "plano" && <><Saude fin={fin} />{persona === "clt" && <DecimoFerias fin={fin} />}{persona === "estudante" && <DicaEstudante />}<Fixos fin={fin} />{persona === "autonomo" && <ImpostoMei fin={fin} say={say} />}<Dividas fin={fin} /><MetasPlan fin={fin} /><Orcamentos fin={fin} ym={ym} /></>}
+          {tab === "caixinhas" && <Caixinhas fin={fin} say={say} />}
           {tab === "receber" && self && <AReceber fin={fin} say={say} />}
           {tab === "lanc" && <Lancamentos fin={fin} ym={ym} q={q} onEdit={setEditing} self={self} />}
           {tab === "contas" && <Contas fin={fin} ym={ym} />}

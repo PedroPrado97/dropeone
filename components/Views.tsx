@@ -4,13 +4,14 @@ import type { Session } from "@supabase/supabase-js";
 import type { Store } from "@/lib/useData";
 import type { CalEvent, EventKind, InboxItem, Note, Persona, ProjectStatus, Task } from "@/lib/types";
 import { PERSONAS, personaLabel } from "@/lib/persona";
+import CidadePicker from "./CidadePicker";
 import { PRIORITY, PRIORITY_COLOR, REPEAT_LABEL, REPEAT_SHORT, dueLabel, isLate, isToday, nextDue, sortTasks, type Repeat } from "@/lib/tasks";
 import { daysBetween, suggest, whenLabel, type CalCat, type Suggestion } from "@/lib/inbox";
 import { addMarks, removeMarks } from "@/lib/calMarks";
 import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import { loginLabel } from "@/lib/login";
-import { exportAll, exportFinanceCsv } from "@/lib/backup";
+import { exportAll } from "@/lib/backup";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
@@ -796,13 +797,14 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
             <option value="">Escolher…</option>
             {PERSONAS.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.label}</option>)}
           </select>
+          <h3 style={{ marginTop: 18 }}>Sua cidade</h3><p>O Calendário mostra os feriados do seu estado e da sua cidade.</p>
+          <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? "Cidade salva" : "Cidade tirada"); }} />
           <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do Dropinho de novo</a></p>
         </div>
         <div className="box">
           <h3>Seus dados</h3><p>Baixe uma cópia de tudo que você guardou aqui, pra ter um backup no seu computador.</p>
           <div className="pal">
             <button className="ghost" onClick={async () => { say("Preparando sua cópia…"); const e = await exportAll(); say(e ? "Não consegui: " + e : "Cópia baixada"); }}>Baixar cópia de tudo</button>
-            <button className="ghost" onClick={async () => { const e = await exportFinanceCsv(); say(e ? "Não consegui: " + e : "Planilha baixada"); }}>Planilha de finanças</button>
           </div>
         </div>
         <div className="box">

@@ -1,0 +1,100 @@
+"use client";
+import { useEffect, useRef } from "react";
+import Icon from "./Icon";
+import type { ViewKey } from "./App";
+
+/**
+ * O MENU LATERAL — a lista de tudo que aparece nele.
+ * Para colocar um serviço novo no menu: acrescente uma linha { key, label, icon } no grupo certo
+ * (ou crie um grupo novo). A "key" é o endereço da tela (#key) e precisa existir em VIEWS (App.tsx).
+ * Os ícones ficam em components/Icon.tsx.
+ */
+export type MenuItem = { key: ViewKey; label: string; icon: string };
+export type MenuGroup = { title: string; items: MenuItem[] };
+
+export const MENU: MenuGroup[] = [
+  {
+    title: "Dia a dia",
+    items: [
+      { key: "hoje", label: "Hoje", icon: "sun" },
+      { key: "caixa", label: "Caixa de entrada", icon: "inbox" },
+      { key: "tarefas", label: "Tarefas", icon: "check" },
+      { key: "calendario", label: "Calendário", icon: "cal" },
+    ],
+  },
+  {
+    title: "Organizar",
+    items: [
+      { key: "projetos", label: "Projetos", icon: "proj" },
+      { key: "notas", label: "Notas", icon: "book" },
+    ],
+  },
+  {
+    title: "Dinheiro",
+    items: [{ key: "financas", label: "Finanças", icon: "wallet" }],
+  },
+  {
+    title: "Dropinho",
+    items: [{ key: "conversar", label: "Conversar", icon: "meet" }],
+  },
+  {
+    title: "Jogos",
+    items: [{ key: "pingo", label: "Pingo", icon: "grid" }],
+  },
+];
+
+/** Todas as telas que estão no menu (as outras ficam acesas pelo "pai" delas, ver PARENT no App). */
+export const MENU_KEYS: ViewKey[] = MENU.flatMap((g) => g.items.map((i) => i.key));
+
+type Props = {
+  lit: ViewKey; view: ViewKey; open: boolean; close: () => void;
+  isAdmin: boolean; inboxCount: number; brand: string;
+  search: React.ReactNode;
+};
+
+/** No computador: coluna fixa à esquerda. No celular: gaveta que abre pelo botão ☰. */
+export default function Menu({ lit, view, open, close, isAdmin, inboxCount, brand, search }: Props) {
+  const ref = useRef<HTMLElement>(null);
+  // Gaveta aberta: Esc fecha e o foco vai para dentro dela.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    ref.current?.querySelector<HTMLElement>("a[aria-current], a")?.focus();
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, close]);
+
+  return (
+    <>
+      <div className={`side-veil ${open ? "on" : ""}`} onClick={close} aria-hidden="true" />
+      <aside ref={ref} id="menu-lateral" className={`side ${open ? "on" : ""}`} aria-label="Menu">
+        <div className="side-top">
+          <a className="brand" href="#hoje" onClick={close}>
+            <img className="logo-icon" src="/droppex-icon.png" alt="" width={34} height={34} />
+            <span>{brand}</span>
+          </a>
+          <button className="x only-drawer" onClick={close} aria-label="Fechar menu"><Icon n="x" /></button>
+        </div>
+        {search}
+        <nav className="side-nav" aria-label="Seções">
+          {MENU.map((g) => (
+            <div className="side-g" key={g.title}>
+              <p>{g.title}</p>
+              {g.items.map((it) => (
+                <a key={it.key} href={`#${it.key}`} onClick={close} aria-current={it.key === lit ? "page" : undefined}>
+                  <Icon n={it.icon} /><span>{it.label}</span>
+                  {it.key === "caixa" && inboxCount > 0 && <b aria-label={`${inboxCount} itens`}>{inboxCount}</b>}
+                </a>
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="side-bot">
+          <a href="#ajustes" onClick={close} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}>
+            <Icon n="gear" /><span>{isAdmin ? "Ajustes e Admin" : "Ajustes"}</span>
+          </a>
+        </div>
+      </aside>
+    </>
+  );
+}
