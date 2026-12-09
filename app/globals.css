@@ -380,6 +380,8 @@ form.mini-f input,form.mini-f select{width:0;min-width:0}
 .steps{display:flex;gap:6px}.steps .chip{min-width:40px;justify-content:center}
 @media(max-width:1100px){.ano{grid-template-columns:minmax(0,1fr)}.ano-bot{position:relative;top:0;width:min(240px,60%);margin:0 auto;padding-top:80px}.qs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.sheet-in{grid-template-columns:minmax(0,1fr)}.checkin{margin-top:8px}.mname{font-size:56px}}
+/* No computador o mês inteiro cabe na tela: a altura dos dias vem da altura da janela, não da largura. */
+@media(min-width:601px){.days{grid-auto-rows:clamp(64px,calc((100svh - 250px) / var(--weeks,5)),150px)}.day{aspect-ratio:auto}}
 @media(max-width:600px){.sems,.qs{grid-template-columns:minmax(0,1fr)}.wk,.days{gap:4px}.wk span{font-size:11px}.day{border-radius:10px;padding:5px;aspect-ratio:.8}.tags span{font-size:0;height:6px;padding:0}.tags .more{display:none}.hdots i{width:5px;height:5px;border-width:1px}.hdots{gap:2px}.sheet-in{padding:16px 12px}.notes{padding:8px 14px}.has-note{top:5px;right:5px;width:5px;height:5px}}
 textarea{font:inherit;color:inherit}
 .day.out{background:#ffffff12;color:#ffffff45}
@@ -531,6 +533,22 @@ textarea{font:inherit;color:inherit}
 .ag-edit{display:flex;gap:4px;align-items:center}.ag-edit input{width:80px}
 .ics-imp{margin:8px 0 16px}.ics-imp summary{cursor:pointer;font-weight:600}.ics-imp ol{margin:8px 0 8px 18px;line-height:1.5}
 
+/* ---- Termos e Privacidade ---- */
+.legal-note{font-size:13px;line-height:1.5}
+.auth a{color:var(--acc)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45;cursor:pointer}
+.check input{width:20px;height:20px;margin-top:1px;accent-color:var(--acc);flex:none}
+.foot{display:flex;gap:18px;justify-content:center;margin-top:56px;font-size:13px}
+.foot a{color:var(--mute)}
+.legal{max-width:760px;margin:0 auto;padding:32px 20px 80px;line-height:1.65}
+.legal h1{font-size:clamp(30px,5vw,44px);margin:36px 0 6px}
+.legal h2{font-size:20px;margin:34px 0 8px}
+.legal p,.legal li{color:var(--ink);font-size:16px}
+.legal p{margin:0 0 10px}
+.legal ul{margin:0 0 10px;padding-left:22px}
+.legal a{color:var(--acc)}
+.legal .date{margin-bottom:10px;text-transform:none;letter-spacing:0;font-size:14px}
+.legal-foot{margin-top:40px!important;color:var(--mute)}
 /* ---------------- Escolher cidade ---------------- */
 .cidp{position:relative;display:grid;gap:6px}
 .cidp-list{position:absolute;top:50px;left:0;right:0;z-index:5;list-style:none;margin:0;padding:4px;background:var(--sf);border:1.5px solid var(--line);border-radius:14px;box-shadow:0 12px 28px rgb(0 0 0/.25);max-height:260px;overflow:auto}

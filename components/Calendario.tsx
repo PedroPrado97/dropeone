@@ -190,7 +190,7 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
             {(words.length ? words : ["Defina 4 palavras para o trimestre"]).map((w, i) => <span key={i} className={words.length ? "" : "ph"}>· {w.toUpperCase()}</span>)}
           </div>
           <div className="wk">{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
-          <div className="days">
+          <div className="days" style={{ "--weeks": monthGrid(year, m).length } as React.CSSProperties}>
             {monthGrid(year, m).flat().map((c) => {
               const ms = c.out ? [] : marksOn(data.marks, c.date);
               const hs = data.days[c.date]?.habits ?? [];
