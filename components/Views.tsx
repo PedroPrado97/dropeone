@@ -10,7 +10,7 @@ import { addMarks, removeMarks } from "@/lib/calMarks";
 import { addDays, dayLabel, daysSince, nextOccurrence, timeLabel, ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import { loginLabel } from "@/lib/login";
-import { exportAll, exportFinanceCsv } from "@/lib/backup";
+import { exportAll } from "@/lib/backup";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
@@ -802,7 +802,6 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           <h3>Seus dados</h3><p>Baixe uma cópia de tudo que você guardou aqui, pra ter um backup no seu computador.</p>
           <div className="pal">
             <button className="ghost" onClick={async () => { say("Preparando sua cópia…"); const e = await exportAll(); say(e ? "Não consegui: " + e : "Cópia baixada"); }}>Baixar cópia de tudo</button>
-            <button className="ghost" onClick={async () => { const e = await exportFinanceCsv(); say(e ? "Não consegui: " + e : "Planilha baixada"); }}>Planilha de finanças</button>
           </div>
         </div>
         <div className="box">
