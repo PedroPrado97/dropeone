@@ -808,6 +808,7 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
         <div className="box">
           <h3>Conta</h3><p>{loginLabel(session.user.email ?? "")}</p>
           <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> Sair</span></button>
+          <p style={{ marginTop: 12, fontSize: 14 }}><a href="/termos">Termos de Uso</a> · <a href="/privacidade">Privacidade</a> · Para apagar sua conta, peça pelo contato da <a href="/privacidade">Política de Privacidade</a>.</p>
         </div>
         {isAdmin && (
           <div className="box">

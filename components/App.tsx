@@ -10,6 +10,7 @@ import Calendario from "./Calendario";
 import Admin from "./Admin";
 import Busca from "./Busca";
 import Boasvindas from "./Boasvindas";
+import Aceite, { acceptedTerms } from "./Aceite";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
 /** Todas as telas (endereços #...). Só as de NAV aparecem no menu; o resto abre por botões. */
@@ -32,6 +33,7 @@ export default function App() {
   }, []);
   if (session === undefined) return <Loading />;
   if (!session) return <Login />;
+  if (!acceptedTerms(session)) return <Aceite again={!!session.user.user_metadata?.terms_version} onDone={() => supabase.auth.refreshSession()} />;
   return <Shell session={session} />;
 }
 
@@ -124,6 +126,7 @@ function Shell({ session }: { session: Session }) {
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
           </>
         )}
+        <footer className="foot"><a href="/termos">Termos de Uso</a><a href="/privacidade">Privacidade</a></footer>
       </main>
       {!store.loading && view === "conversar" && store.data.profile?.welcomed !== false && <Boasvindas store={store} chat close={() => history.length > 1 ? history.back() : go("hoje")} />}
       {!store.loading && (store.data.profile?.welcomed === false || view === "tutorial") && (
