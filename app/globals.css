@@ -380,6 +380,8 @@ form.mini-f input,form.mini-f select{width:0;min-width:0}
 .steps{display:flex;gap:6px}.steps .chip{min-width:40px;justify-content:center}
 @media(max-width:1100px){.ano{grid-template-columns:minmax(0,1fr)}.ano-bot{position:relative;top:0;width:min(240px,60%);margin:0 auto;padding-top:80px}.qs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){.sheet-in{grid-template-columns:minmax(0,1fr)}.checkin{margin-top:8px}.mname{font-size:56px}}
+/* No computador o mês inteiro cabe na tela: a altura dos dias vem da altura da janela, não da largura. */
+@media(min-width:601px){.days{grid-auto-rows:clamp(64px,calc((100svh - 250px) / var(--weeks,5)),150px)}.day{aspect-ratio:auto}}
 @media(max-width:600px){.sems,.qs{grid-template-columns:minmax(0,1fr)}.wk,.days{gap:4px}.wk span{font-size:11px}.day{border-radius:10px;padding:5px;aspect-ratio:.8}.tags span{font-size:0;height:6px;padding:0}.tags .more{display:none}.hdots i{width:5px;height:5px;border-width:1px}.hdots{gap:2px}.sheet-in{padding:16px 12px}.notes{padding:8px 14px}.has-note{top:5px;right:5px;width:5px;height:5px}}
 textarea{font:inherit;color:inherit}
 .day.out{background:#ffffff12;color:#ffffff45}
