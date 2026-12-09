@@ -8,7 +8,7 @@ export type Note = { id: string; title: string; body: string; source: string | n
 export type EventKind = "meeting" | "reminder" | "birthday";
 export type CalEvent = { id: string; title: string; starts_at: string; kind: EventKind; yearly: boolean };
 export type Persona = "estudante" | "clt" | "autonomo" | "empresario" | "outro";
-export type Profile = { user_id: string; display_name: string | null; brand: string; palette: string; focus_hours: number; persona: Persona | null; welcomed: boolean; tour_done: boolean };
+export type Profile = { user_id: string; display_name: string | null; brand: string; palette: string; focus_hours: number; persona: Persona | null; welcomed: boolean; tour_done: boolean; city?: string | null };
 export type Review = { id: string; week: string; done: number[] };
 
 export type Data = {

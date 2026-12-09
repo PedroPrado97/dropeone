@@ -16,6 +16,8 @@ export type CalData = {
   days: Record<string, DayData>;
   cats: Cat[];
   checkin: string[];
+  /** false = esconder os feriados do estado e da cidade (vêm do perfil, não ficam salvos em marks). */
+  local?: boolean;
 };
 
 export const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];

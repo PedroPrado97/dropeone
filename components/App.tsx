@@ -17,7 +17,7 @@ import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./V
 
 /** Todas as telas (endereços #...). O que aparece no menu lateral fica em MENU (components/Menu.tsx). */
 export const VIEWS = [
-  ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
+  ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "P.A.R.A."],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
   ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"],
   ["agentes", "Agentes"], ["saude", "Personal"], ["viagens", "Viagens"], ["estudos", "Estudos"],
@@ -122,7 +122,7 @@ function Shell({ session }: { session: Session }) {
             {view === "notas" && <Notas {...props} />}
             {(view === "agenda" || view === "calendario") && <CalTabs view={view} />}
             {view === "agenda" && <Agenda {...props} />}
-            {view === "calendario" && <Calendario say={say} />}
+            {view === "calendario" && <Calendario say={say} city={store.data.profile?.city ?? null} setCity={(c) => store.saveProfile({ city: c })} />}
             {view === "financas" && <Financas say={say} q="" name={firstName} persona={store.data.profile?.persona ?? null} />}
             {view === "pingo" && <Pingo session={session} say={say} />}
             {view === "revisao" && <Revisao {...props} />}
