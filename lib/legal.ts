@@ -8,10 +8,10 @@ export const UPDATED = "9 de dezembro de 2026";
 
 /** Quem responde pelos dados (o "controlador"). */
 export const OWNER = {
-  name: "[NOME DO RESPONSÁVEL]",
-  doc: "", // CPF/CNPJ, se quiser mostrar
-  email: "[E-MAIL DE CONTATO]",
-  city: "[CIDADE/UF]",
+  name: "Drope Studio",
+  doc: "CNPJ 65.176.384/0001-43, responsável Pedro Henrique Prado Oliveira",
+  email: "dropestudio.agencia@gmail.com",
+  city: "Vitória da Conquista/BA",
 };
 
 export type Section = { h: string; p: (string | string[])[] };
