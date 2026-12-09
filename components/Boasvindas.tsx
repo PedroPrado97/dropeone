@@ -5,6 +5,7 @@ import type { Persona } from "@/lib/types";
 import { PERSONAS, STARTER, TIP } from "@/lib/persona";
 import { answer } from "@/lib/ajuda";
 import { isRich } from "@/lib/plano";
+import { supabase } from "@/lib/supabase";
 import Dropinho from "./Dropinho";
 import Icon from "./Icon";
 
@@ -52,7 +53,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
   const me = (t: string) => setMsgs((m) => [...m, { from: "me", text: t }]);
 
   useEffect(() => {
-    if (chat) { bot([`Oi${first ? `, ${first}` : ""}! 👋 Bora conversar! Pode me perguntar como usar o DROPPEX, pedir uma dica de produtividade, uma piada, as horas… Tô aqui.`]); return; }
+    if (chat) { bot([`Oi${first ? `, ${first}` : ""}! 👋 Agora eu tô mais esperto! 🧠 Pode me perguntar qualquer coisa: sobre suas tarefas, agenda e dinheiro (eu enxergo tudo que você guardou aqui), ou qualquer outro assunto. Também crio tarefas, compromissos e notas se você pedir.`]); return; }
     if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
@@ -111,10 +112,37 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     e.preventDefault(); const q = text.trim(); if (!q) return;
     setText(""); me(q);
     const rest = pending.current, then = after.current; // não perde o lugar no tour
-    if (isRich(q) && (await store.create("inbox", { content: q }))) {
+    if (!chat && isRich(q) && (await store.create("inbox", { content: q }))) {
       await show("Opa, mensagem completa! 🧠 Separei tudo por área (datas, tarefas e gastos, com a conta somada). Tá esperando você na **Caixa de entrada** pra confirmar.");
-    } else await show(answer(q, first));
+    } else if (chat) await askAI(q);
+    else await show(answer(q, first));
     pending.current = rest; after.current = then;
+  }
+  /** Conversa com IA de verdade (com seus dados). Se a IA falhar ou o limite do dia acabar, volta pras respostas prontas. */
+  const history = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
+  async function askAI(q: string) {
+    history.current = [...history.current, { role: "user" as const, content: q }].slice(-16);
+    setTyping(true);
+    let reply = "", made: { label: string }[] = [];
+    try {
+      const { data } = await supabase.auth.getSession();
+      const d = new Date(), pad = (n: number) => String(n).padStart(2, "0");
+      const local = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const r = await fetch("/api/dropinho", {
+        method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token ?? ""}` },
+        body: JSON.stringify({ messages: history.current, local, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }),
+      });
+      const j = await r.json().catch(() => ({}));
+      made = j.made ?? [];
+      if (j.limit) reply = `Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:\n\n${answer(q, first)}`;
+      else if (r.ok && j.text) reply = j.text;
+    } catch { /* sem internet: cai nas respostas prontas */ }
+    if (made.length) store.reload();
+    if (!reply) reply = made.length ? "Prontinho! ✅" : answer(q, first);
+    const extra = made.length ? `\n\n${made.map((m) => `✅ **${m.label}**`).join("\n")}` : "";
+    history.current = [...history.current, { role: "assistant" as const, content: reply }];
+    setTyping(false);
+    setMsgs((m) => [...m, { from: "bot", text: reply + extra }]);
   }
   async function finish(skipped = false) {
     // Quem pula sem ter nenhuma área ganha um começo genérico.
@@ -191,5 +219,12 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
 
 /** **negrito** simples nas falas. */
 function rich(t: string) {
-  return t.split(/(\*\*[^*]+\*\*)/).map((s, i) => (s.startsWith("**") ? <b key={i}>{s.slice(2, -2)}</b> : s));
+  const bold = (l: string) => l.split(/(\*\*[^*]+\*\*)/).map((s, i) => (s.startsWith("**") && s.length > 4 ? <b key={i}>{s.slice(2, -2)}</b> : s));
+  if (!t.includes("\n")) return bold(t);
+  return t.split("\n").map((l, i) => {
+    const h = l.match(/^#{1,4}\s+(.*)/), li = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
+    if (h) return <b key={i} style={{ display: "block", marginTop: 6 }}>{h[1].replace(/\*\*/g, "")}</b>;
+    if (li) return <span key={i} style={{ display: "block", paddingLeft: 14, textIndent: -10 }}>• {bold(li[1])}</span>;
+    return l.trim() ? <span key={i} style={{ display: "block" }}>{bold(l)}</span> : <span key={i} style={{ display: "block", height: 6 }} />;
+  });
 }
