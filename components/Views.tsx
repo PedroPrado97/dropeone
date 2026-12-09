@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import type { Store } from "@/lib/useData";
 import type { CalEvent, EventKind, InboxItem, Note, Persona, ProjectStatus, Task } from "@/lib/types";
 import { PERSONAS, personaLabel } from "@/lib/persona";
+import CidadePicker from "./CidadePicker";
 import { PRIORITY, PRIORITY_COLOR, REPEAT_LABEL, REPEAT_SHORT, dueLabel, isLate, isToday, nextDue, sortTasks, type Repeat } from "@/lib/tasks";
 import { daysBetween, suggest, whenLabel, type CalCat, type Suggestion } from "@/lib/inbox";
 import { addMarks, removeMarks } from "@/lib/calMarks";
@@ -796,6 +797,8 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
             <option value="">Escolher…</option>
             {PERSONAS.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.label}</option>)}
           </select>
+          <h3 style={{ marginTop: 18 }}>Sua cidade</h3><p>O Calendário mostra os feriados do seu estado e da sua cidade.</p>
+          <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? "Cidade salva" : "Cidade tirada"); }} />
           <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do Dropinho de novo</a></p>
         </div>
         <div className="box">

@@ -5,6 +5,9 @@ import {
   type CalData, type Mark,
 } from "@/lib/calendar";
 import { useCalendar } from "@/lib/useCalendar";
+import { cityLabel, loadMunicipal, localHolidays, parseCity, type LocalMark } from "@/lib/feriadosLocais";
+import CidadePicker from "./CidadePicker";
+import CalPrint, { type PrintWhat } from "./CalPrint";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import { Bubble } from "./Views";
@@ -12,18 +15,29 @@ import { Bubble } from "./Views";
 type Up = (fn: (d: CalData) => CalData) => void;
 const firstYear = () => { const n = new Date(); return n.getMonth() >= 9 ? n.getFullYear() + 1 : n.getFullYear(); };
 
-export default function Calendario({ say }: { say: (m: string) => void }) {
+export default function Calendario({ say, city, setCity }: { say: (m: string) => void; city: string | null; setCity: (c: string | null) => void }) {
   const [year, setYear] = useState(firstYear);
   const cal = useCalendar(year, say);
   const now = new Date();
   const [month, setMonth] = useState(() => (now.getFullYear() === year ? now.getMonth() : 0));
   const [day, setDay] = useState<string | null>(null);
   const [custom, setCustom] = useState(false);
+  const [printAsk, setPrintAsk] = useState(false);
+  const [printing, setPrinting] = useState<PrintWhat | null>(null);
+  const [mun, setMun] = useState<Awaited<ReturnType<typeof loadMunicipal>> | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   useEffect(() => { setMonth(new Date().getFullYear() === year ? new Date().getMonth() : 0); }, [year]);
+  useEffect(() => { if (city && !mun) loadMunicipal().then(setMun); }, [city, mun]);
+  // Feriados do estado e da cidade: calculados na hora (mudou a cidade, muda o calendário), nunca salvos.
+  const local = useMemo<LocalMark[]>(() => {
+    if (!cal.data || cal.data.local === false) return [];
+    const nat = new Set(cal.data.marks.filter((k) => k.cat === "feriado").map((k) => k.date));
+    return localHolidays(year, city, mun, nat);
+  }, [cal.data, year, city, mun]);
+  const view = useMemo(() => cal.data && { ...cal.data, marks: [...cal.data.marks, ...local] }, [cal.data, local]);
 
-  if (!cal.data) return <div className="loading">Abrindo seu calendário…</div>;
-  const data = cal.data, up = cal.update;
+  if (!cal.data || !view) return <div className="loading">Abrindo seu calendário…</div>;
+  const data = view, up = cal.update;
   const goMonth = (m: number) => { setMonth(m); sheet.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
@@ -37,11 +51,12 @@ export default function Calendario({ say }: { say: (m: string) => void }) {
             <strong>{year}</strong>
             <button className="ghost ico" onClick={() => setYear(year + 1)} aria-label="Próximo ano"><Icon n="right" /></button>
           </div>
+          <button className="chip" onClick={() => setPrintAsk(true)}><Icon n="print" /> Imprimir ou PDF</button>
           <button className="chip" onClick={() => setCustom(true)}><Icon n="edit" /> Personalizar</button>
         </div>
       </div>
 
-      <Ano data={data} up={up} year={year} goMonth={goMonth} />
+      <Ano data={data} up={up} year={year} goMonth={goMonth} city={city} />
 
       <div className="mtabs" role="tablist" aria-label="Meses">
         {MON.map((m, i) => {
@@ -55,14 +70,20 @@ export default function Calendario({ say }: { say: (m: string) => void }) {
       </div>
 
       {day && <Dia data={data} up={up} date={day} close={() => setDay(null)} />}
-      {custom && <Personalizar data={data} up={up} year={year} close={() => setCustom(false)} />}
+      {custom && <Personalizar data={cal.data} up={up} year={year} close={() => setCustom(false)} city={city} setCity={setCity} nLocal={local.length} />}
+      {printAsk && <PrintAsk year={year} month={month} close={() => setPrintAsk(false)} go={(w) => { setPrintAsk(false); setPrinting(w); }} />}
+      {printing && <CalPrint data={data} year={year} what={printing} done={() => setPrinting(null)} />}
     </section>
   );
 }
 
 /* ---------- Visão do ano: Dropinho, palavra do ano e trimestres ---------- */
-function Ano({ data, up, year, goMonth }: { data: CalData; up: Up; year: number; goMonth: (m: number) => void }) {
-  const lines = useMemo(() => calLines(data, year), [data, year]);
+function Ano({ data, up, year, goMonth, city }: { data: CalData; up: Up; year: number; goMonth: (m: number) => void; city: string | null }) {
+  const lines = useMemo(() => {
+    const l = calLines(data, year);
+    if (!city) l.splice(1, 0, "Me conta sua cidade em Personalizar que eu coloco os feriados de lá.");
+    return l;
+  }, [data, year, city]);
   const [line, setLine] = useState("");
   const linesRef = useRef(lines); linesRef.current = lines;
   const next = () => setLine((l) => { const p = linesRef.current; let s = l; for (let i = 0; i < 6 && s === l; i++) s = p[Math.floor(Math.random() * p.length)]; return s; });
@@ -248,8 +269,8 @@ function Dia({ data, up, date, close }: { data: CalData; up: Up; date: string; c
             return (
               <div key={k.id} className="mk">
                 <span className="tagc" style={{ background: ct?.color, color: ct?.ink }}>{ct?.name ?? "Etiqueta"}</span>
-                <span className="grow">{k.label}{k.repeat && <small> · repete todo {k.repeat === "month" ? "mês" : "ano"}</small>}</span>
-                <button className="x" aria-label={`Apagar ${k.label}`} onClick={() => up((D) => ({ ...D, marks: D.marks.filter((z) => z.id !== k.id) }))}><Icon n="x" /></button>
+                <span className="grow">{k.label}{k.repeat && <small> · repete todo {k.repeat === "month" ? "mês" : "ano"}</small>}{"local" in k && <small> · {k.local === "cidade" ? "da sua cidade" : "do seu estado"}</small>}</span>
+                {!("local" in k) && <button className="x" aria-label={`Apagar ${k.label}`} onClick={() => up((D) => ({ ...D, marks: D.marks.filter((z) => z.id !== k.id) }))}><Icon n="x" /></button>}
               </div>
             );
           })}
@@ -274,7 +295,7 @@ function Dia({ data, up, date, close }: { data: CalData; up: Up; date: string; c
 }
 
 /* ---------- Personalizar: etiquetas, cores, check-in, hábitos, recomeçar ---------- */
-function Personalizar({ data, up, year, close }: { data: CalData; up: Up; year: number; close: () => void }) {
+function Personalizar({ data, up, year, close, city, setCity, nLocal }: { data: CalData; up: Up; year: number; close: () => void; city: string | null; setCity: (c: string | null) => void; nLocal: number }) {
   const [reset, setReset] = useState(false);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [close]);
   const used = (id: string) => data.marks.filter((k) => k.cat === id).length;
@@ -335,12 +356,23 @@ function Personalizar({ data, up, year, close }: { data: CalData; up: Up; year: 
 
         <section>
           <h4>Feriados</h4>
+          <p className="foot" style={{ marginTop: 0 }}>
+            {city ? <>Os nacionais já vêm marcados. {data.local === false ? `Os de ${cityLabel(city)} estão escondidos.` : nLocal ? `Também aparece${nLocal > 1 ? "m" : ""} ${nLocal} ${nLocal > 1 ? "feriados" : "feriado"} do seu estado e de ${parseCity(city)?.name} (a lista das cidades é pública e pode ter falhas; confira com a prefeitura).` : `Não achei feriados de ${parseCity(city)?.name} na minha lista. Você pode marcar os da sua cidade clicando no dia.`}</>
+              : "Os nacionais já vêm marcados. Escolha sua cidade para ver também os feriados do seu estado e da sua cidade."}
+          </p>
+          <CidadePicker value={city} onPick={setCity} />
+          {city && (
+            <label className="prow" style={{ gap: 8, cursor: "pointer" }}>
+              <input type="checkbox" checked={data.local !== false} onChange={(e) => up((d) => ({ ...d, local: e.target.checked }))} />
+              Mostrar feriados do estado e da cidade
+            </label>
+          )}
           <div className="prow">
             <button className="ghost" onClick={() => up((d) => {
               const have = new Set(d.marks.map((k) => k.date + k.label));
-              return { ...d, marks: [...d.marks, ...holidays(year).filter((h) => !have.has(h.date + h.label)).map((h) => ({ ...h, id: uid() }))] };
-            })}>Recolocar feriados nacionais</button>
-            <button className="ghost" onClick={() => up((d) => ({ ...d, marks: d.marks.filter((k) => k.cat !== "feriado" && k.cat !== "trimestre") }))}>Tirar todos os feriados</button>
+              return { ...d, marks: [...d.marks, ...holidays(year).filter((h) => !have.has(h.date + h.label)).map((h) => ({ ...h, id: uid() }))], local: true };
+            })}>Recolocar feriados</button>
+            <button className="ghost" onClick={() => up((d) => ({ ...d, local: false, marks: d.marks.filter((k) => k.cat !== "feriado" && k.cat !== "trimestre") }))}>Tirar todos os feriados</button>
           </div>
         </section>
 
@@ -354,6 +386,23 @@ function Personalizar({ data, up, year, close }: { data: CalData; up: Up; year: 
             </div>
           )}
         </section>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Escolher o que imprimir ---------- */
+function PrintAsk({ year, month, close, go }: { year: number; month: number; close: () => void; go: (w: PrintWhat) => void }) {
+  useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [close]);
+  return (
+    <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
+      <div className="custom" role="dialog" aria-modal="true" aria-label="Imprimir calendário">
+        <div className="bh"><h3>Imprimir ou salvar em PDF</h3><button className="x" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
+        <p className="foot" style={{ margin: 0 }}>Sai em folha A4 deitada, com fundo branco pra economizar tinta. Tudo que você escreveu vai junto, e o que está vazio vira linha pra preencher à mão.</p>
+        <div className="pchoice">
+          <button className="ghost" onClick={() => go({ kind: "month", m: month })}><b>Só {MONTHS[month].toLowerCase()}</b><small>1 folha</small></button>
+          <button className="ghost" onClick={() => go({ kind: "year" })}><b>O ano de {year} inteiro</b><small>13 folhas: a visão do ano e os 12 meses</small></button>
+        </div>
       </div>
     </div>
   );
