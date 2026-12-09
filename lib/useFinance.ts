@@ -5,11 +5,13 @@ import { purgeAttachments } from "./attachments";
 import type { Account, Budget, Tx } from "./finance";
 import type { Debt, PlanGoal, Recurring } from "./plan";
 
+export type Box = { id: string; name: string; emoji: string | null; target: number | null; created_at: string };
+export type BoxMove = { id: string; box_id: string; amount: number; from_balance: boolean; date: string; created_at: string };
 export type Receivable = { id: string; client: string; description: string | null; amount: number; due: string | null; received_at: string | null; created_at: string };
 
-type FinData = { accounts: Account[]; txs: Tx[]; budgets: Budget[]; goals: PlanGoal[]; recurring: Recurring[]; debts: Debt[]; receivables: Receivable[] };
-type Table = "fin_accounts" | "fin_transactions" | "fin_budgets" | "fin_goals" | "fin_recurring" | "fin_debts" | "fin_receivables";
-const KEY: Record<Table, keyof FinData> = { fin_accounts: "accounts", fin_transactions: "txs", fin_budgets: "budgets", fin_goals: "goals", fin_recurring: "recurring", fin_debts: "debts", fin_receivables: "receivables" };
+type FinData = { accounts: Account[]; txs: Tx[]; budgets: Budget[]; goals: PlanGoal[]; recurring: Recurring[]; debts: Debt[]; receivables: Receivable[]; boxes: Box[]; boxMoves: BoxMove[] };
+type Table = "fin_accounts" | "fin_transactions" | "fin_budgets" | "fin_goals" | "fin_recurring" | "fin_debts" | "fin_receivables" | "fin_boxes" | "fin_box_moves";
+const KEY: Record<Table, keyof FinData> = { fin_accounts: "accounts", fin_transactions: "txs", fin_budgets: "budgets", fin_goals: "goals", fin_recurring: "recurring", fin_debts: "debts", fin_receivables: "receivables", fin_boxes: "boxes", fin_box_moves: "boxMoves" };
 type Row<T extends Table> = FinData[(typeof KEY)[T]][number];
 
 // Postgres "numeric" comes back as text; turn money columns into numbers.
@@ -24,11 +26,11 @@ const sortTx = (a: Tx, b: Tx) => (b.date === a.date ? b.created_at.localeCompare
 
 /** Loads the finance tables and exposes optimistic create/update/delete helpers, like useData. */
 export function useFinance(onError: (msg: string) => void) {
-  const [data, setData] = useState<FinData>({ accounts: [], txs: [], budgets: [], goals: [], recurring: [], debts: [], receivables: [] });
+  const [data, setData] = useState<FinData>({ accounts: [], txs: [], budgets: [], goals: [], recurring: [], debts: [], receivables: [], boxes: [], boxMoves: [] });
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const [a, t, b, g, rc, db, rv] = await Promise.all([
+    const [a, t, b, g, rc, db, rv, bx, bm] = await Promise.all([
       supabase.from("fin_accounts").select("*").order("created_at"),
       supabase.from("fin_transactions").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }),
       supabase.from("fin_budgets").select("*").order("created_at"),
@@ -36,6 +38,8 @@ export function useFinance(onError: (msg: string) => void) {
       supabase.from("fin_recurring").select("*").order("day"),
       supabase.from("fin_debts").select("*").order("created_at"),
       supabase.from("fin_receivables").select("*").order("due", { ascending: true, nullsFirst: false }),
+      supabase.from("fin_boxes").select("*").order("created_at"),
+      supabase.from("fin_box_moves").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }),
     ]);
     const err = [a, t, b, g, rc, db].find((r) => r.error);
     if (err?.error) onError("Não consegui carregar as finanças: " + err.error.message);
@@ -45,7 +49,7 @@ export function useFinance(onError: (msg: string) => void) {
       const ins = await supabase.from("fin_accounts").insert([{ name: "Conta principal", kind: "corrente" }, { name: "Dinheiro", kind: "carteira" }]).select();
       accounts = (ins.data ?? []).map(num) as Account[];
     }
-    setData({ accounts, txs: (t.data ?? []).map(num) as Tx[], budgets: (b.data ?? []).map(num) as Budget[], goals: (g.data ?? []).map(num) as PlanGoal[], recurring: (rc.data ?? []).map(num) as Recurring[], debts: (db.data ?? []).map(num) as Debt[], receivables: (rv.data ?? []).map(num) as Receivable[] });
+    setData({ accounts, txs: (t.data ?? []).map(num) as Tx[], budgets: (b.data ?? []).map(num) as Budget[], goals: (g.data ?? []).map(num) as PlanGoal[], recurring: (rc.data ?? []).map(num) as Recurring[], debts: (db.data ?? []).map(num) as Debt[], receivables: (rv.data ?? []).map(num) as Receivable[], boxes: (bx.data ?? []).map(num) as Box[], boxMoves: (bm.data ?? []).map(num) as BoxMove[] });
     setLoading(false);
   }, [onError]);
   useEffect(() => { load(); }, [load]);

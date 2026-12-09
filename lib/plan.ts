@@ -4,9 +4,9 @@
  */
 import { FIXED_CATS, accountBalance, daysInYm, inMonth, shiftYm, ymOf, ymdOf, type Account, type Goal, type Tx } from "./finance";
 
-export type Recurring = { id: string; kind: "income" | "bill"; name: string; amount: number; day: number; category: string; account_id: string | null; active: boolean; paid_ym: string | null; created_at: string };
+export type Recurring = { id: string; kind: "income" | "bill"; name: string; amount: number; day: number; category: string; account_id: string | null; active: boolean; paid_ym: string | null; start_ym?: string | null; created_at: string };
 export type DebtKind = "financiamento" | "emprestimo" | "cartao" | "parcelamento" | "outro";
-export type Debt = { id: string; name: string; kind: DebtKind; balance: number; installment: number; installments_left: number | null; rate: number; day: number; account_id: string | null; paid_ym: string | null; created_at: string };
+export type Debt = { id: string; name: string; kind: DebtKind; balance: number; installment: number; installments_left: number | null; rate: number; day: number; account_id: string | null; paid_ym: string | null; start_ym?: string | null; created_at: string };
 export type PlanGoal = Goal & { monthly: number | null };
 
 export const DEBT_KIND: Record<DebtKind, string> = { financiamento: "Financiamento", emprestimo: "Empréstimo", cartao: "Cartão de crédito", parcelamento: "Parcelamento", outro: "Outra dívida" };
@@ -18,12 +18,26 @@ export const addMonthsLabel = (n: number, now = new Date()) => {
   const d = new Date(now.getFullYear(), now.getMonth() + n, 1);
   return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 };
+/** Has it started by month `ym`? (start_ym empty = always.) */
+export const startedBy = (x: { start_ym?: string | null }, ym: string) => !x.start_ym || x.start_ym <= ym;
+/** First month that counts: this month, or the start month when it begins later. */
+export const firstYm = (x: { start_ym?: string | null }, now = new Date()) => (x.start_ym && x.start_ym > ymOf(now) ? x.start_ym : ymOf(now));
+/**
+ * Smart default for "starts in": if the day already passed this month, the first one is next month
+ * (typing "dia 8" on Dec 9 means Jan 8). Today counts as this month.
+ */
+export function defaultStartYm(day: number, now = new Date()) {
+  const cur = ymOf(now);
+  return Math.min(day, daysInYm(cur)) < now.getDate() ? shiftYm(cur, 1) : cur;
+}
 const debtActive = (d: Debt) => d.balance > 0 || (d.installments_left ?? 0) > 0;
 /** What is still owed: the balance if known, else installment × installments left. */
 export const debtRemaining = (d: Debt) => r2(d.balance > 0 ? d.balance : d.installment * (d.installments_left ?? 0));
 
 /* ---------------- monthly picture ---------------- */
 export function monthlyPicture(rec: Recurring[], debts: Debt[], txs: Tx[], budgetsTotal: number, now = new Date()) {
+  const cur0 = ymOf(now);
+  rec = rec.filter((r) => startedBy(r, cur0)); debts = debts.filter((d) => startedBy(d, cur0));
   const income = r2(rec.filter((r) => r.active && r.kind === "income").reduce((s, r) => s + r.amount, 0));
   const bills = r2(rec.filter((r) => r.active && r.kind === "bill").reduce((s, r) => s + r.amount, 0));
   const debt = r2(debts.filter(debtActive).reduce((s, d) => s + d.installment, 0));
@@ -57,16 +71,17 @@ export function upcoming(rec: Recurring[], debts: Debt[], days = 45, now = new D
   const months = [0, 1, 2].map((i) => shiftYm(ymOf(now), i));
   const out: Event[] = [];
   for (const ym of months) {
-    for (const r of rec.filter((x) => x.active)) {
+    for (const r of rec.filter((x) => x.active && startedBy(x, ym))) {
       const date = dateIn(ym, r.day); if (date > end) continue;
       const paid = !!r.paid_ym && r.paid_ym >= ym;
       if (date < today && (paid || ym !== ymOf(now))) continue;
       out.push({ key: `${r.id}:${ym}`, date, kind: r.kind, name: r.name, amount: r.amount, refId: r.id, ym, paid, overdue: !paid && date < today });
     }
-    for (const d of debts.filter(debtActive)) {
-      const k = monthsBetween(ymOf(now), ym);
+    for (const d of debts.filter((x) => debtActive(x) && startedBy(x, ym))) {
+      const base = firstYm(d, now);
+      const k = monthsBetween(base, ym);
       const paidThis = !!d.paid_ym && d.paid_ym >= ym;
-      const paidCur = !!d.paid_ym && d.paid_ym >= ymOf(now);
+      const paidCur = !!d.paid_ym && d.paid_ym >= base;
       // Don't list installments past the last one.
       if (d.installments_left != null && !(k === 0 && paidCur) && (paidCur ? k : k + 1) > d.installments_left) continue;
       const date = dateIn(ym, d.day); if (date > end) continue;
@@ -78,11 +93,11 @@ export function upcoming(rec: Recurring[], debts: Debt[], days = 45, now = new D
 }
 
 /** Money until the next fixed income: balance today, what is already committed before it, and the safe daily spend. */
-export function untilPayday(accounts: Account[], txs: Tx[], rec: Recurring[], debts: Debt[], pic: Picture, now = new Date()) {
+export function untilPayday(accounts: Account[], txs: Tx[], rec: Recurring[], debts: Debt[], pic: Picture, now = new Date(), reserved = 0) {
   const today0 = ymdOf(now);
   const live = accounts.filter((a) => !a.archived), liveIds = new Set(live.map((a) => a.id));
-  // Balance = only what already happened (until today).
-  const balance = r2(live.reduce((s, a) => s + accountBalance(a, txs, today0), 0));
+  // Balance = only what already happened (until today), minus money moved into caixinhas.
+  const balance = r2(live.reduce((s, a) => s + accountBalance(a, txs, today0), 0) - reserved);
   const ev = upcoming(rec, debts, 62, now);
   const next = ev.find((e) => e.kind === "income" && !e.paid && e.date > today0);
   // Entries typed with a future date (before the next payday) are scheduled money: they count as committed / arriving.
@@ -130,21 +145,23 @@ export function debtInfo(d: Debt) {
  * Simulates paying every debt with its installment plus `extra` per month, applied to the
  * highest-interest debt first (then the smallest balance). Freed installments roll into the extra.
  */
-export function payoffPlan(debts: Debt[], extra = 0, roll = true) {
-  type S = { id: string; name: string; bal: number; pay: number; rate: number; left: number | null };
-  const st: S[] = debts.filter(debtActive).map((d) => ({ id: d.id, name: d.name, bal: debtRemaining(d), pay: d.installment, rate: d.rate / 100, left: d.installments_left }));
+export function payoffPlan(debts: Debt[], extra = 0, roll = true, now = new Date()) {
+  type S = { id: string; name: string; bal: number; pay: number; rate: number; left: number | null; wait: number };
+  // wait = months before the first installment (a debt that only starts next month doesn't get paid now).
+  const st: S[] = debts.filter(debtActive).map((d) => ({ id: d.id, name: d.name, bal: debtRemaining(d), pay: d.installment, rate: d.rate / 100, left: d.installments_left, wait: monthsBetween(ymOf(now), firstYm(d, now)) }));
   const order: { name: string; month: number }[] = [];
   let month = 0, interest = 0;
   while (st.some((s) => s.bal > 0.005) && month < 600) {
     month++;
     let pool = extra;
     for (const s of st) {
+      if (month <= s.wait) continue;
       if (s.bal <= 0.005) { if (roll) pool += s.pay; continue; }
       const i = s.bal * s.rate; interest += i; s.bal += i;
       const p = Math.min(s.pay, s.bal); s.bal -= p; if (roll) pool += s.pay - p;
       if (s.left != null) { s.left--; if (s.left <= 0 && s.rate === 0) { s.bal = 0; } }
     }
-    const targets = st.filter((s) => s.bal > 0.005).sort((a, b) => b.rate - a.rate || a.bal - b.bal);
+    const targets = st.filter((s) => s.bal > 0.005 && month > s.wait).sort((a, b) => b.rate - a.rate || a.bal - b.bal);
     for (const s of targets) { if (pool <= 0) break; const p = Math.min(pool, s.bal); s.bal -= p; pool -= p; }
     for (const s of st) if (s.bal <= 0.005 && !order.some((o) => o.name === s.name)) { s.bal = 0; order.push({ name: s.name, month }); }
   }
@@ -194,3 +211,10 @@ export function health(pic: Picture, debts: Debt[], emergency: number) {
   score = Math.max(0, Math.min(100, score));
   return { score, label: score >= 80 ? "Saudável" : score >= 55 ? "Atenção" : "Apertado", tips };
 }
+
+/* ---------------- caixinhas ---------------- */
+type BoxMoveLite = { box_id: string; amount: number; from_balance: boolean };
+/** How much is inside one caixinha. */
+export const boxSaved = (boxId: string, moves: BoxMoveLite[]) => r2(moves.filter((m) => m.box_id === boxId).reduce((s, m) => s + m.amount, 0));
+/** Money that left the accounts' balance to sit in caixinhas (what was already separated before doesn't count). */
+export const boxedFromBalance = (moves: BoxMoveLite[]) => r2(moves.filter((m) => m.from_balance).reduce((s, m) => s + m.amount, 0));

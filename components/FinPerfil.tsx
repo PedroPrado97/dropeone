@@ -2,7 +2,8 @@
 import { useState } from "react";
 import type { FinStore } from "@/lib/useFinance";
 import type { Persona } from "@/lib/types";
-import { brl, dateLabel, inMonth, parseMoney, ymdOf, type Tx } from "@/lib/finance";
+import { brl, dateLabel, inMonth, parseMoney, ymOf, ymdOf, type Tx } from "@/lib/finance";
+import { defaultStartYm } from "@/lib/plan";
 import Icon from "./Icon";
 
 /** Partes de Finanças que mudam conforme o perfil da pessoa (Ajustes > Seu perfil). */
@@ -98,7 +99,7 @@ export function ImpostoMei({ fin, say }: { fin: FinStore; say: (m: string) => vo
   if (has) return null;
   async function add(e: React.FormEvent) {
     e.preventDefault(); const amount = parseMoney(v); if (!amount) return;
-    if (await fin.create("fin_recurring", { kind: "bill", name: "DAS do MEI", amount, day: 20, category: "Impostos" })) say("Pronto: DAS do MEI cadastrado todo dia 20.");
+    if (await fin.create("fin_recurring", { kind: "bill", name: "DAS do MEI", amount, day: 20, category: "Impostos", start_ym: defaultStartYm(20) > ymOf(new Date()) ? defaultStartYm(20) : null })) say("Pronto: DAS do MEI cadastrado todo dia 20.");
   }
   return (
     <div className="box">

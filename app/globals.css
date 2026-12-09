@@ -530,6 +530,26 @@ textarea{font:inherit;color:inherit}
 @media (max-width:640px){.pl-act{width:100%}.pl-calc input:not([type=checkbox]){width:96px}}
 .ag-edit{display:flex;gap:4px;align-items:center}.ag-edit input{width:80px}
 .ics-imp{margin:8px 0 16px}.ics-imp summary{cursor:pointer;font-weight:600}.ics-imp ol{margin:8px 0 8px 18px;line-height:1.5}
+/* "Começa em": mês do primeiro vencimento */
+form.mini-f .start-ym{display:flex;align-items:center;gap:8px;flex:1 1 100%;flex-wrap:wrap;font-size:13.5px;color:var(--mute)}
+form.mini-f .start-ym>span{font-weight:600;color:inherit}
+form.mini-f .start-ym select{flex:0 0 auto;width:auto;min-width:104px;height:36px}
+form.mini-f .start-ym small{flex:1 1 160px;font-size:12.5px}
+/* Caixinhas */
+.cx-ideias{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.cx-ideias small{color:var(--mute);width:100%}
+.cx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:12px 0}
+.cx{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--sf2);min-width:0}
+.cx-h{display:flex;align-items:center;gap:8px;min-width:0}
+.cx-e{font-size:22px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--sf);border:1px solid var(--line);flex:none}
+.cx-n{font-weight:600;overflow-wrap:anywhere}
+.cx-v{font-size:22px}
+.cx small{color:var(--mute)}
+.cx-b{display:flex;gap:8px}.cx-b button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.cx .acts{display:flex;gap:12px;flex-wrap:wrap}
+.cx-hist{list-style:none;margin:0;padding:0;font-size:13px}
+.cx-hist li{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)}
+.cx form.mini-f{flex-wrap:wrap}
 
 /* ---- Menu lateral (computador) e gaveta ☰ (celular/tablet) ---- */
 :root{--side:248px}

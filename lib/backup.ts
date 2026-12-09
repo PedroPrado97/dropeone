@@ -3,7 +3,7 @@ import { supabase } from "./supabase";
 
 const TABLES = [
   "profiles", "areas", "projects", "tasks", "inbox", "notes", "events", "reviews", "cal_years",
-  "fin_accounts", "fin_transactions", "fin_budgets", "fin_goals", "fin_recurring", "fin_debts", "fin_receivables", "attachments",
+  "fin_accounts", "fin_transactions", "fin_budgets", "fin_goals", "fin_recurring", "fin_debts", "fin_receivables", "fin_boxes", "fin_box_moves", "attachments",
 ] as const;
 
 function download(name: string, text: string, type: string) {
