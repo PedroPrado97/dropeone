@@ -542,3 +542,6 @@ textarea{font:inherit;color:inherit}
 @media (max-width:640px){.pl-act{width:100%}.pl-calc input:not([type=checkbox]){width:96px}}
 .ag-edit{display:flex;gap:4px;align-items:center}.ag-edit input{width:80px}
 .ics-imp{margin:8px 0 16px}.ics-imp summary{cursor:pointer;font-weight:600}.ics-imp ol{margin:8px 0 8px 18px;line-height:1.5}
+/* Lembretes no celular */
+.lemb ol.lsteps{display:block;margin:0 0 4px 18px;padding:0;line-height:1.55;font-size:14px;list-style:decimal}.lemb ol.lsteps li{display:list-item;margin:0 0 4px}
+.lemb.compact{margin:8px 0 12px}
