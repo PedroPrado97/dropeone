@@ -566,3 +566,31 @@ header{display:none}
   .side .k{display:none}
 }
 @media(prefers-reduced-motion:reduce){.side,.side-veil{transition:none}}
+
+/* Agentes (Personal, Viagens, Estudos) */
+.ag-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ag-card{display:flex;align-items:center;gap:14px;padding:18px;border-radius:18px;border:1px solid var(--line);background:var(--sf);color:inherit;text-decoration:none;transition:transform .25s,border-color .3s}
+.ag-card:hover{transform:translateY(-2px);border-color:var(--fill)}
+.ag-card>span:nth-child(2){flex:1}.ag-card small{display:block;color:var(--mute);font-size:14px;margin-top:2px}
+.ag-emoji{font-size:30px;width:52px;height:52px;border-radius:14px;background:var(--sf2);display:grid;place-items:center;flex:none}
+.ag-back{display:inline-flex;align-items:center;gap:4px;color:var(--mute);text-decoration:none;font-size:14px;margin-bottom:6px}
+.ag-back:hover{color:var(--acc)}
+.ag-form{max-width:760px}
+.ag-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:14px 0 20px}
+.ag-fields label{display:grid;gap:6px;font-weight:600;font-size:15px}.ag-fields label.wide{grid-column:1/-1}
+.ag-fields small{font-weight:400;color:var(--mute)}
+.ag-chat{display:flex;flex-direction:column;gap:12px;max-width:900px}
+.agente .top h2 span{font-size:.8em}
+.ag-msgs{display:flex;flex-direction:column;gap:10px;max-height:min(62vh,640px);overflow:auto;padding:2px}
+.ag-msg{max-width:92%;padding:12px 16px;border-radius:18px;line-height:1.5;font-size:15px}
+.ag-msg p{margin:0 0 6px;color:inherit;font-size:15px}.ag-msg p:last-child{margin:0}
+.ag-msg.bot{background:var(--sf2);align-self:flex-start;border-bottom-left-radius:6px}
+.ag-msg.me{background:var(--acc);color:#fff;align-self:flex-end;border-bottom-right-radius:6px}
+.ag-msg.me small{opacity:.8}
+.ag-rich h4{margin:12px 0 4px;font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink)}.ag-rich h4:first-child{margin-top:0}
+.ag-rich ul,.ag-rich ol{margin:4px 0 8px;padding-left:20px}.ag-rich li{margin:3px 0}
+.ag-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}.ag-tools small{color:var(--mute);font-size:13px}
+.ag-tools .chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;font-size:13px}
+.ag-ideas .chip{font-size:13px;min-height:32px;white-space:normal;text-align:left}
+.ag-left{color:var(--mute);font-size:13px}
+@media(max-width:760px){.ag-fields{grid-template-columns:1fr}.ag-msg{max-width:100%}}

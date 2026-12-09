@@ -1,0 +1,50 @@
+import { generateText } from "ai";
+import { createClient } from "@supabase/supabase-js";
+import { AGENTS, systemFor, type AgentKind } from "@/lib/agentes";
+
+/** Agentes com IA de verdade (Vercel AI Gateway). Só para quem está logado, com limite de perguntas por dia. */
+const MODEL = process.env.AI_GATEWAY_MODEL || "anthropic/claude-haiku-5.5";
+const DAILY = Number(process.env.AGENTES_DAILY_LIMIT || 20);
+
+type Msg = { role: "user" | "assistant"; content: string };
+const fail = (error: string, status: number) => Response.json({ error }, { status });
+
+export async function POST(req: Request) {
+  const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  if (!token) return fail("Preciso que você entre de novo na sua conta.", 401);
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false },
+  });
+  const { data: u } = await sb.auth.getUser(token);
+  if (!u.user) return fail("Preciso que você entre de novo na sua conta.", 401);
+
+  let body: { kind?: string; messages?: Msg[]; name?: string; persona?: string; today?: string };
+  try { body = await req.json(); } catch { return fail("Não entendi a mensagem, pode mandar de novo?", 400); }
+  const kind = body.kind as AgentKind;
+  if (!kind || !(kind in AGENTS)) return fail("Agente desconhecido.", 400);
+  const messages = (body.messages ?? [])
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-14).map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
+  if (!messages.length || messages[messages.length - 1].role !== "user") return fail("Não entendi a mensagem, pode mandar de novo?", 400);
+
+  // Conta a pergunta e barra quem passou do limite do dia (função no banco; a pessoa não mexe no contador).
+  const { data: used, error: limErr } = await sb.rpc("ai_bump", { lim: DAILY });
+  if (limErr) { console.error("agente limite", limErr.message); return fail("Não consegui falar com o banco agora.", 503); }
+  if (used === -1) return Response.json({ text: `Hoje você já usou as ${DAILY} perguntas do dia. 😅 Amanhã eu volto com tudo! Enquanto isso, dá pra salvar o que conversamos em Notas.`, limit: true, left: 0 });
+
+  try {
+    const instructions = systemFor(kind, {
+      name: body.name ? String(body.name).slice(0, 40) : undefined,
+      persona: body.persona ? String(body.persona).slice(0, 30) : null,
+      today: String(body.today || new Date().toISOString().slice(0, 10)).slice(0, 40),
+    });
+    const { text } = await generateText({
+      model: MODEL, instructions, messages, maxOutputTokens: 1800,
+      providerOptions: { gateway: { user: u.user.id, tags: ["agente", kind] } },
+    });
+    return Response.json({ text, left: Math.max(0, DAILY - Number(used)) });
+  } catch (e) {
+    console.error("agente ia", e);
+    return fail("A IA não respondeu agora.", 502);
+  }
+}

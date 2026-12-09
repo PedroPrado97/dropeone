@@ -10,6 +10,7 @@ import Calendario from "./Calendario";
 import Admin from "./Admin";
 import Busca from "./Busca";
 import Boasvindas from "./Boasvindas";
+import Agente, { AgentesHub } from "./Agentes";
 import Menu from "./Menu";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
@@ -18,6 +19,7 @@ export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
   ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"],
+  ["agentes", "Agentes"], ["saude", "Personal"], ["viagens", "Viagens"], ["estudos", "Estudos"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 /** Telas fora do menu: qual aba do menu fica acesa quando você está nelas. */
@@ -123,6 +125,8 @@ function Shell({ session }: { session: Session }) {
             {view === "financas" && <Financas say={say} q="" name={firstName} persona={store.data.profile?.persona ?? null} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
+            {view === "agentes" && <AgentesHub />}
+            {(view === "saude" || view === "viagens" || view === "estudos") && <Agente key={view} kind={view} store={store} say={say} />}
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
           </>
         )}

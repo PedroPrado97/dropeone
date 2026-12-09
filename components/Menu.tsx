@@ -34,6 +34,14 @@ export const MENU: MenuGroup[] = [
     items: [{ key: "financas", label: "Finanças", icon: "wallet" }],
   },
   {
+    title: "Agentes",
+    items: [
+      { key: "saude", label: "Personal (saúde)", icon: "heart" },
+      { key: "viagens", label: "Viagens", icon: "plane" },
+      { key: "estudos", label: "Estudos", icon: "cap" },
+    ],
+  },
+  {
     title: "Dropinho",
     items: [{ key: "conversar", label: "Conversar", icon: "meet" }],
   },
