@@ -30,6 +30,7 @@ const P: Record<string, React.ReactNode> = {
   heart: <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>,
   plane: <path d="M21 15 13 11V5.5a1.5 1.5 0 0 0-3 0V11l-8 4v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-4.5l8 2.5z"/>,
   cap: <><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v5"/></>,
+  grid: <><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></>,
   out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>,
 };
 export default function Icon({ n, color }: { n: keyof typeof P | string; color?: string }) {

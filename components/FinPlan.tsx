@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { FinStore } from "@/lib/useFinance";
 import { brl, catsFor, dateLabel, norm, parseMoney, shiftYm, ymOf, ymdOf, type Account } from "@/lib/finance";
 import {
-  DEBT_KIND, addMonthsLabel, debtInfo, goalAdvice, health, monthlyPicture, payoffPlan, savingsCalc, untilPayday, upcoming, withRunningBalance,
+  DEBT_KIND, addMonthsLabel, boxedFromBalance, debtInfo, defaultStartYm, firstYm, monthsBetween, goalAdvice, health, monthlyPicture, payoffPlan, savingsCalc, untilPayday, upcoming, withRunningBalance,
   type Debt, type DebtKind, type Event, type Recurring,
 } from "@/lib/plan";
 import Icon from "./Icon";
@@ -17,7 +17,7 @@ const endLabel = (n: number) => addMonthsLabel(Math.max(0, n - 1));
 export function computePlan(fin: FinStore, now = new Date()) {
   const { recurring, debts, txs, accounts, budgets, goals } = fin.data;
   const pic = monthlyPicture(recurring, debts, txs, budgets.reduce((s, b) => s + b.monthly_limit, 0), now);
-  const pay = untilPayday(accounts, txs, recurring, debts, pic, now);
+  const pay = untilPayday(accounts, txs, recurring, debts, pic, now, boxedFromBalance(fin.data.boxMoves));
   const planned = goals.reduce((s, g) => s + (g.monthly ?? 0), 0);
   const emergency = goals.filter((g) => /reserva|emergenc/.test(norm(g.name))).reduce((s, g) => s + g.saved, 0);
   return { pic, pay, planned, health: health(pic, debts, emergency) };
@@ -76,7 +76,7 @@ export function AtePagamento({ fin, go }: { fin: FinStore; go: () => void }) {
     <div className="box payday">
       <div className="bh"><h3>Até o próximo pagamento</h3>{n && <span className="tag ok">{n.name} {n.date === ymdOf(new Date()) ? "cai hoje" : `em ${pay.days} ${pay.days === 1 ? "dia" : "dias"}`}</span>}</div>
       <div className="pd-row">
-        <div><small>Saldo hoje</small><strong>{brl(pay.balance)}</strong></div>
+        <div><small>{fin.data.boxMoves.some((m) => m.from_balance) ? "Saldo hoje (fora caixinhas)" : "Saldo hoje"}</small><strong>{brl(pay.balance)}</strong></div>
         {pay.arriving > 0 && <><span className="op">+</span><div><small>A receber ({pay.incoming.map((e) => e.name).join(", ")})</small><strong className="pos">{brl(pay.arriving)}</strong></div></>}
         <span className="op">−</span>
         <div><small>Já comprometido</small><strong className="neg">{brl(pay.committed)}</strong></div>
@@ -132,19 +132,47 @@ export function Agenda({ fin, say }: { fin: FinStore; say: Say }) {
   );
 }
 
+/* ---------------- "Começa em" (month of the first payment) ---------------- */
+const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const MES_L = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+export const ymShort = (ym: string) => `${MES[Number(ym.slice(5)) - 1]}/${ym.slice(0, 4)}`;
+const ymLong = (ym: string) => `${MES_L[Number(ym.slice(5)) - 1]}${ym.slice(0, 4) !== String(new Date().getFullYear()) ? ` de ${ym.slice(0, 4)}` : ""}`;
+const clampDay = (v: string, dflt: number) => Math.min(31, Math.max(1, Number(v) || dflt));
+/** Starts later than this month? Then the row says when. */
+const startsLater = (x: { start_ym?: string | null }) => !!x.start_ym && x.start_ym > ymOf(new Date());
+function ComecaEm({ day, value, onChange, what }: { day: number; value: string | null; onChange: (v: string | null) => void; what: string }) {
+  const cur = ymOf(new Date());
+  const auto = defaultStartYm(day);
+  const ym = value ?? auto;
+  const opts = Array.from({ length: 13 }, (_, i) => shiftYm(cur, i));
+  return (
+    <label className="start-ym">
+      <span>Começa em</span>
+      <select value={ym} onChange={(e) => onChange(e.target.value)} aria-label="Mês em que começa">
+        {opts.map((m) => <option key={m} value={m}>{ymShort(m)}</option>)}
+      </select>
+      <small>{what} {day} de {ymLong(ym)}{value == null && auto !== cur ? ` (dia ${day} deste mês já passou)` : ""}</small>
+    </label>
+  );
+}
+
 /* ---------------- Fixed income & bills ---------------- */
 export function Fixos({ fin }: { fin: FinStore }) {
   const { pic } = computePlan(fin);
-  const [f, setF] = useState({ kind: "income" as Recurring["kind"], name: "", amount: "", day: "5", category: "Salário" });
+  const [f, setF] = useState({ kind: "income" as Recurring["kind"], name: "", amount: "", day: "5", category: "Salário", start: null as string | null });
   const list = fin.data.recurring;
+  const day = clampDay(f.day, 1);
+  // Income: this month by default (the salary of this month still counts). Bills: next month if the day already passed.
+  const startAuto = f.kind === "income" ? ymOf(new Date()) : defaultStartYm(day);
   async function add(e: React.FormEvent) {
     e.preventDefault(); const amount = parseMoney(f.amount); if (!f.name.trim() || !amount) return;
-    if (await fin.create("fin_recurring", { kind: f.kind, name: f.name.trim(), amount, day: Math.min(31, Math.max(1, Number(f.day) || 1)), category: f.category, account_id: defaultAcc(fin.data.accounts) }))
-      setF({ ...f, name: "", amount: "" });
+    const start = f.start ?? startAuto;
+    if (await fin.create("fin_recurring", { kind: f.kind, name: f.name.trim(), amount, day, category: f.category, account_id: defaultAcc(fin.data.accounts), start_ym: start > ymOf(new Date()) ? start : null }))
+      setF({ ...f, name: "", amount: "", start: null });
   }
   const row = (r: Recurring) => (
     <div key={r.id} className={`fx ${r.active ? "" : "off"}`}>
-      <span className="n">{r.name}<small>dia {r.day} · {r.category}</small></span>
+      <span className="n">{r.name}<small>dia {r.day} · {r.category}{startsLater(r) ? ` · começa em ${ymLong(r.start_ym!)}` : ""}</small></span>
       <strong className={r.kind === "income" ? "pos" : "neg"}>{brl(r.amount)}</strong>
       <div className="acts">
         <button className="link" onClick={() => { const v = window.prompt(`Novo valor de ${r.name}`, String(r.amount).replace(".", ",")); const n = v && parseMoney(v); if (n) fin.update("fin_recurring", r.id, { amount: n }); }}>valor</button>
@@ -175,6 +203,7 @@ export function Fixos({ fin }: { fin: FinStore }) {
         <input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="Valor" aria-label="Valor" />
         <input inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="Dia" aria-label="Dia do mês" title="Dia do mês" style={{ flex: "0 0 64px" }} />
         <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label="Categoria">{catsFor(f.kind === "income" ? "income" : "expense").map((c) => <option key={c}>{c}</option>)}</select>
+        <ComecaEm day={day} value={f.start ?? (f.kind === "income" ? startAuto : null)} onChange={(v) => setF({ ...f, start: v })} what={f.kind === "income" ? "Primeira entrada: dia" : "Primeiro vencimento: dia"} />
         <button className="btn" aria-label="Adicionar"><Icon n="plus" /></button>
       </form>
     </div>
@@ -191,27 +220,30 @@ export function Dividas({ fin }: { fin: FinStore }) {
   const base = payoffPlan(live, 0, false);
   const extra = pic.free > 0 ? Math.round(pic.free / 2 / 10) * 10 : 0;
   const fast = extra > 0 ? payoffPlan(live, extra, true) : null;
-  const [f, setF] = useState({ name: "", kind: "fatura" as DebtKind | "boleto" | "fatura", installment: "", left: "", balance: "", rate: "", day: "10" });
+  const [f, setF] = useState({ name: "", kind: "fatura" as DebtKind | "boleto" | "fatura", installment: "", left: "", balance: "", rate: "", day: "10", start: null as string | null });
   const [more, setMore] = useState(false);
-  const reset = () => { setF({ name: "", kind: "fatura", installment: "", left: "", balance: "", rate: "", day: "10" }); setMore(false); };
+  const reset = () => { setF({ name: "", kind: "fatura", installment: "", left: "", balance: "", rate: "", day: "10", start: null }); setMore(false); };
+  const fday = clampDay(f.day, 10);
   async function add(e: React.FormEvent) {
     e.preventDefault();
     const installment = parseMoney(f.installment); if (!f.name.trim() || !installment) return;
-    const day = Math.min(31, Math.max(1, Number(f.day) || 10));
+    const day = fday;
+    const st = f.start ?? defaultStartYm(day);
+    const start_ym = st > ymOf(new Date()) ? st : null;
     const name = f.name.trim(), account_id = defaultAcc(fin.data.accounts);
     // Card bill: same due day every month, amount changes (adjust it when tapping "Paguei").
     if (f.kind === "fatura") {
-      if (await fin.create("fin_recurring", { kind: "bill", name, amount: installment, day, category: "Dívidas e parcelas", account_id })) reset();
+      if (await fin.create("fin_recurring", { kind: "bill", name, amount: installment, day, category: "Dívidas e parcelas", account_id, start_ym })) reset();
       return;
     }
     const left = more && f.left ? Number(f.left) : null; const bal = more ? parseMoney(f.balance) ?? 0 : 0;
     const rate = more && f.rate ? Number(f.rate.replace(",", ".")) || 0 : 0;
     // Nothing about installments: it's a one-off payment (boleto). Leaves the list once paid.
     if (f.kind === "boleto" || (!left && !bal)) {
-      if (await fin.create("fin_debts", { name, kind: "outro", installment, installments_left: 1, balance: 0, rate: 0, day, account_id })) reset();
+      if (await fin.create("fin_debts", { name, kind: "outro", installment, installments_left: 1, balance: 0, rate: 0, day, account_id, start_ym })) reset();
       return;
     }
-    if (await fin.create("fin_debts", { name, kind: f.kind, installment, installments_left: left, balance: bal, rate, day, account_id })) reset();
+    if (await fin.create("fin_debts", { name, kind: f.kind, installment, installments_left: left, balance: bal, rate, day, account_id, start_ym })) reset();
   }
   return (
     <div className="box">
@@ -230,11 +262,13 @@ export function Dividas({ fin }: { fin: FinStore }) {
       {base.months == null && <p className="warn">Alguma parcela não cobre nem os juros do mês. Essa dívida só cresce: renegocie ou aumente o pagamento.</p>}
       {debts.filter((d) => !(isBoleto(d) && debtInfo(d).remaining <= 0)).map((d) => {
         const i = debtInfo(d);
+        const first = firstYm(d), offset = monthsBetween(ymOf(new Date()), first);
         return (
           <div key={d.id} className={`goal ${i.remaining <= 0 ? "done-d" : ""}`}>
             <div className="bl"><span><Icon n="down" /> {d.name}</span><strong className="neg">{brl(i.remaining)}</strong></div>
-            <small>{isBoleto(d) ? `Boleto · vence dia ${d.day}` : `${DEBT_KIND[d.kind]} · ${brl(d.installment)}/mês dia ${d.day}`}
-              {!isBoleto(d) && i.months != null && i.remaining > 0 ? ` · ${i.months} ${i.months === 1 ? "parcela" : "parcelas"}, termina em ${addMonthsLabel(Math.max(0, i.months - (d.paid_ym === ymOf(new Date()) ? 0 : 1)))}` : ""}
+            <small>{isBoleto(d) ? `Boleto · vence dia ${d.day}${offset > 0 ? ` de ${ymLong(first)}` : ""}` : `${DEBT_KIND[d.kind]} · ${brl(d.installment)}/mês dia ${d.day}`}
+              {!isBoleto(d) && offset > 0 ? ` · começa em ${ymLong(first)}` : ""}
+              {!isBoleto(d) && i.months != null && i.remaining > 0 ? ` · ${i.months} ${i.months === 1 ? "parcela" : "parcelas"}, termina em ${addMonthsLabel(Math.max(0, offset + i.months - (d.paid_ym && d.paid_ym >= first ? 0 : 1)))}` : ""}
               {d.rate ? ` · juros ${String(d.rate).replace(".", ",")}% a.m.` : ""}
               {i.interest ? ` · ${brl(i.interest)} só de juros` : ""}
               {i.months == null && i.remaining > 0 ? " · parcela não cobre os juros!" : ""}
@@ -257,6 +291,7 @@ export function Dividas({ fin }: { fin: FinStore }) {
         <input inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder="Juros % a.m. (opcional)" aria-label="Juros ao mês" />
         </>}
         <input inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="Dia" aria-label="Dia do vencimento" style={{ flex: "0 0 64px" }} />
+        <ComecaEm day={fday} value={f.start} onChange={(v) => setF({ ...f, start: v })} what={f.kind === "boleto" ? "Vence dia" : f.kind === "fatura" ? "Primeira fatura: dia" : "Primeira parcela: dia"} />
         <button className="btn" aria-label="Adicionar dívida"><Icon n="plus" /></button>
       </form>
       {f.kind === "fatura" && <p className="empty sm">A fatura vai para Contas fixas e aparece na agenda todo mês. Quando for pagar, toque em Paguei e ajuste o valor daquele mês.</p>}

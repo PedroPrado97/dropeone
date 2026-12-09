@@ -45,6 +45,10 @@ export const MENU: MenuGroup[] = [
     title: "Dropinho",
     items: [{ key: "conversar", label: "Conversar", icon: "meet" }],
   },
+  {
+    title: "Jogos",
+    items: [{ key: "pingo", label: "Pingo", icon: "grid" }],
+  },
 ];
 
 /** Todas as telas que estão no menu (as outras ficam acesas pelo "pai" delas, ver PARENT no App). */
