@@ -10,18 +10,19 @@ import Calendario from "./Calendario";
 import Admin from "./Admin";
 import Busca from "./Busca";
 import Boasvindas from "./Boasvindas";
+import Pingo from "./Pingo";
+import Menu from "./Menu";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
-/** Todas as telas (endereços #...). Só as de NAV aparecem no menu; o resto abre por botões. */
+/** Todas as telas (endereços #...). O que aparece no menu lateral fica em MENU (components/Menu.tsx). */
 export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
-  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"],
+  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
-const NAV: ViewKey[] = ["hoje", "caixa", "tarefas", "projetos", "notas", "calendario", "financas"];
 /** Telas fora do menu: qual aba do menu fica acesa quando você está nelas. */
-const PARENT: Partial<Record<ViewKey, ViewKey>> = { agenda: "calendario", revisao: "hoje", conversar: "hoje", tutorial: "hoje" };
+const PARENT: Partial<Record<ViewKey, ViewKey>> = { agenda: "calendario", revisao: "hoje", tutorial: "hoje" };
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -47,9 +48,10 @@ function Shell({ session }: { session: Session }) {
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => { if (data.user) setIsAdmin(data.user.app_metadata?.role === "admin"); });
   }, []);
-  const views = VIEWS.filter(([k]) => NAV.includes(k));
   const [view, setView] = useState<ViewKey>("hoje");
   const [q, setQ] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
   const searchRef = useRef<HTMLInputElement>(null);
 
   // Hash routing: #tarefas, #notas, ...
@@ -58,6 +60,7 @@ function Shell({ session }: { session: Session }) {
       const h = location.hash.slice(1) as ViewKey;
       setView(VIEWS.some(([k]) => k === h) ? h : "hoje"); // "admin" sem permissão cai em Hoje abaixo
       if (h !== "busca") setQ(""); // a busca vale só na tela de busca
+      setMenuOpen(false);
       window.scrollTo(0, 0);
     };
     read(); window.addEventListener("hashchange", read);
@@ -85,26 +88,26 @@ function Shell({ session }: { session: Session }) {
 
   return (
     <>
+      <Menu lit={lit} view={view} open={menuOpen} close={closeMenu} isAdmin={isAdmin} inboxCount={inboxCount} brand={brand}
+        search={(
+          <label className="search">
+            <Icon n="search" />
+            <input ref={searchRef} value={q} placeholder="Buscar em tudo" aria-label="Buscar"
+              onChange={(e) => { setQ(e.target.value); if (view !== "busca" && e.target.value.trim()) go("busca"); }} />
+            <span className="k">/</span>
+          </label>
+        )} />
+      {/* Barra do topo: só no celular/tablet (no computador o menu lateral faz esse papel). */}
       <header>
-        <a className="brand" href="#hoje" style={{ textDecoration: "none", color: "inherit" }}>
-          <img className="logo-icon" src="/droppex-icon.png" alt="" width={34} height={34} />
+        <button className="hbtn" onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-expanded={menuOpen} aria-controls="menu-lateral">
+          <Icon n="menu" />{inboxCount > 0 && <i className="dot" aria-hidden="true" />}
+        </button>
+        <a className="brand" href="#hoje">
+          <img className="logo-icon" src="/droppex-icon.png" alt="" width={30} height={30} />
           <span>{brand}</span>
         </a>
-        <nav aria-label="Seções">
-          {views.map(([k, n]) => (
-            <a key={k} href={`#${k}`} aria-current={k === lit ? "page" : undefined}>
-              {n}{k === "caixa" && inboxCount > 0 && <b>{inboxCount}</b>}
-            </a>
-          ))}
-        </nav>
-        <label className="search">
-          <Icon n="search" />
-          <input ref={searchRef} value={q} placeholder="Buscar em tudo" aria-label="Buscar"
-            onChange={(e) => { setQ(e.target.value); if (view !== "busca" && e.target.value.trim()) go("busca"); }} />
-          <span className="k">/</span>
-        </label>
-        <a className="hbtn only-phone" href="#busca" aria-label="Buscar em tudo" aria-current={view === "busca" ? "page" : undefined}><Icon n="search" /></a>
-        <a className="hbtn" href="#ajustes" aria-label={isAdmin ? "Ajustes e Admin" : "Ajustes"} title="Ajustes" aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
+        <a className="hbtn" href="#busca" aria-label="Buscar em tudo" aria-current={view === "busca" ? "page" : undefined}><Icon n="search" /></a>
+        <a className="hbtn" href="#ajustes" aria-label={isAdmin ? "Ajustes e Admin" : "Ajustes"} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
       </header>
       <main>
         {store.loading ? <Loading /> : (
@@ -119,6 +122,7 @@ function Shell({ session }: { session: Session }) {
             {view === "agenda" && <Agenda {...props} />}
             {view === "calendario" && <Calendario say={say} city={store.data.profile?.city ?? null} setCity={(c) => store.saveProfile({ city: c })} />}
             {view === "financas" && <Financas say={say} q="" name={firstName} persona={store.data.profile?.persona ?? null} />}
+            {view === "pingo" && <Pingo session={session} say={say} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}

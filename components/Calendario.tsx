@@ -152,7 +152,7 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
   return (
     <div className="sheet" style={{ "--q": q.color, "--qi": inkFor(q.color) } as React.CSSProperties}>
       <div className="sheet-in">
-        <aside className="side">
+        <aside className="mside">
           <div className="mnav">
             <button className="x" onClick={() => setMonth(Math.max(0, m - 1))} disabled={m === 0} aria-label="Mês anterior"><Icon n="left" /></button>
             <b className="mname">{MON[m]}</b>
