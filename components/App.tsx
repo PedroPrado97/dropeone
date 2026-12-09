@@ -120,7 +120,7 @@ function Shell({ session }: { session: Session }) {
             {view === "notas" && <Notas {...props} />}
             {(view === "agenda" || view === "calendario") && <CalTabs view={view} />}
             {view === "agenda" && <Agenda {...props} />}
-            {view === "calendario" && <Calendario say={say} />}
+            {view === "calendario" && <Calendario say={say} city={store.data.profile?.city ?? null} setCity={(c) => store.saveProfile({ city: c })} />}
             {view === "financas" && <Financas say={say} q="" name={firstName} persona={store.data.profile?.persona ?? null} />}
             {view === "pingo" && <Pingo session={session} say={say} />}
             {view === "revisao" && <Revisao {...props} />}
