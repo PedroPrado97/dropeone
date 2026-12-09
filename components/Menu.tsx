@@ -25,7 +25,7 @@ export const MENU: MenuGroup[] = [
   {
     title: "Organizar",
     items: [
-      { key: "projetos", label: "Projetos", icon: "proj" },
+      { key: "projetos", label: "P.A.R.A.", icon: "proj" },
       { key: "notas", label: "Notas", icon: "book" },
     ],
   },
@@ -66,9 +66,9 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
 
   return (
     <>
-      <div className={`side-veil ${open ? "on" : ""}`} onClick={close} aria-hidden="true" />
-      <aside ref={ref} id="menu-lateral" className={`side ${open ? "on" : ""}`} aria-label="Menu">
-        <div className="side-top">
+      <div className={`dmenu-veil ${open ? "on" : ""}`} onClick={close} aria-hidden="true" />
+      <aside ref={ref} id="menu-lateral" className={`dmenu ${open ? "on" : ""}`} aria-label="Menu">
+        <div className="dmenu-top">
           <a className="brand" href="#hoje" onClick={close}>
             <img className="logo-icon" src="/droppex-icon.png" alt="" width={34} height={34} />
             <span>{brand}</span>
@@ -76,9 +76,9 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
           <button className="x only-drawer" onClick={close} aria-label="Fechar menu"><Icon n="x" /></button>
         </div>
         {search}
-        <nav className="side-nav" aria-label="Seções">
+        <nav className="dmenu-nav" aria-label="Seções">
           {MENU.map((g) => (
-            <div className="side-g" key={g.title}>
+            <div className="dmenu-g" key={g.title}>
               <p>{g.title}</p>
               {g.items.map((it) => (
                 <a key={it.key} href={`#${it.key}`} onClick={close} aria-current={it.key === lit ? "page" : undefined}>
@@ -89,7 +89,7 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
             </div>
           ))}
         </nav>
-        <div className="side-bot">
+        <div className="dmenu-bot">
           <a href="#ajustes" onClick={close} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}>
             <Icon n="gear" /><span>{isAdmin ? "Ajustes e Admin" : "Ajustes"}</span>
           </a>

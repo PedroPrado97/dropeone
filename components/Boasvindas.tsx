@@ -87,13 +87,13 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     setStep("espera");
     me(rows.length ? `Pode criar (${rows.length})` : "Não quero nenhuma agora");
     for (const r of rows) await store.create("areas", r);
-    bot([rows.length ? "Prontinho, criei tudo. Você muda quando quiser em Projetos." : "Tranquilo, você cria quando quiser em Projetos.", "Agora o tour: vou te mostrar cada parte do DROPPEX. Toque em mim pra seguir."], () => startTour(persona));
+    bot([rows.length ? "Prontinho, criei tudo. Você muda quando quiser no P.A.R.A." : "Tranquilo, você cria quando quiser no P.A.R.A.", "Agora o tour: vou te mostrar cada parte do DROPPEX. Toque em mim pra seguir."], () => startTour(persona));
   }
 
   const tips = (pz: Persona | null = persona): string[] => [
     "📥 **Caixa de entrada.** Tudo que passar pela sua cabeça, você joga no campo \"O que está na sua cabeça agora?\" na tela Hoje. Pode falar pelo microfone. Eu leio e sugiro onde guardar: é só confirmar.",
     "✅ **Tarefas.** Coisas pra fazer. Dá pra pôr data, repetir (tipo \"pagar aluguel todo mês\") e prioridade. As atrasadas ficam em vermelho.",
-    "📁 **Projetos (método P.A.R.A.).** Projeto tem fim (uma viagem, um trabalho). Área é o que você cuida sempre (saúde, casa). Recurso é assunto que te interessa. Arquivo guarda o que acabou.",
+    "📁 **P.A.R.A. (seus projetos).** Projeto tem fim (uma viagem, um trabalho). Área é o que você cuida sempre (saúde, casa). Recurso é assunto que te interessa. Arquivo guarda o que acabou.",
     "💡 **Notas.** Ideias, resumos e prints. Cada vez que você volta numa nota, destaca o mais importante: isso se chama resumo progressivo.",
     "📅 **Calendário.** O planejamento do seu ano (palavra do ano, metas por trimestre, hábitos) e seus compromissos com dia e hora.",
     "💰 **Finanças.** Escreva \"gastei 30 no almoço\" que eu lanço sozinho. E pergunte \"quanto sobra até o salário?\".",

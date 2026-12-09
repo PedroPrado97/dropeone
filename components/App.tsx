@@ -16,7 +16,7 @@ import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./V
 
 /** Todas as telas (endereços #...). O que aparece no menu lateral fica em MENU (components/Menu.tsx). */
 export const VIEWS = [
-  ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "Projetos"],
+  ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "P.A.R.A."],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
   ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"],
 ] as const;
