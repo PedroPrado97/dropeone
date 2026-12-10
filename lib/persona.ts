@@ -1,5 +1,6 @@
 /** Perfis de pessoa (boas-vindas) e o que cada um ganha pronto. Sem React aqui. */
 import type { Persona } from "./types";
+import { t } from "./i18n";
 
 export const PERSONAS: { id: Persona; label: string; hint: string; emoji: string }[] = [
   { id: "estudante", label: "Estudante", hint: "escola, faculdade, cursinho, estágio", emoji: "📚" },
@@ -9,7 +10,7 @@ export const PERSONAS: { id: Persona; label: string; hint: string; emoji: string
   { id: "outro", label: "Outro / prefiro não dizer", hint: "aposentado, do lar, em transição…", emoji: "✨" },
 ];
 
-export const personaLabel = (p: Persona | null | undefined) => PERSONAS.find((x) => x.id === p)?.label ?? "";
+export const personaLabel = (p: Persona | null | undefined) => t(PERSONAS.find((x) => x.id === p)?.label ?? "");
 
 /** Áreas (responsabilidades contínuas) e Recursos (interesses) que cada perfil ganha. */
 export const STARTER: Record<Persona, { areas: string[]; resources: string[] }> = {

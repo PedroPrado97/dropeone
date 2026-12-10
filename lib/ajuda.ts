@@ -1,4 +1,5 @@
 /** Respostas do Dropinho: procura palavras na pergunta e sorteia uma das respostas. Sem IA (gratuito). */
+import { t } from "./i18n";
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -82,11 +83,11 @@ const FALLBACK = [
 ];
 
 export function answer(q: string, name = ""): string {
-  const t = norm(q);
+  const tx = norm(q);
   for (const [re, r] of RULES) {
-    if (!re.test(t)) continue;
-    const out = typeof r === "function" ? r(t, name) : pick(r);
+    if (!re.test(tx)) continue;
+    const out = typeof r === "function" ? r(tx, name) : pick(r);
     if (out) return out;
   }
-  return pick(FALLBACK);
+  return t(pick(FALLBACK));
 }

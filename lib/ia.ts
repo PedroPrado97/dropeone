@@ -33,6 +33,14 @@ export async function aiConf(req: Request, userToken: string): Promise<Conf> {
   return conf;
 }
 
+/** Idioma que a pessoa escolheu em Ajustes (user_metadata.lang). As instruções da IA estão em português,
+ * então esta regra vai no fim e manda responder no idioma escolhido. */
+export function langRule(lang: unknown) {
+  if (lang === "en") return "\n\nIDIOMA (regra mais importante): a pessoa escolheu INGLÊS. Responda SEMPRE em inglês (English), em todas as mensagens, mesmo que estas instruções e os dados estejam em português. Traduza nomes de seções do site quando citar (Hoje = Today, Caixa de entrada = Inbox, Tarefas = Tasks, Notas = Notes, Finanças = Finances, Calendário = Calendar, Ajustes = Settings). Valores continuam em reais (R$).";
+  if (lang === "es") return "\n\nIDIOMA (regra mais importante): a pessoa escolheu ESPANHOL. Responda SEMPRE em espanhol (español), em todas as mensagens, mesmo que estas instruções e os dados estejam em português. Traduza nomes de seções do site quando citar (Hoje = Hoy, Caixa de entrada = Bandeja de entrada, Tarefas = Tareas, Notas = Notas, Finanças = Finanzas, Calendário = Calendario, Ajustes = Ajustes). Valores continuam em reais (R$).";
+  return "";
+}
+
 type Opts = Omit<Parameters<typeof generateText>[0], "model" | "providerOptions"> & { userId: string; tags: string[]; canRetry?: () => boolean };
 
 /** Data de hoje (Brasília) e como lidar com fatos recentes: o modelo "sabe" só até a data em que foi treinado. */

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { t } from "@/lib/i18n";
 
 /**
- * Aviso "Nova versão disponível": de tempos em tempos (e quando a aba volta a ficar
+ * Aviso t("Nova versão disponível"): de tempos em tempos (e quando a aba volta a ficar
  * visível) pergunta a /api/versao qual versão está no ar. Se for diferente da que está
- * aberta, mostra um cartãozinho com o Dropinho e o botão "Atualizar" (recarrega a página).
- * "Agora não" esconde até a próxima versão nova.
+ * aberta, mostra um cartãozinho com o Dropinho e o botão t("Atualizar") (recarrega a página).
+ * t("Agora não") esconde até a próxima versão nova.
  */
 const MINE = process.env.NEXT_PUBLIC_BUILD;
 const EVERY = 5 * 60 * 1000; // 5 minutos
@@ -45,12 +46,12 @@ export default function NovaVersao() {
     <div className="nv" role="status" aria-live="polite">
       <img className="nv-bot" src="/droppex-icon.png" alt="" width={44} height={44} />
       <div className="nv-txt">
-        <strong>Nova versão disponível</strong>
-        <span>Tem novidade no Drope One. Atualize para ver.</span>
+        <strong>{t("Nova versão disponível")}</strong>
+        <span>{t("Tem novidade no Drope One. Atualize para ver.")}</span>
       </div>
       <div className="nv-act">
-        <button className="nv-later" onClick={() => setAdiada(nova)}>Agora não</button>
-        <button className="nv-go" onClick={() => location.reload()}>Atualizar</button>
+        <button className="nv-later" onClick={() => setAdiada(nova)}>{t("Agora não")}</button>
+        <button className="nv-go" onClick={() => location.reload()}>{t("Atualizar")}</button>
       </div>
     </div>
   );
