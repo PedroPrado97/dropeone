@@ -49,7 +49,7 @@ const ES: Record<string, string> = {
   "Privacidade": "Privacidad",
   "Calendário": "Calendario",
   "Planejamento do ano": "Planificación del año",
-  "Compromissos": "Compromisos",
+  "Compromissos": "Citas",
   "Carregando": "Cargando",
   "Oi": "Hola",
   "! 👋 Agora eu tô mais esperto! 🧠 Pode me perguntar qualquer coisa: sobre suas tarefas, agenda e dinheiro (eu enxergo tudo que você guardou aqui), ou qualquer outro assunto. Também crio tarefas, compromissos e notas se você pedir.": "! 👋 ¡Ahora soy más listo! 🧠 Pregúntame lo que quieras: sobre tus tareas, agenda y dinero (veo todo lo que guardaste aquí), o cualquier otro tema. También creo tareas, compromisos y notas si me lo pides.",
