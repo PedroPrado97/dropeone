@@ -744,3 +744,6 @@ header{display:none}
 .pg-help li{display:flex;align-items:center;gap:10px}.pg-help .pg-t{width:36px;font-size:18px;border-radius:9px 9px 13px 13px}
 @media(max-width:420px){.pg-keys>div{gap:4px}.pg-keys .k{height:50px;font-size:15px}.pg-bot{width:60px;height:60px}}
 @media(prefers-reduced-motion:reduce){.pg-row.flip .pg-t,.pg-row.shake{animation:none}}
+/* Lembretes no celular */
+.lemb ol.lsteps{display:block;margin:0 0 4px 18px;padding:0;line-height:1.55;font-size:14px;list-style:decimal}.lemb ol.lsteps li{display:list-item;margin:0 0 4px}
+.lemb.compact{margin:8px 0 12px}

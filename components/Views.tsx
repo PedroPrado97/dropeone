@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import { loginLabel } from "@/lib/login";
 import { exportAll } from "@/lib/backup";
 import Icon from "./Icon";
+import Lembretes from "./Lembretes";
 import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
 import { brl, looksLikeTx, parseTx, type Account } from "@/lib/finance";
@@ -678,7 +679,7 @@ function NoteEditor({ note, store, say, close }: { note: Note; store: Store; say
 const confirmDelete = () => window.confirm("Apagar esta nota?");
 
 /* ---------------- Agenda ---------------- */
-export function Agenda({ store }: P) {
+export function Agenda({ store, say }: P) {
   const { data } = store;
   const [f, setF] = useState({ t: "", d: ymd(new Date()), h: "09:00", k: "meeting" as EventKind });
   const list = useMemo(() => upcoming(data.events, 400), [data.events]);
@@ -714,6 +715,7 @@ export function Agenda({ store }: P) {
         </select>
         <button className="btn">Agendar</button>
       </form>
+      <Lembretes say={say} compact />
       <details className="ics-imp">
         <summary>Trazer da Agenda do Google</summary>
         <ol>
@@ -801,6 +803,7 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? "Cidade salva" : "Cidade tirada"); }} />
           <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do Dropinho de novo</a></p>
         </div>
+        <Lembretes say={say} />
         <div className="box">
           <h3>Seus dados</h3><p>Baixe uma cópia de tudo que você guardou aqui, pra ter um backup no seu computador.</p>
           <div className="pal">

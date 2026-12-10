@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "DROPPEX",
   description,
   openGraph: { title: "DROPPEX · Sua vida organizada", description, siteName: "DROPPEX", type: "website", locale: "pt_BR" },
+  appleWebApp: { capable: true, title: "DROPPEX", statusBarStyle: "default" },
   twitter: { card: "summary_large_image", title: "DROPPEX · Sua vida organizada", description },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
