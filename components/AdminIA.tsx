@@ -68,7 +68,7 @@ export default function AdminIA({ say, onUsage }: { say: (m: string) => void; on
         <div style={{ display: "grid", gap: 12 }}>
           <form onSubmit={saveKey} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <input className="field" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={key} onChange={(e) => setKey(e.target.value)}
-              placeholder={info.has_key ? `Chave salva (…${info.hint}). Cole outra para trocar` : "Cole aqui a chave do Gemini (começa com AIza…)"} aria-label="Chave da API do Gemini" style={{ flex: "1 1 280px" }} />
+              placeholder={info.has_key ? `Chave salva (…${info.hint}). Cole outra para trocar` : "Cole aqui a chave do Gemini"} aria-label="Chave da API do Gemini" style={{ flex: "1 1 280px" }} />
             <button className="btn" disabled={!key.trim() || busy === "key"}>{busy === "key" ? "Conferindo…" : info.has_key ? "Trocar chave" : "Salvar chave"}</button>
           </form>
           {info.key_error && <p className="err" role="alert">A chave salva deu problema: {info.key_error}</p>}

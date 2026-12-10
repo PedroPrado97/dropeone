@@ -174,7 +174,8 @@ Deno.serve(async (req) => {
       let models: string[] | undefined;
       if (typeof body.key === "string") {
         const key = body.key.trim();
-        if (!/^[A-Za-z0-9_\-]{20,200}$/.test(key)) return json({ error: "Essa chave não parece certa. Ela começa com AIza e tem uns 39 caracteres." }, 400);
+        // O Google já teve mais de um formato de chave (AIza…, AQ.…); quem decide se vale é o próprio Google, logo abaixo.
+        if (key.length < 20 || key.length > 400 || /[\s"'<>]/.test(key)) return json({ error: "Essa chave não parece completa. Copie de novo no Google AI Studio, inteira." }, 400);
         const m = await gemModels(key);
         if (!m.ok) return json({ error: m.error }, 400);
         if (!m.models.length) return json({ error: "Essa chave não tem nenhum modelo de texto liberado." }, 400);
