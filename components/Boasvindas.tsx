@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import Dropinho from "./Dropinho";
 import { useBotName, withBot } from "@/lib/mascote";
 import Icon from "./Icon";
+import { lang, t, tn } from "@/lib/i18n";
 
 type Msg = { from: "bot" | "me"; text: string };
 type Step = "espera" | "nome" | "perfil" | "areas" | "tour" | "duvidas";
@@ -52,17 +53,17 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     await show(l);
     settle();
   }
-  const me = (t: string) => setMsgs((m) => [...m, { from: "me", text: t }]);
+  const me = (txt: string) => setMsgs((m) => [...m, { from: "me", text: txt }]);
 
   useEffect(() => {
-    if (chat) { bot([`Oi${first ? `, ${first}` : ""}! 👋 Agora eu tô mais esperto! 🧠 Pode me perguntar qualquer coisa: sobre suas tarefas, agenda e dinheiro (eu enxergo tudo que você guardou aqui), ou qualquer outro assunto. Também crio tarefas, compromissos e notas se você pedir.`]); return; }
-    if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
+    if (chat) { bot([t("Oi") + (first ? `, ${first}` : "") + t("! 👋 Agora eu tô mais esperto! 🧠 Pode me perguntar qualquer coisa: sobre suas tarefas, agenda e dinheiro (eu enxergo tudo que você guardou aqui), ou qualquer outro assunto. Também crio tarefas, compromissos e notas se você pedir.")]); return; }
+    if (onlyTour) { bot([t("Oi") + (first ? `, ${first}` : "") + t("! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.")], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
-      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no Drope One! 🎉 Eu sou o ${botName}, seu parceiro de organização.`,
-      "Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima.",
-      "A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌",
-      known ? "Primeiro, me conta: o que melhor descreve você hoje?" : "Primeiro: como posso te chamar?",
+      t("Oi") + (known ? `, ${known}` : "") + t("! Que bom ter você aqui no Drope One! 🎉 Eu sou o {b}, seu parceiro de organização.", { b: botName }),
+      t("Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima."),
+      t("A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌"),
+      known ? t("Primeiro, me conta: o que melhor descreve você hoje?") : t("Primeiro: como posso te chamar?"),
     ], () => setStep(known ? "perfil" : "nome"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [msgs, typing, step]);
@@ -71,42 +72,42 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     e.preventDefault(); const n = text.trim(); if (!n) return;
     setText(""); me(n); await store.saveProfile({ display_name: n });
     setStep("espera");
-    bot([`Prazer, ${n.split(" ")[0]}! 😄`, "O que melhor descreve você hoje?"], () => setStep("perfil"));
+    bot([t("Prazer, {n}! 😄", { n: n.split(" ")[0] }), t("O que melhor descreve você hoje?")], () => setStep("perfil"));
   }
   async function choosePersona(id: Persona) {
     const pz = PERSONAS.find((x) => x.id === id)!;
-    setPersona(id); setStep("espera"); me(`${pz.emoji} ${pz.label}`); store.saveProfile({ persona: id });
+    setPersona(id); setStep("espera"); me(`${pz.emoji} ${t(pz.label)}`); store.saveProfile({ persona: id });
     const have = new Set(store.data.areas.map((a) => a.name.toLowerCase()));
     const s = STARTER[id];
-    const fresh = [...s.areas, ...s.resources].filter((x) => !have.has(x.toLowerCase()));
+    const fresh = [...s.areas, ...s.resources].filter((x) => !have.has(t(x).toLowerCase()));
     setPick(fresh);
-    if (!fresh.length) return bot(["Show! Você já tem as áreas que eu ia sugerir. 👌"], () => startTour(id));
-    bot(["Show! Separei umas Áreas (coisas que você cuida sempre) e Recursos (assuntos que te interessam) pra você já começar organizado.", "Toque nelas pra tirar o que não fizer sentido:"], () => setStep("areas"));
+    if (!fresh.length) return bot([t("Show! Você já tem as áreas que eu ia sugerir. 👌")], () => startTour(id));
+    bot([t("Show! Separei umas Áreas (coisas que você cuida sempre) e Recursos (assuntos que te interessam) pra você já começar organizado."), t("Toque nelas pra tirar o que não fizer sentido:")], () => setStep("areas"));
   }
   async function confirmAreas() {
     if (!persona) return;
     const s = STARTER[persona];
-    const rows = pick.map((name) => ({ name, kind: s.resources.includes(name) ? "resource" as const : "area" as const }));
+    const rows = pick.map((name) => ({ name: t(name), kind: s.resources.includes(name) ? "resource" as const : "area" as const }));
     setStep("espera");
-    me(rows.length ? `Pode criar (${rows.length})` : "Não quero nenhuma agora");
+    me(rows.length ? t("Pode criar ({n})", { n: rows.length }) : t("Não quero nenhuma agora"));
     for (const r of rows) await store.create("areas", r);
-    bot([rows.length ? "Prontinho, criei tudo. Você muda quando quiser no P.A.R.A." : "Tranquilo, você cria quando quiser no P.A.R.A.", "Agora o tour: vou te mostrar cada parte do Drope One. Toque em mim pra seguir."], () => startTour(persona));
+    bot([rows.length ? t("Prontinho, criei tudo. Você muda quando quiser no P.A.R.A.") : t("Tranquilo, você cria quando quiser no P.A.R.A."), t("Agora o tour: vou te mostrar cada parte do Drope One. Toque em mim pra seguir.")], () => startTour(persona));
   }
 
   const tips = (pz: Persona | null = persona): string[] => [
-    "📥 **Caixa de entrada.** Tudo que passar pela sua cabeça, você joga no campo \"O que está na sua cabeça agora?\" na tela Hoje. Pode falar pelo microfone. Eu leio e sugiro onde guardar: é só confirmar.",
-    "✅ **Tarefas.** Coisas pra fazer. Dá pra pôr data, repetir (tipo \"pagar aluguel todo mês\") e prioridade. As atrasadas ficam em vermelho.",
-    "📁 **P.A.R.A. (seus projetos).** Projeto tem fim (uma viagem, um trabalho). Área é o que você cuida sempre (saúde, casa). Recurso é assunto que te interessa. Arquivo guarda o que acabou.",
-    "💡 **Notas.** Ideias, resumos e prints. Cada vez que você volta numa nota, destaca o mais importante: isso se chama resumo progressivo.",
-    "📅 **Calendário.** O planejamento do seu ano (palavra do ano, metas por trimestre, hábitos) e seus compromissos com dia e hora.",
-    "💰 **Finanças.** Escreva \"gastei 30 no almoço\" que eu lanço sozinho. E pergunte \"quanto sobra até o salário?\".",
-    ...(pz ? [TIP[pz]] : []),
-    "🔍 A lupa acha qualquer coisa, e toda sexta tem a **Revisão semanal** no Hoje. A engrenagem ⚙️ guarda seu nome, o tema escuro e este tutorial.",
+    t("📥 **Caixa de entrada.** Tudo que passar pela sua cabeça, você joga no campo \"O que está na sua cabeça agora?\" na tela Hoje. Pode falar pelo microfone. Eu leio e sugiro onde guardar: é só confirmar."),
+    t("✅ **Tarefas.** Coisas pra fazer. Dá pra pôr data, repetir (tipo \"pagar aluguel todo mês\") e prioridade. As atrasadas ficam em vermelho."),
+    t("📁 **P.A.R.A. (seus projetos).** Projeto tem fim (uma viagem, um trabalho). Área é o que você cuida sempre (saúde, casa). Recurso é assunto que te interessa. Arquivo guarda o que acabou."),
+    t("💡 **Notas.** Ideias, resumos e prints. Cada vez que você volta numa nota, destaca o mais importante: isso se chama resumo progressivo."),
+    t("📅 **Calendário.** O planejamento do seu ano (palavra do ano, metas por trimestre, hábitos) e seus compromissos com dia e hora."),
+    t("💰 **Finanças.** Escreva \"gastei 30 no almoço\" que eu lanço sozinho. E pergunte \"quanto sobra até o salário?\"."),
+    ...(pz ? [t(TIP[pz])] : []),
+    t("🔍 A lupa acha qualquer coisa, e toda sexta tem a **Revisão semanal** no Hoje. A engrenagem ⚙️ guarda seu nome, o tema escuro e este tutorial."),
   ];
   function startTour(pz: Persona | null = persona) {
     setStep("tour");
     const all = tips(pz);
-    pending.current = [...all, "É isso! Ficou alguma dúvida? Pode me perguntar aqui embaixo. Quando quiser, toque em Começar a usar."];
+    pending.current = [...all, t("É isso! Ficou alguma dúvida? Pode me perguntar aqui embaixo. Quando quiser, toque em Começar a usar.")];
     after.current = () => setStep("duvidas");
     setWaiting(true);
   }
@@ -115,8 +116,8 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     setText(""); me(q);
     const rest = pending.current, then = after.current; // não perde o lugar no tour
     if (!chat && isRich(q) && (await store.create("inbox", { content: q }))) {
-      await show("Opa, mensagem completa! 🧠 Separei tudo por área (datas, tarefas e gastos, com a conta somada). Tá esperando você na **Caixa de entrada** pra confirmar.");
-    } else if (chat) await askAI(q);
+      await show(t("Opa, mensagem completa! 🧠 Separei tudo por área (datas, tarefas e gastos, com a conta somada). Tá esperando você na **Caixa de entrada** pra confirmar."));
+    } else if (chat || lang() !== "pt") await askAI(q); // respostas prontas só existem em português
     else await show(withBot(answer(q, first)));
     pending.current = rest; after.current = then;
   }
@@ -136,11 +137,11 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
       });
       const j = await r.json().catch(() => ({}));
       made = j.made ?? [];
-      if (j.limit) reply = `Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:\n\n${withBot(answer(q, first))}`;
+      if (j.limit) reply = t("Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:") + `\n\n${withBot(answer(q, first))}`;
       else if (r.ok && j.text) reply = j.text;
     } catch { /* sem internet: cai nas respostas prontas */ }
     if (made.length) store.reload();
-    if (!reply) reply = made.length ? "Prontinho! ✅" : withBot(answer(q, first));
+    if (!reply) reply = made.length ? t("Prontinho! ✅") : withBot(answer(q, first));
     const extra = made.length ? `\n\n${made.map((m) => `✅ **${m.label}**`).join("\n")}` : "";
     history.current = [...history.current, { role: "assistant" as const, content: reply }];
     setTyping(false);
@@ -150,8 +151,8 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     // Quem pula sem ter nenhuma área ganha um começo genérico.
     if (skipped && !store.data.areas.length) {
       const s = STARTER[persona ?? "outro"];
-      for (const name of s.areas) await store.create("areas", { name, kind: "area" });
-      for (const name of s.resources) await store.create("areas", { name, kind: "resource" });
+      for (const name of s.areas) await store.create("areas", { name: t(name), kind: "area" });
+      for (const name of s.resources) await store.create("areas", { name: t(name), kind: "resource" });
     }
     await store.saveProfile({ welcomed: true, ...(skipped ? {} : { tour_done: true }) });
     close();
@@ -159,32 +160,32 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
 
   const inTour = step === "tour" || step === "duvidas";
   return (
-    <div className="welcome" role="dialog" aria-label={`Boas-vindas do ${botName}`}>
+    <div className="welcome" role="dialog" aria-label={t("Boas-vindas do {b}", { b: botName })}>
       <div className="w-box">
         <div className="w-top">
-          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label={`Próxima mensagem do ${botName}`}><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
-          <div><strong>{botName}</strong><small>{typing ? "digitando…" : "seu parceiro de organização"}</small></div>
-          <button className="ghost" onClick={() => (chat ? close() : finish(true))}>{chat || onlyTour ? "Fechar" : "Pular introdução"}</button>
+          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label={t("Próxima mensagem do {b}", { b: botName })}><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
+          <div><strong>{botName}</strong><small>{typing ? t("digitando…") : t("seu parceiro de organização")}</small></div>
+          <button className="ghost" onClick={() => (chat ? close() : finish(true))}>{chat || onlyTour ? t("Fechar") : t("Pular introdução")}</button>
         </div>
         <div className="w-chat" aria-live="polite">
           {msgs.map((m, i) => <div key={i} className={`w-msg ${m.from}`}>{rich(m.text)}</div>)}
-          {typing && <div className="w-msg bot typing" aria-label={`${botName} digitando`}><i /><i /><i /></div>}
-          {waiting && !typing && <button className="w-next" onClick={poke}>Próximo ▸ <small>(ou toque no {botName})</small></button>}
+          {typing && <div className="w-msg bot typing" aria-label={t("{b} digitando", { b: botName })}><i /><i /><i /></div>}
+          {waiting && !typing && <button className="w-next" onClick={poke}>{t("Próximo")} ▸ <small>({t("ou toque no {b}", { b: botName })})</small></button>}
           <div ref={end} />
         </div>
         {!typing && step !== "espera" && (
           <div className="w-act">
             {step === "nome" && (
               <form className="w-in" onSubmit={sendName}>
-                <input className="field" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Seu nome ou apelido" aria-label="Seu nome" />
-                <button className="btn" aria-label="Enviar"><Icon n="send" /></button>
+                <input className="field" autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Seu nome ou apelido")} aria-label={t("Seu nome")} />
+                <button className="btn" aria-label={t("Enviar")}><Icon n="send" /></button>
               </form>
             )}
             {step === "perfil" && (
               <div className="w-opts">
                 {PERSONAS.map((x) => (
                   <button key={x.id} className="w-opt" onClick={() => choosePersona(x.id)}>
-                    <span>{x.emoji}</span><span>{x.label}<small>{x.hint}</small></span>
+                    <span>{x.emoji}</span><span>{t(x.label)}<small>{t(x.hint)}</small></span>
                   </button>
                 ))}
               </div>
@@ -192,23 +193,23 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
             {step === "areas" && persona && (
               <>
                 <div className="pal" style={{ marginBottom: 10 }}>
-                  {[...STARTER[persona].areas, ...STARTER[persona].resources].filter((n) => !store.data.areas.some((a) => a.name.toLowerCase() === n.toLowerCase())).map((n) => (
+                  {[...STARTER[persona].areas, ...STARTER[persona].resources].filter((n) => !store.data.areas.some((a) => a.name.toLowerCase() === t(n).toLowerCase())).map((n) => (
                     <button key={n} className={`chip ${pick.includes(n) ? "on" : ""}`} aria-pressed={pick.includes(n)} onClick={() => setPick(pick.includes(n) ? pick.filter((x) => x !== n) : [...pick, n])}>
-                      {pick.includes(n) && <Icon n="check" />} {n}{STARTER[persona].resources.includes(n) ? " · recurso" : ""}
+                      {pick.includes(n) && <Icon n="check" />} {t(n)}{STARTER[persona].resources.includes(n) ? t(" · recurso") : ""}
                     </button>
                   ))}
                 </div>
-                <button className="btn" onClick={confirmAreas}>{pick.length ? `Criar ${pick.length} ${pick.length === 1 ? "item" : "itens"}` : "Continuar sem criar"}</button>
+                <button className="btn" onClick={confirmAreas}>{pick.length ? tn(pick.length, "Criar {n} item", "Criar {n} itens") : t("Continuar sem criar")}</button>
               </>
             )}
             {inTour && (
               <>
                 <form className="w-in" onSubmit={ask}>
-                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte qualquer coisa…" aria-label={`Pergunte ao ${botName}`} />
-                  <button className="btn" aria-label="Perguntar"><Icon n="send" /></button>
+                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Pergunte qualquer coisa…")} aria-label={t("Pergunte ao {b}", { b: botName })} />
+                  <button className="btn" aria-label={t("Perguntar")}><Icon n="send" /></button>
                 </form>
                 <div className="pal" style={{ marginTop: 8 }}>
-                  {!chat && <button className={step === "duvidas" ? "btn" : "ghost"} onClick={() => finish(false)}>{onlyTour ? "Terminar" : "Começar a usar"}</button>}
+                  {!chat && <button className={step === "duvidas" ? "btn" : "ghost"} onClick={() => finish(false)}>{onlyTour ? t("Terminar") : t("Começar a usar")}</button>}
                 </div>
               </>
             )}
@@ -220,10 +221,10 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
 }
 
 /** **negrito** simples nas falas. */
-function rich(t: string) {
+function rich(txt: string) {
   const bold = (l: string) => l.split(/(\*\*[^*]+\*\*)/).map((s, i) => (s.startsWith("**") && s.length > 4 ? <b key={i}>{s.slice(2, -2)}</b> : s));
-  if (!t.includes("\n")) return bold(t);
-  return t.split("\n").map((l, i) => {
+  if (!txt.includes("\n")) return bold(txt);
+  return txt.split("\n").map((l, i) => {
     const h = l.match(/^#{1,4}\s+(.*)/), li = l.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)/);
     if (h) return <b key={i} style={{ display: "block", marginTop: 6 }}>{h[1].replace(/\*\*/g, "")}</b>;
     if (li) return <span key={i} style={{ display: "block", paddingLeft: 14, textIndent: -10 }}>• {bold(li[1])}</span>;

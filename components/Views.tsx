@@ -27,6 +27,8 @@ import PlanoCard from "./Plano";
 import { DateWheel, TimeWheel } from "./Roda";
 import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName, useBotName } from "@/lib/mascote";
 import { SUPORTE_URL, SUPORTE_TEL } from "@/lib/suporte";
+import { locale, t, tn } from "@/lib/i18n";
+import LangPicker from "./LangPicker";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
@@ -67,21 +69,21 @@ export function Hoje({ store, go, say }: P) {
   const reviewDue = now.getDay() >= 5 || now.getDay() === 0 ? reviewDone < REVIEW.length : false; // sexta a domingo
   const oldest = stale.reduce((m, p) => Math.max(m, daysSince(p.updated_at)), 0);
   const cards: [string, string, string, string | number, ViewKey, boolean?][] = [
-    ["sun", "Hoje", today.length === 1 ? "1 tarefa" : `${today.length} tarefas`, today.length, "tarefas"],
-    ["inbox", "Caixa de entrada", "sem classificar", data.inbox.length, "caixa"],
-    ["proj", "Projetos", "ativos", activeProjects(store).length, "projetos"],
-    ["pause", "Parados", `há mais de ${STALE} dias`, stale.length, "projetos", stale.length > 0],
-    ["meet", "Reuniões", "próximos 7 dias", upcoming(data.events, 7).filter((x) => x.e.kind === "meeting").length, "agenda"],
-    ["bulb", "Ideias", "para destilar", data.notes.filter((n) => n.level < 2).length, "notas"],
-    ["cake", "Aniversários", "próximos 30 dias", upcoming(data.events, 30).filter((x) => x.e.kind === "birthday").length, "agenda"],
-    ["check", "Revisão", "da semana", `${reviewDone}/${REVIEW.length}`, "revisao", reviewDue],
+    ["sun", t("Hoje"), tn(today.length, "{n} tarefa", "{n} tarefas"), today.length, "tarefas"],
+    ["inbox", t("Caixa de entrada"), t("sem classificar"), data.inbox.length, "caixa"],
+    ["proj", t("Projetos"), t("ativos"), activeProjects(store).length, "projetos"],
+    ["pause", t("Parados"), t("há mais de {n} dias", { n: STALE }), stale.length, "projetos", stale.length > 0],
+    ["meet", t("Reuniões"), t("próximos 7 dias"), upcoming(data.events, 7).filter((x) => x.e.kind === "meeting").length, "agenda"],
+    ["bulb", t("Ideias"), t("para destilar"), data.notes.filter((n) => n.level < 2).length, "notas"],
+    ["cake", t("Aniversários"), t("próximos 30 dias"), upcoming(data.events, 30).filter((x) => x.e.kind === "birthday").length, "agenda"],
+    ["check", t("Revisão"), t("da semana"), `${reviewDone}/${REVIEW.length}`, "revisao", reviewDue],
   ];
   const mood: Mood = h >= 23 || h < 6 ? "sleepy" : stale.length ? "worried" : data.inbox.length === 0 && today.length === 0 ? "happy" : "ok";
   const ctx = [
-    ...(stale.length ? [`Ei, ${stale[0].name} está parado há ${daysSince(stale[0].updated_at)} dias.`] : []),
-    ...(data.inbox.length ? [`Tem ${data.inbox.length} ${data.inbox.length === 1 ? "coisa" : "coisas"} na caixa esperando um lugar.`] : ["Caixa de entrada zerada. Cabeça leve!"]),
-    ...(today.length ? [`Bora? ${today.length} ${today.length === 1 ? "tarefa" : "tarefas"} pra hoje.`] : []),
-    ...(meetsToday.length ? [`Não esquece: reunião às ${timeLabel(meetsToday[0].at)}.`] : []),
+    ...(stale.length ? [t("Ei, {p} está parado há {n} dias.", { p: stale[0].name, n: daysSince(stale[0].updated_at) })] : []),
+    ...(data.inbox.length ? [tn(data.inbox.length, "Tem {n} coisa na caixa esperando um lugar.", "Tem {n} coisas na caixa esperando um lugar.")] : [t("Caixa de entrada zerada. Cabeça leve!")]),
+    ...(today.length ? [tn(today.length, "Bora? {n} tarefa pra hoje.", "Bora? {n} tarefas pra hoje.")] : []),
+    ...(meetsToday.length ? [t("Não esquece: reunião às {h}.", { h: timeLabel(meetsToday[0].at) })] : []),
   ];
   const first = data.profile?.display_name?.split(" ")[0] || "";
   const [line, setLine] = useState("");
@@ -92,19 +94,19 @@ export function Hoje({ store, go, say }: P) {
     <Stage mood={mood} onPoke={poke} line={line}>
     <section className="hoje">
       <div>
-        <p className="date">{cap(now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))}</p>
-        <h1>{h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"}{name ? `, ${name}` : ""}<i>.</i></h1>
+        <p className="date">{cap(now.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" }))}</p>
+        <h1>{h < 12 ? t("Bom dia") : h < 18 ? t("Boa tarde") : t("Boa noite")}{name ? `, ${name}` : ""}<i>.</i></h1>
         <p className="lede">
-          Você tem {today.length} {today.length === 1 ? "tarefa" : "tarefas"} hoje
-          {meetsToday.length > 0 && (meetsToday.length === 1 ? ` e uma reunião às ${timeLabel(meetsToday[0].at)}` : ` e ${meetsToday.length} reuniões`)}.{" "}
-          <span>{stale.length ? `${stale.length === 1 ? "Um projeto está parado" : `${stale.length} projetos estão parados`} há mais de ${STALE} dias.` : "Nenhum projeto parado."}</span>
+          {tn(today.length, "Você tem {n} tarefa hoje", "Você tem {n} tarefas hoje")}
+          {meetsToday.length > 0 && (meetsToday.length === 1 ? t(" e uma reunião às {h}", { h: timeLabel(meetsToday[0].at) }) : t(" e {n} reuniões", { n: meetsToday.length }))}.{" "}
+          <span>{stale.length ? tn(stale.length, "Um projeto está parado há mais de {d} dias.", "{n} projetos estão parados há mais de {d} dias.", { d: STALE }) : t("Nenhum projeto parado.")}</span>
         </p>
         <Capture store={store} say={say} />
-        <a className="chat-cta" href="#conversar">💬 Conversar com o {bot} <small>pergunte qualquer coisa, agora com IA</small></a>
+        <a className="chat-cta" href="#conversar">💬 {t("Conversar com o {b}", { b: bot })} <small>{t("pergunte qualquer coisa, agora com IA")}</small></a>
         <button className="alert" onClick={() => go(stale.length ? "projetos" : "revisao")}>
           {stale.length
-            ? <><strong>Parados</strong><span>{stale.length} {stale.length === 1 ? "projeto" : "projetos"}. O mais antigo está há {oldest} dias sem movimento.</span></>
-            : <><strong>Tudo andando</strong><span>Nenhum projeto parado. Que tal a revisão semanal?</span></>}
+            ? <><strong>{t("Parados")}</strong><span>{tn(stale.length, "{n} projeto. O mais antigo está há {d} dias sem movimento.", "{n} projetos. O mais antigo está há {d} dias sem movimento.", { d: oldest })}</span></>
+            : <><strong>{t("Tudo andando")}</strong><span>{t("Nenhum projeto parado. Que tal a revisão semanal?")}</span></>}
         </button>
       </div>
       <div className="fig" data-robot />
@@ -193,36 +195,36 @@ export function Bubble({ text, onSize }: { text: string; onSize?: (h: number) =>
 function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
   const [v, setV] = useState("");
   async function save(text: string) {
-    const t = text.trim(); if (!t) return;
+    const txt = text.trim(); if (!txt) return;
     setV("");
     // "gastei 8,97 no uber" goes straight to Finanças; everything else to the inbox.
     // Mensagem completa (datas + gastos + viagem...) vai para a Caixa, onde é separada em partes.
-    if (isRich(t)) {
-      if (await store.create("inbox", { content: t })) say("Mensagem completa! Separei em partes na Caixa de entrada, é só conferir.");
+    if (isRich(txt)) {
+      if (await store.create("inbox", { content: txt })) say(t("Mensagem completa! Separei em partes na Caixa de entrada, é só conferir."));
       return;
     }
-    if (looksLikeTx(t)) {
+    if (looksLikeTx(txt)) {
       const { data: accs } = await supabase.from("fin_accounts").select("id,name,kind,archived").eq("archived", false).order("created_at");
-      const p = parseTx(t, (accs ?? []) as Pick<Account, "id" | "name" | "kind">[]);
+      const p = parseTx(txt, (accs ?? []) as Pick<Account, "id" | "name" | "kind">[]);
       if (p) {
         const acc = p.accountId ?? accs?.find((a) => a.kind === "corrente")?.id ?? accs?.[0]?.id ?? null;
         const { error } = await supabase.from("fin_transactions").insert({ kind: p.kind, amount: p.amount, description: p.description, category: p.category, date: p.date, account_id: acc });
-        if (!error) { say(`Anotado nas Finanças: ${brl(p.amount)} · ${p.category} (${p.description})`); return; }
+        if (!error) { say(t("Anotado nas Finanças: {v} · {c} ({d})", { v: brl(p.amount), c: t(p.category), d: p.description })); return; }
       }
     }
-    if (await store.create("inbox", { content: t })) say("Guardado na Caixa de entrada");
+    if (await store.create("inbox", { content: txt })) say(t("Guardado na Caixa de entrada"));
   }
   const voice = useVoice((heard) => { if (looksLikeTx(heard) && !isRich(heard)) save(heard); else setV((p) => (p ? p + " " : "") + heard); }, say);
   const listening = voice.listening;
   return (
     <>
       <form className="cap" onSubmit={(e) => { e.preventDefault(); save(v); }}>
-        <input value={listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={listening} placeholder={listening ? "Ouvindo… pode falar" : "O que está na sua cabeça agora?"} aria-label="Captura rápida" />
-        <button type="button" className="mic" onClick={voice.toggle} aria-label="Capturar por voz" aria-pressed={listening} style={listening ? { background: "var(--warn)" } : undefined}>
+        <input value={listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={listening} placeholder={listening ? t("Ouvindo… pode falar") : t("O que está na sua cabeça agora?")} aria-label={t("Captura rápida")} />
+        <button type="button" className="mic" onClick={voice.toggle} aria-label={t("Capturar por voz")} aria-pressed={listening} style={listening ? { background: "var(--warn)" } : undefined}>
           <Icon n="mic" color="var(--onDark)" />
         </button>
       </form>
-      <p className="hint">Enter guarda na Caixa de entrada. Gastos como &quot;gastei 30 no almoço&quot; vão direto para Finanças.</p>
+      <p className="hint">{t("Enter guarda na Caixa de entrada. Gastos como \"gastei 30 no almoço\" vão direto para Finanças.")}</p>
     </>
   );
 }
@@ -789,33 +791,37 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
   async function saveMe(e: React.FormEvent) {
     e.preventDefault();
     const f = first.replace(/\s+/g, " ").trim(), l = last.replace(/\s+/g, " ").trim(), b = cleanBotName(botN) || DEFAULT_BOT;
-    if (!f) return say("Escreva seu nome");
+    if (!f) return say(t("Escreva seu nome"));
     const full = [f, l].filter(Boolean).join(" ");
     const { error } = await supabase.auth.updateUser({ data: { first_name: f, last_name: l, name: full, birth_date: birth || null, bot_name: b } });
-    if (error) return say("Não consegui salvar. Tente de novo.");
-    store.saveProfile({ display_name: full }); setBotName(b); setBotN(b); say("Salvo");
+    if (error) return say(t("Não consegui salvar. Tente de novo."));
+    store.saveProfile({ display_name: full }); setBotName(b); setBotN(b); say(t("Salvo"));
   }
   return (
     <section>
-      <Top title="Ajustes" sub="Seu nome, o tema e a sua conta." />
+      <Top title={t("Ajustes")} sub={t("Seu nome, o idioma, o tema e a sua conta.")} />
       <div className="grid">
         <form className="box" onSubmit={saveMe}>
-          <h3>Seus dados de cadastro</h3><p>Como o {bot} chama você.</p>
+          <h3>{t("Seus dados de cadastro")}</h3><p>{t("Como o {b} chama você.", { b: bot })}</p>
           <div style={{ display: "grid", gap: 8 }}>
-            <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Nome" aria-label="Nome" maxLength={40} />
-            <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Sobrenome" aria-label="Sobrenome" maxLength={60} />
-            <span style={{ fontSize: 14, color: "var(--mute)" }}>Data de nascimento{age != null && ` (${age} anos)`}</span>
-            <DateWheel value={birth} onChange={setBirth} label="Data de nascimento" placeholder="Escolher" fromYear={year - 100} toYear={year}
+            <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder={t("Nome")} aria-label={t("Nome")} maxLength={40} />
+            <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder={t("Sobrenome")} aria-label={t("Sobrenome")} maxLength={60} />
+            <span style={{ fontSize: 14, color: "var(--mute)" }}>{t("Data de nascimento")}{age != null && ` (${t("{n} anos", { n: age })})`}</span>
+            <DateWheel value={birth} onChange={setBirth} label={t("Data de nascimento")} placeholder={t("Escolher")} fromYear={year - 100} toYear={year}
               startAt={`${year - 25}-01-01`} max={new Date().toISOString().slice(0, 10)} />
-            <span style={{ fontSize: 14, color: "var(--mute)", marginTop: 6 }}>Nome do seu mascote</span>
-            <input className="field" value={botN} onChange={(e) => setBotN(e.target.value)} placeholder="Ex.: Dropinho" aria-label="Nome do mascote" maxLength={20} />
-            <button className="btn">Salvar</button>
+            <span style={{ fontSize: 14, color: "var(--mute)", marginTop: 6 }}>{t("Nome do seu mascote")}</span>
+            <input className="field" value={botN} onChange={(e) => setBotN(e.target.value)} placeholder={t("Ex.: Dropinho")} aria-label={t("Nome do mascote")} maxLength={20} />
+            <button className="btn">{t("Salvar")}</button>
           </div>
         </form>
         <div className="box">
-          <h3>Tema</h3><p>Claro para o dia. Escuro para a noite.</p>
+          <h3>{t("Idioma")}</h3><p>{t("Em que idioma o Drope One aparece pra você. O {b} e os agentes também respondem nele.", { b: bot })}</p>
+          <LangPicker save say={say} />
+        </div>
+        <div className="box">
+          <h3>{t("Tema")}</h3><p>{t("Claro para o dia. Escuro para a noite.")}</p>
           <div className="pal">
-            {[["light", "Claro"], ["dark", "Escuro"]].map(([k, v]) => (
+            {[["light", t("Claro")], ["dark", t("Escuro")]].map(([k, v]) => (
               <button key={k} className={`sw ${(p?.palette === "dark" ? "dark" : "light") === k ? "on" : ""}`} onClick={() => store.saveProfile({ palette: k })}>
                 <i style={{ background: k === "dark" ? "#030705" : "#ffffff", border: "1px solid var(--line)" }} />{v}
               </button>
@@ -823,35 +829,35 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           </div>
         </div>
         <div className="box">
-          <h3>Seu perfil</h3><p>{p?.persona ? personaLabel(p.persona) : "Ainda não escolhido."} Muda as dicas e o que aparece em Finanças.</p>
-          <select className="field" value={p?.persona ?? ""} onChange={(e) => { store.saveProfile({ persona: (e.target.value || null) as Persona | null }); say("Perfil salvo"); }} aria-label="Seu perfil">
-            <option value="">Escolher…</option>
-            {PERSONAS.map((x) => <option key={x.id} value={x.id}>{x.emoji} {x.label}</option>)}
+          <h3>{t("Seu perfil")}</h3><p>{p?.persona ? personaLabel(p.persona) : t("Ainda não escolhido.")} {t("Muda as dicas e o que aparece em Finanças.")}</p>
+          <select className="field" value={p?.persona ?? ""} onChange={(e) => { store.saveProfile({ persona: (e.target.value || null) as Persona | null }); say(t("Perfil salvo")); }} aria-label={t("Seu perfil")}>
+            <option value="">{t("Escolher…")}</option>
+            {PERSONAS.map((x) => <option key={x.id} value={x.id}>{x.emoji} {t(x.label)}</option>)}
           </select>
-          <h3 style={{ marginTop: 18 }}>Sua cidade</h3><p>O Calendário mostra os feriados do seu estado e da sua cidade.</p>
-          <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? "Cidade salva" : "Cidade tirada"); }} />
-          <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do {bot} de novo</a></p>
+          <h3 style={{ marginTop: 18 }}>{t("Sua cidade")}</h3><p>{t("O Calendário mostra os feriados do seu estado e da sua cidade.")}</p>
+          <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? t("Cidade salva") : t("Cidade tirada")); }} />
+          <p style={{ marginTop: 12 }}><a href="#tutorial">{t("Ver o tutorial do {b} de novo", { b: bot })}</a></p>
         </div>
         <Lembretes say={say} />
         <div className="box">
-          <h3>Seus dados</h3><p>Baixe uma cópia de tudo que você guardou aqui, pra ter um backup no seu computador.</p>
+          <h3>{t("Seus dados")}</h3><p>{t("Baixe uma cópia de tudo que você guardou aqui, pra ter um backup no seu computador.")}</p>
           <div className="pal">
-            <button className="ghost" onClick={async () => { say("Preparando sua cópia…"); const e = await exportAll(); say(e ? "Não consegui: " + e : "Cópia baixada"); }}>Baixar cópia de tudo</button>
+            <button className="ghost" onClick={async () => { say(t("Preparando sua cópia…")); const e = await exportAll(); say(e ? t("Não consegui: ") + e : t("Cópia baixada")); }}>{t("Baixar cópia de tudo")}</button>
           </div>
         </div>
         <div className="box">
-          <h3>Suporte</h3><p>Dúvida, problema ou sugestão? Fale com a gente no WhatsApp {SUPORTE_TEL}.</p>
-          <a className="btn" href={SUPORTE_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap", width: "100%", paddingLeft: 12, paddingRight: 12 }}><Icon n="whats" /> Chamar no WhatsApp</a>
+          <h3>{t("Suporte")}</h3><p>{t("Dúvida, problema ou sugestão? Fale com a gente no WhatsApp {tel}.", { tel: SUPORTE_TEL })}</p>
+          <a className="btn" href={SUPORTE_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap", width: "100%", paddingLeft: 12, paddingRight: 12 }}><Icon n="whats" /> {t("Chamar no WhatsApp")}</a>
         </div>
         <div className="box">
-          <h3>Conta</h3><p>{loginLabel(session.user.email ?? "")}</p>
-          <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> Sair</span></button>
-          <p style={{ marginTop: 12, fontSize: 14 }}><a href="/termos">Termos de Uso</a> · <a href="/privacidade">Privacidade</a> · Para apagar sua conta, peça pelo contato da <a href="/privacidade">Política de Privacidade</a>.</p>
+          <h3>{t("Conta")}</h3><p>{loginLabel(session.user.email ?? "")}</p>
+          <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> {t("Sair")}</span></button>
+          <p style={{ marginTop: 12, fontSize: 14 }}><a href="/termos">{t("Termos de Uso")}</a> · <a href="/privacidade">{t("Privacidade")}</a> · {t("Para apagar sua conta, peça pelo contato da")} <a href="/privacidade">{t("Política de Privacidade")}</a>.</p>
         </div>
         {isAdmin && (
           <div className="box">
-            <h3>Admin</h3><p>Só você vê isto. Crie, pause e apague as contas dos testadores.</p>
-            <a className="btn" href="#admin" style={{ textDecoration: "none", display: "inline-block" }}>Abrir Admin</a>
+            <h3>Admin</h3><p>{t("Só você vê isto. Crie, pause e apague as contas dos testadores.")}</p>
+            <a className="btn" href="#admin" style={{ textDecoration: "none", display: "inline-block" }}>{t("Abrir Admin")}</a>
           </div>
         )}
       </div>

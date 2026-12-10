@@ -15,6 +15,8 @@ import Aceite, { acceptedTerms } from "./Aceite";
 import Cadastro, { signedUp } from "./Cadastro";
 import Renovar, { querRenovar, vencido } from "./Renovar";
 import { setBotName } from "@/lib/mascote";
+import { lang, setLang, t } from "@/lib/i18n";
+import { useLang } from "@/lib/useLang";
 import Pingo from "./Pingo";
 import Pets from "./Pets";
 import Menu from "./Menu";
@@ -42,6 +44,15 @@ export default function App() {
   }, []);
   // Nome do mascote escolhido no cadastro vale para o site todo.
   useEffect(() => { setBotName(session?.user.user_metadata?.bot_name); }, [session]);
+  // Idioma escolhido em Ajustes (fica na conta) vale em qualquer aparelho.
+  useEffect(() => {
+    if (!session) return;
+    const saved = session.user.user_metadata?.lang;
+    if (saved) setLang(saved);
+    // Escolheu o idioma na tela de entrar e ainda não tem na conta: guarda (a IA responde nele).
+    else if (lang() !== "pt") supabase.auth.updateUser({ data: { lang: lang() } });
+  }, [session]);
+  useLang(); // troca de idioma refaz a tela toda
   if (session === undefined) return <Loading />;
   if (!session) return <Login />;
   if (!acceptedTerms(session)) return <Aceite again={!!session.user.user_metadata?.terms_version} onDone={() => supabase.auth.refreshSession()} />;
@@ -107,22 +118,22 @@ function Shell({ session }: { session: Session }) {
         search={(
           <label className="search">
             <Icon n="search" />
-            <input ref={searchRef} value={q} placeholder="Buscar em tudo" aria-label="Buscar"
+            <input ref={searchRef} value={q} placeholder={t("Buscar em tudo")} aria-label={t("Buscar")}
               onChange={(e) => { setQ(e.target.value); if (view !== "busca" && e.target.value.trim()) go("busca"); }} />
             <span className="k">/</span>
           </label>
         )} />
       {/* Barra do topo: só no celular/tablet (no computador o menu lateral faz esse papel). */}
       <header>
-        <button className="hbtn" onClick={() => setMenuOpen(true)} aria-label="Abrir menu" aria-expanded={menuOpen} aria-controls="menu-lateral">
+        <button className="hbtn" onClick={() => setMenuOpen(true)} aria-label={t("Abrir menu")} aria-expanded={menuOpen} aria-controls="menu-lateral">
           <Icon n="menu" />{inboxCount > 0 && <i className="dot" aria-hidden="true" />}
         </button>
         <a className="brand" href="#hoje">
           <img className="logo-icon" src="/droppex-icon.png" alt="" width={30} height={30} />
           <span>{brand}</span>
         </a>
-        <a className="hbtn" href="#busca" aria-label="Buscar em tudo" aria-current={view === "busca" ? "page" : undefined}><Icon n="search" /></a>
-        <a className="hbtn" href="#ajustes" aria-label={isAdmin ? "Ajustes e Admin" : "Ajustes"} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
+        <a className="hbtn" href="#busca" aria-label={t("Buscar em tudo")} aria-current={view === "busca" ? "page" : undefined}><Icon n="search" /></a>
+        <a className="hbtn" href="#ajustes" aria-label={isAdmin ? t("Ajustes e Admin") : t("Ajustes")} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
       </header>
       <main>
         {store.loading ? <Loading /> : (
@@ -146,7 +157,7 @@ function Shell({ session }: { session: Session }) {
             {view === "admin" && (isAdmin ? <Admin say={say} /> : <Hoje {...props} />)}
           </>
         )}
-        <footer className="foot"><a href="/termos">Termos de Uso</a><a href="/privacidade">Privacidade</a></footer>
+        <footer className="foot"><a href="/termos">{t("Termos de Uso")}</a><a href="/privacidade">{t("Privacidade")}</a></footer>
       </main>
       {!store.loading && view === "conversar" && store.data.profile?.welcomed !== false && <Boasvindas store={store} chat close={() => history.length > 1 ? history.back() : go("hoje")} />}
       {!store.loading && (store.data.profile?.welcomed === false || view === "tutorial") && (
@@ -160,14 +171,14 @@ function Shell({ session }: { session: Session }) {
 /** Agenda (compromissos com hora) e Calendário (planejamento do ano) moram na mesma aba. */
 function CalTabs({ view }: { view: ViewKey }) {
   return (
-    <div className="pal subtabs" role="tablist" aria-label="Calendário">
-      <a role="tab" aria-selected={view === "calendario"} className={`chip ${view === "calendario" ? "on" : ""}`} href="#calendario">Planejamento do ano</a>
-      <a role="tab" aria-selected={view === "agenda"} className={`chip ${view === "agenda" ? "on" : ""}`} href="#agenda">Compromissos</a>
+    <div className="pal subtabs" role="tablist" aria-label={t("Calendário")}>
+      <a role="tab" aria-selected={view === "calendario"} className={`chip ${view === "calendario" ? "on" : ""}`} href="#calendario">{t("Planejamento do ano")}</a>
+      <a role="tab" aria-selected={view === "agenda"} className={`chip ${view === "agenda" ? "on" : ""}`} href="#agenda">{t("Compromissos")}</a>
     </div>
   );
 }
 
 /** Enquanto carrega: só o ícone do Dropinho respirando, sem texto. */
 function Loading() {
-  return <div className="loading" role="status" aria-label="Carregando"><img className="breathe" src="/droppex-icon.png" alt="" width={64} height={64} /></div>;
+  return <div className="loading" role="status" aria-label={t("Carregando")}><img className="breathe" src="/droppex-icon.png" alt="" width={64} height={64} /></div>;
 }

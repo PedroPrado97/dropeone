@@ -1,5 +1,6 @@
 // Lembretes no celular: ativa/desativa a notificação neste aparelho e guarda no banco.
 import { supabase } from "./supabase";
+import { t } from "./i18n";
 
 export type PushState =
   | "unsupported"   // navegador não sabe receber notificação
@@ -34,16 +35,16 @@ function keyBytes(b64: string) {
 /** Pede permissão, cria a inscrição e salva. Devolve uma mensagem de erro ou null. */
 export async function enablePush(minutes: number): Promise<string | null> {
   const perm = await Notification.requestPermission();
-  if (perm !== "granted") return perm === "denied" ? "Você bloqueou as notificações. Libere nas configurações do celular." : "Sem permissão, não dá pra avisar.";
+  if (perm !== "granted") return perm === "denied" ? t("Você bloqueou as notificações. Libere nas configurações do celular.") : t("Sem permissão, não dá pra avisar.");
   const { data, error } = await fn({ mode: "key" });
-  if (error || !data?.key) return "Não consegui falar com o servidor. Tente de novo.";
+  if (error || !data?.key) return t("Não consegui falar com o servidor. Tente de novo.");
   const r = await reg();
   await navigator.serviceWorker.ready;
   let sub = await r.pushManager.getSubscription();
   if (!sub) sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(data.key) });
   const j = sub.toJSON();
   const { error: e2 } = await supabase.from("push_subs").upsert({ endpoint: sub.endpoint, p256dh: j.keys?.p256dh, auth: j.keys?.auth, minutes }, { onConflict: "endpoint" });
-  return e2 ? "Não consegui salvar: " + e2.message : null;
+  return e2 ? t("Não consegui salvar: ") + e2.message : null;
 }
 
 export async function disablePush() {
@@ -76,7 +77,7 @@ export async function testPush(): Promise<string | null> {
   const { data, error } = await fn({ mode: "test", endpoint });
   if (error) {
     try { const b = await (error as { context?: Response }).context?.json(); if (b?.error) return b.error; } catch { /* sem corpo */ }
-    return "O aviso não saiu. Tente de novo.";
+    return t("O aviso não saiu. Tente de novo.");
   }
-  return data?.ok ? null : "O aviso não saiu.";
+  return data?.ok ? null : t("O aviso não saiu.");
 }

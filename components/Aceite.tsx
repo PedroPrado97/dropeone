@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { TERMS_VERSION } from "@/lib/legal";
+import { t } from "@/lib/i18n";
 
 /** A pessoa já aceitou a versão atual dos termos? (fica guardado na própria conta) */
 export const acceptedTerms = (s: Session) => s.user.user_metadata?.terms_version === TERMS_VERSION;
@@ -16,27 +17,27 @@ export default function Aceite({ again, onDone }: { again: boolean; onDone: () =
     setBusy(true); setErr("");
     const { error } = await supabase.auth.updateUser({ data: { terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() } });
     setBusy(false);
-    if (error) { setErr("Não consegui salvar. Tente de novo."); return; }
+    if (error) { setErr(t("Não consegui salvar. Tente de novo.")); return; }
     onDone();
   }
   return (
     <div className="auth">
       <form onSubmit={(e) => { e.preventDefault(); if (ok) accept(); }}>
         <img src="/droppex-icon.png" alt="" width={56} height={56} style={{ display: "block", objectFit: "contain" }} />
-        <h1 style={{ fontSize: 28 }}>{again ? "Atualizamos os termos" : "Antes de começar"}</h1>
+        <h1 style={{ fontSize: 28 }}>{again ? t("Atualizamos os termos") : t("Antes de começar")}</h1>
         <p>{again
-          ? "Mudamos algumas regras de uso e de privacidade. Dê uma olhada e confirme para continuar."
-          : "Seus dados são só seus. Leia como cuidamos deles e confirme para entrar."}</p>
+          ? t("Mudamos algumas regras de uso e de privacidade. Dê uma olhada e confirme para continuar.")
+          : t("Seus dados são só seus. Leia como cuidamos deles e confirme para entrar.")}</p>
         <p style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <a href="/termos" target="_blank">Ler os Termos de Uso</a>
-          <a href="/privacidade" target="_blank">Ler a Política de Privacidade</a>
+          <a href="/termos" target="_blank">{t("Ler os Termos de Uso")}</a>
+          <a href="/privacidade" target="_blank">{t("Ler a Política de Privacidade")}</a>
         </p>
         <label className="check">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />
-          <span>Li e concordo com os Termos de Uso e a Política de Privacidade.</span>
+          <span>{t("Li e concordo com os Termos de Uso e a Política de Privacidade.")}</span>
         </label>
-        <button className="btn" disabled={!ok || busy}>{busy ? "Aguarde…" : "Concordo e quero entrar"}</button>
-        <button type="button" className="link" onClick={() => supabase.auth.signOut()}>Agora não, sair</button>
+        <button className="btn" disabled={!ok || busy}>{busy ? t("Aguarde…") : t("Concordo e quero entrar")}</button>
+        <button type="button" className="link" onClick={() => supabase.auth.signOut()}>{t("Agora não, sair")}</button>
         {err && <p className="err" role="alert">{err}</p>}
       </form>
     </div>

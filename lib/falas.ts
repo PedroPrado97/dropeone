@@ -1,4 +1,5 @@
-/** Dropinho's lines. {n} is replaced by the user's name. */
+/** Dropinho's lines. {n} is replaced by the user's name. Translations live in lib/i18n (t). */
+import { t } from "./i18n";
 type Period = "madrugada" | "manha" | "tarde" | "noite";
 export const period = (h: number): Period => (h < 5 ? "madrugada" : h < 12 ? "manha" : h < 18 ? "tarde" : "noite");
 
@@ -38,5 +39,5 @@ export function pick(h: number, name: string, ctx: string[], last?: string): str
   const pool = [...BY_PERIOD[period(h)], ...BY_PERIOD[period(h)], ...ANY, ...ctx];
   let s = last;
   for (let i = 0; i < 6 && s === last; i++) s = pool[Math.floor(Math.random() * pool.length)];
-  return (s ?? ANY[0]).replace("{n}", name);
+  return t(s ?? ANY[0]).replace("{n}", name);
 }

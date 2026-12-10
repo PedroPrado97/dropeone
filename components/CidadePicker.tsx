@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { parseCities, type City } from "@/lib/plano";
 import { cityLabel, fold } from "@/lib/feriadosLocais";
+import { t } from "@/lib/i18n";
 
 let citiesP: Promise<City[]> | null = null;
 const loadCities = () => (citiesP ??= fetch("/cidades.txt").then((r) => r.text()).then(parseCities).catch(() => { citiesP = null; return []; }));
 
-/** Campo "Sua cidade" com sugestões enquanto digita. value/onPick usam o formato "Nome;UF" (ou null para tirar). */
+/** Campo t("Sua cidade") com sugestões enquanto digita. value/onPick usam o formato "Nome;UF" (ou null para tirar). */
 export default function CidadePicker({ value, onPick }: { value: string | null | undefined; onPick: (c: string | null) => void }) {
   const [cities, setCities] = useState<City[]>([]);
   const [q, setQ] = useState(cityLabel(value));
@@ -33,7 +34,7 @@ export default function CidadePicker({ value, onPick }: { value: string | null |
 
   return (
     <div className="cidp">
-      <input className="field" value={q} placeholder="Digite sua cidade" aria-label="Sua cidade" autoComplete="off"
+      <input className="field" value={q} placeholder={t("Digite sua cidade")} aria-label={t("Sua cidade")} autoComplete="off"
         onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)}
         onChange={(e) => { setQ(e.target.value); setOpen(true); }}
         onKeyDown={(e) => { if (e.key === "Enter" && hits[0]) { e.preventDefault(); pick(hits[0]); } }} />
@@ -44,7 +45,7 @@ export default function CidadePicker({ value, onPick }: { value: string | null |
           ))}
         </ul>
       )}
-      {value && <button type="button" className="linkb" onClick={() => { onPick(null); setQ(""); }}>Tirar cidade</button>}
+      {value && <button type="button" className="linkb" onClick={() => { onPick(null); setQ(""); }}>{t("Tirar cidade")}</button>}
     </div>
   );
 }
