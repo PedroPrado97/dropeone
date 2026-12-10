@@ -34,6 +34,7 @@ const P: Record<string, React.ReactNode> = {
   grid: <><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></>,
   paw: <><ellipse cx="12" cy="16.5" rx="4.2" ry="3.4"/><circle cx="6" cy="11" r="1.8"/><circle cx="18" cy="11" r="1.8"/><circle cx="9.3" cy="6.6" r="1.8"/><circle cx="14.7" cy="6.6" r="1.8"/></>,
   out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>,
+  whats: <><path d="M4 20l1.3-3.9A8 8 0 1 1 8 18.8z"/><path d="M9.2 8.6c0 3.3 2.9 6.2 6.2 6.2l.9-1.6-2-1-1 1c-1-.4-2.1-1.5-2.5-2.5l1-1-1-2z"/></>,
 };
 export default function Icon({ n, color }: { n: keyof typeof P | string; color?: string }) {
   return <svg className="i" viewBox="0 0 24 24" style={color ? { color } : undefined} aria-hidden="true">{P[n]}</svg>;
