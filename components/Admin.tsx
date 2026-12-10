@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import AdminIA from "./AdminIA";
 import { isUserLogin, isUsername, loginLabel, toLoginEmail } from "@/lib/login";
 
-type Tester = { id: string; email: string; name: string; admin: boolean; active: boolean; created_at: string; last_sign_in_at: string | null };
+type Tester = { id: string; email: string; name: string; admin: boolean; active: boolean; created_at: string; last_sign_in_at: string | null; plan?: string | null; paid_until?: string | null };
 type Body = { action: string; id?: string; email?: string; password?: string; name?: string };
 
 // Fala com a função "admin-testers" no servidor do Supabase (onde fica a chave secreta).
@@ -113,7 +113,7 @@ export default function Admin({ say }: { say: (m: string) => void }) {
           {testers.map((t) => (
             <div key={t.id} className="row" style={t.active ? undefined : { opacity: 0.6 }}>
               <div className="grow">{t.name || loginLabel(t.email)} <span className={`tag ${t.active ? "ok" : ""}`}>{t.active ? "Ativo" : "Desativado"}</span>
-                <small>{isUserLogin(t.email) ? "usuário " : ""}{loginLabel(t.email)} · criado em {when(t.created_at)} · último acesso: {when(t.last_sign_in_at)}{usage[t.id] ? ` · IA hoje: ${usage[t.id]}` : ""}</small>
+                <small>{isUserLogin(t.email) ? "usuário " : ""}{loginLabel(t.email)} · criado em {when(t.created_at)} · último acesso: {when(t.last_sign_in_at)}{usage[t.id] ? ` · IA hoje: ${usage[t.id]}` : ""}{t.paid_until ? ` · plano ${t.plan ?? ""} até ${t.paid_until.split("-").reverse().join("/")}${t.paid_until < new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) ? " (VENCIDO, acesso pausado)" : ""}` : " · testador (não vence)"}</small>
               </div>
               <button className="chip" disabled={busy === t.id} onClick={() => act(t, "password")}>Nova senha</button>
               <button className="chip" disabled={busy === t.id} onClick={() => act(t, t.active ? "deactivate" : "activate")}>{t.active ? "Desativar" : "Reativar"}</button>

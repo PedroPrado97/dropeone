@@ -8,7 +8,7 @@ import { useLang } from "@/lib/useLang";
 import LangPicker from "./LangPicker";
 
 type Ref = { order_nsu: string; transaction_nsu: string; slug: string };
-type Fase = "conferindo" | "email" | "codigo" | "senha" | "usado" | "naopago" | "semcompra" | "pronto";
+type Fase = "conferindo" | "email" | "codigo" | "senha" | "usado" | "naopago" | "semcompra" | "pronto" | "renovado";
 
 async function chama(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("compra", { body });
@@ -31,6 +31,11 @@ export default function CriarConta() {
   async function conferir(r: Ref) {
     setFase("conferindo"); setMsg("");
     const d = await chama({ action: "check", ...r });
+    if (d?.paid && d.renew) {
+      // Renovação de quem já tem conta: só estende a data e volta pro Drope One.
+      const r2 = await chama({ action: "renew", ...r });
+      if (r2?.ok) { setFase("renovado"); await supabase.auth.refreshSession(); setTimeout(() => { window.location.href = "/"; }, 2200); return; }
+    }
     setFase(d?.paid ? (d.used ? "usado" : "email") : "naopago");
   }
 
@@ -106,6 +111,8 @@ export default function CriarConta() {
 
         {fase === "pronto" && <><h1>{t("Conta criada! 🎉")}</h1><p>{t("Mandamos um e-mail de boas-vindas pra você. Agora vamos nos conhecer…")}</p></>}
 
+        {fase === "renovado" && <><h1>{t("Plano renovado! 🎉")}</h1><p>{t("Obrigado por continuar com a gente. Voltando pro seu Drope One…")}</p></>}
+
         {fase === "usado" && <><h1>{t("Sua conta já existe")}</h1><p>{t("Esse pagamento já virou uma conta. É só entrar com seu e-mail e senha.")}</p><a className="cc-btn" href="/">{t("Fazer login")}</a></>}
 
         {fase === "naopago" && <><h1>{t("Ainda não vimos seu pagamento")}</h1><p>{t("Se você acabou de pagar (principalmente no Pix), pode levar um minutinho para cair.")}</p>
@@ -113,7 +120,7 @@ export default function CriarConta() {
 
         {fase === "semcompra" && <><h1>{t("Entre para o Drope One")}</h1><p>{t("Para criar sua conta, primeiro garanta seu acesso na pré-venda.")}</p><a className="cc-btn" href="/comprar">{t("Garantir meu acesso")}</a></>}
 
-        {fase !== "pronto" && <p className="cc-alt">{t("Já tem uma conta?")} <a href="/">{t("Faça login")}</a></p>}
+        {fase !== "pronto" && fase !== "renovado" && <p className="cc-alt">{t("Já tem uma conta?")} <a href="/">{t("Faça login")}</a></p>}
       </div>
     </div>
   );
