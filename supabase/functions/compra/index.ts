@@ -21,8 +21,13 @@ const db = createClient(SUPA, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth
 const HANDLE = "drope97"; // InfiniteTag do Drope (sem o $)
 const SITE = "https://one.dropestudio.com.br";
 const IP = "https://api.checkout.infinitepay.io";
-/** Pré-venda R$ 19,90 até 30/dez/2026 (horário de Brasília); depois R$ 29,90. */
-export const preco = (now = new Date()) => (now < new Date("2026-12-31T03:00:00Z") ? 1990 : 2990);
+/** Planos (centavos). Anual: R$ 119,90 na pré-venda (até 30/dez/2026, Brasília), depois R$ 179,90. Mensal: R$ 19,90. */
+const PRE_ATE = new Date("2026-12-31T03:00:00Z");
+export type Plano = "anual" | "mensal";
+export const preco = (plano: Plano, now = new Date()) => plano === "mensal" ? 1990 : now < PRE_ATE ? 11990 : 17990;
+const NOME: Record<Plano, string> = { anual: "Drope One · plano anual", mensal: "Drope One · plano mensal" };
+/** O plano vai no começo do número do pedido (ex.: "anual-…"), assim não precisa de coluna nova. */
+const planoDe = (order: string): Plano => (order.startsWith("mensal-") ? "mensal" : "anual");
 
 type Ref = { order_nsu?: string; transaction_nsu?: string; slug?: string };
 const okRef = (r: Ref) => [r.order_nsu, r.transaction_nsu, r.slug].every((v) => typeof v === "string" && /^[\w.\-]{1,120}$/.test(v!));
@@ -67,6 +72,8 @@ const sha = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.d
 /** Código de 6 dígitos totalmente aleatório (gerador seguro do servidor). */
 const novoCodigo = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
 const CODE_MIN = 15, CODE_TRIES = 5;
+/** Até quando o acesso foi pago: anual = 1 ano a partir do lançamento (ou de hoje, o que vier depois); mensal = 1 mês. */
+const ate = (p: Plano) => { const d = new Date(Math.max(Date.now(), Date.parse("2027-01-01T03:00:00Z"))); if (p === "anual") d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 10); };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -84,21 +91,28 @@ Deno.serve(async (req) => {
   switch (b.action) {
     // Cria um link de pagamento só para este pedido, com volta para o cadastro.
     case "link": {
-      const order_nsu = crypto.randomUUID();
-      const price = preco();
+      const plano: Plano = b.plano === "mensal" ? "mensal" : "anual";
+      const order_nsu = `${plano}-${crypto.randomUUID()}`;
+      const price = preco(plano);
+      // Com a chave de API da InfinitePay dá pra desligar o endereço de entrega (produto digital).
+      const { data: k } = await db.from("app_secrets").select("value").eq("name", "infinitepay").maybeSingle();
+      const apiKey = (k?.value as string | undefined)?.trim();
       await db.from("purchases").insert({ order_nsu, status: "pending", amount: price });
-      const r = await fetch(`${IP}/links`, {
-        method: "POST", headers: { "Content-Type": "application/json" },
+      const cria = (key?: string) => fetch(`${IP}/links`, {
+        method: "POST", headers: { "Content-Type": "application/json", ...(key ? { "X-Api-Key": key } : {}) },
         body: JSON.stringify({
           handle: HANDLE, order_nsu,
-          items: [{ quantity: 1, price, description: "Drope One · pré-venda" }],
+          items: [{ quantity: 1, price, description: NOME[plano] }],
           redirect_url: `${SITE}/cadastro`,
           webhook_url: `${SUPA}/functions/v1/compra?hook=1`,
+          ...(key ? { options: { require_delivery_address: false } } : {}),
         }),
       }).catch(() => null);
+      let r = await cria(apiKey);
+      if (apiKey && !r?.ok) { console.log("chave da InfinitePay recusada", r?.status); r = await cria(); } // chave errada: cria sem ela
       const j = r ? await r.json().catch(() => ({})) : {};
       const url = j.url ?? j.link ?? j.checkout_url ?? j.data?.url;
-      if (!url) return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502);
+      if (!url) { console.log("infinitepay links falhou", r?.status, JSON.stringify(j).slice(0, 800)); return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502); }
       return json({ url });
     }
     // A tela de cadastro pergunta: esse pagamento é válido e ainda não virou conta?
@@ -159,7 +173,7 @@ Deno.serve(async (req) => {
         .eq("order_nsu", b.order_nsu).eq("status", "paid").is("used_at", null).select("order_nsu").maybeSingle();
       if (!claim) return json({ error: "Esse pagamento já criou uma conta. É só entrar com seu e-mail e senha.", used: true }, 409);
       await db.from("signup_allowlist").upsert({ email });
-      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { paid_order: b.order_nsu } });
+      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { paid_order: b.order_nsu, plan: planoDe(String(b.order_nsu)), paid_until: ate(planoDe(String(b.order_nsu))) } });
       if (error) {
         await db.from("signup_allowlist").delete().eq("email", email);
         await db.from("purchases").update({ used_at: null, email: null }).eq("order_nsu", b.order_nsu);
