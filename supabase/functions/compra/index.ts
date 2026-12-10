@@ -94,6 +94,7 @@ Deno.serve(async (req) => {
           items: [{ quantity: 1, price, description: "Drope One · pré-venda" }],
           redirect_url: `${SITE}/cadastro`,
           webhook_url: `${SUPA}/functions/v1/compra?hook=1`,
+          options: { require_delivery_address: false }, // produto digital: sem pedir endereço
         }),
       }).catch(() => null);
       const j = r ? await r.json().catch(() => ({})) : {};
