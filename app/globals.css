@@ -747,3 +747,69 @@ header{display:none}
 /* Lembretes no celular */
 .lemb ol.lsteps{display:block;margin:0 0 4px 18px;padding:0;line-height:1.55;font-size:14px;list-style:decimal}.lemb ol.lsteps li{display:list-item;margin:0 0 4px}
 .lemb.compact{margin:8px 0 12px}
+/* Meus Pets */
+.btn.sm{height:36px;padding:0 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.pets .subtabs{margin:18px 0 16px}
+.pet-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pet-card{display:flex;align-items:center;gap:14px;background:var(--sf);border:1px solid var(--line);border-radius:18px;padding:12px 14px;text-align:left;transition:transform .25s,border-color .3s,box-shadow .3s}
+.pet-card:hover{transform:translateY(-2px);border-color:var(--fill);box-shadow:0 14px 30px #6dc24933}
+.pet-card strong{display:block;font-family:var(--f-head);font-size:18px;line-height:1.2}.pet-card small{display:block;color:var(--mute);font-size:13px}
+.pet-card.add{border-style:dashed}
+.pet-av{flex:none;border-radius:50%;overflow:hidden;background:var(--sf2);display:grid;place-items:center;position:relative;border:0;padding:0;line-height:1}
+.pet-av img{width:100%;height:100%;object-fit:cover;display:block}
+.pet-av.plus{width:64px;height:64px;color:var(--acc)}
+.pet-av.big{width:96px;height:96px;font-size:46px;cursor:pointer}
+.pet-av.big i{position:absolute;right:4px;bottom:4px;width:28px;height:28px;border-radius:50%;background:var(--mid);color:#fff;display:grid;place-items:center}.pet-av.big i svg{width:15px;height:15px}
+.pet-empty{text-align:center;padding:36px 20px;display:grid;justify-items:center;gap:6px}.pet-empty p{max-width:52ch}
+.pet-empty-e{font-size:40px;letter-spacing:6px}
+.pet-dash,.pet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.pet-today{grid-column:1/-1}
+.pet-grid{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr)}
+.pet-side{display:grid;gap:14px}.pet-wide{grid-column:1/-1}
+.pet-ul{list-style:none;margin:0;padding:0;display:grid}
+.pet-ul li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.pet-ul li:first-child{border-top:0}.pet-ul li small{color:var(--mute);font-size:13px;white-space:nowrap}.pet-ul li span small{display:block;white-space:normal}
+.pet-ul .link{padding:0;font-size:15px;color:inherit}
+.pet-r{display:flex;align-items:center;gap:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pet-big{display:block;font-family:var(--f-head);font-size:30px;line-height:1.1;margin:2px 0 8px}
+.pet-fc{font-size:13.5px;color:var(--mute);margin:8px 0 0!important}
+.pet-slots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pet-slot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pet-slot .grow{flex:1 1 180px;line-height:1.3}.pet-slot small{display:block;color:var(--mute);font-size:13px}
+.pet-h{font-family:var(--f-head);font-size:20px;font-variant-numeric:tabular-nums;min-width:58px}
+.pet-acts{display:flex;gap:6px;flex-wrap:wrap}
+.pet-slot.done,.pet-slot.skipped{background:var(--sf2)}.pet-slot.done strong,.pet-slot.skipped strong{text-decoration:line-through;color:var(--mute)}
+.pet-slot.late small{color:var(--warn);font-weight:600}
+.pet-form{width:min(620px,100%)!important}
+.pet-form textarea{min-height:0!important}
+.fl{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:14px;font-weight:600}.fl small{font-weight:400;color:var(--mute)}.fl>input,.fl>select,.fl>textarea,.fl>div{flex:1 1 100%}
+.pets .chip.on:hover,.pet-form .chip.on:hover{color:#fff}
+.fl input,.fl select,.fl textarea,.pet-hf>input{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px;font-weight:400;width:100%}
+.fl textarea{height:auto;padding:10px 12px;resize:vertical}
+.pet-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pet-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pet-photo{display:flex;align-items:center;gap:14px}
+.pet-check{display:flex;align-items:center;gap:10px;font-size:15px}.pet-check input{width:20px;height:20px;accent-color:var(--mid)}
+.pet-times{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pet-time{display:flex;align-items:center;gap:4px}.pet-time input{width:140px}
+.pet-back{display:inline-flex;align-items:center;gap:4px;margin-bottom:10px}
+.pet-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.pet-head h2{font-size:clamp(32px,4vw,48px);line-height:1.05;margin:0}.pet-head p{margin:4px 0 0;color:var(--mute)}
+.pet-head .grow{flex:1 1 240px}.pet-notes{font-size:14px;max-width:70ch}
+.pet-head-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pet-rl{list-style:none;margin:8px 0 0;padding:0;display:grid}
+.pet-rl>li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.pet-rl>li:first-child{border-top:0}.pet-rl>li.col{display:block}
+.pet-rl .grow{flex:1;line-height:1.3}.pet-rl small{display:block;color:var(--mute);font-size:13px}
+.pet-rl li.off{opacity:.55}
+.pet-rrow{display:flex;align-items:center;gap:10px}
+.pet-e{font-size:22px;width:30px;text-align:center;flex:none}
+.pet-hd{display:grid;gap:10px;padding:10px 0 4px 40px}
+.pet-hf{display:grid;gap:10px;margin:6px 0 10px;padding:12px;border-radius:14px;background:var(--sf2)}
+.pet-side .pet-hf{background:none;padding:0;margin:0}
+.pet-alert{border-color:color-mix(in srgb,var(--warn) 60%,var(--line))}
+.pet-disc{font-size:12.5px;color:var(--mute);margin:0}
+.anx-th.pdf{text-decoration:none;color:var(--ink);cursor:pointer;display:grid;align-content:center;justify-items:center;gap:2px;padding:4px;text-align:center}
+.anx-th.pdf b{font-size:13px;color:#d64545}.anx-th.pdf small{font-size:10px;line-height:1.1;overflow:hidden;max-height:2.2em;word-break:break-all;color:var(--mute)}
+@media(max-width:760px){.pet-grid{grid-template-columns:1fr}.pet-2{grid-template-columns:1fr}.pet-hd{padding-left:0}.pet-av.big{width:80px;height:80px}.pet-acts{width:100%}.pet-acts>*{flex:1}}
+.pet-agenda{margin:0 0 16px}

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
 /** Things that can hold pictures. Matches the check constraint on public.attachments. */
-export type OwnerTable = "notes" | "projects" | "tasks" | "inbox" | "events" | "fin_transactions" | "fin_goals";
+export type OwnerTable = "notes" | "projects" | "tasks" | "inbox" | "events" | "fin_transactions" | "fin_goals" | "pets" | "pet_health";
 export type Attachment = { id: string; owner_table: OwnerTable; owner_id: string; path: string; name: string; mime: string; size: number; created_at: string; url?: string };
 
 const BUCKET = "anexos";
@@ -15,7 +15,7 @@ const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((f) => f());
 
 /** Shrinks big photos (phone cameras make 5–10 MB files) to a sharp JPEG of at most 2000px. */
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 600 * 1024) return file;
   try {
     const bmp = await createImageBitmap(file);
@@ -30,7 +30,7 @@ async function shrink(file: File): Promise<File> {
 }
 
 /** Pictures attached to one item: list (with temporary private links), upload and delete. */
-export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: string) => void) {
+export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: string) => void, docs = false) {
   const [items, setItems] = useState<Attachment[]>([]);
   const [busy, setBusy] = useState(0);
 
@@ -48,8 +48,8 @@ export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: 
   useEffect(() => { load(); }, [load]);
 
   const upload = useCallback(async (files: File[]) => {
-    const imgs = files.filter((f) => f.type.startsWith("image/"));
-    if (imgs.length < files.length) onError("Só dá para anexar imagens.");
+    const imgs = files.filter((f) => f.type.startsWith("image/") || (docs && f.type === "application/pdf"));
+    if (imgs.length < files.length) onError(docs ? "Só dá para anexar imagens ou PDF." : "Só dá para anexar imagens.");
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
     setBusy((b) => b + imgs.length);
@@ -66,7 +66,7 @@ export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: 
       } finally { setBusy((b) => b - 1); }
     }
     await load(); changed();
-  }, [table, ownerId, onError, load]);
+  }, [table, ownerId, onError, load, docs]);
 
   const remove = useCallback(async (a: Attachment) => {
     setItems((l) => l.filter((x) => x.id !== a.id));
@@ -95,7 +95,7 @@ export function useAttachmentCounts(table: OwnerTable) {
   return counts;
 }
 
-const OWNERS: string[] = ["notes", "projects", "tasks", "inbox", "events", "fin_transactions", "fin_goals"];
+const OWNERS: string[] = ["notes", "projects", "tasks", "inbox", "events", "fin_transactions", "fin_goals", "pets", "pet_health"];
 /** When an item is deleted, its pictures go too (files and records). */
 export async function purgeAttachments(table: string, ownerId: string) {
   if (!OWNERS.includes(table)) return;

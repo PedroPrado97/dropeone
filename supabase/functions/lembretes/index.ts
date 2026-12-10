@@ -2,8 +2,10 @@
 // O banco chama esta função a cada 5 minutos ("cron"); ela vê quais compromissos estão chegando
 // e manda a notificação para os celulares que ativaram os lembretes.
 // Também responde ao site: "key" (chave pública para ativar) e "test" (manda um aviso de teste).
+// Meus Pets: avisa os cuidados (ração, passeio, remédio...) na hora, com botões "Concluído" e "Adiar 15 min" ("pet-act").
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { addDays, brYmd, occurrences, pushText, type RoutineLike } from "./petsched.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -99,13 +101,73 @@ async function cron() {
     }
   }
   await db.from("push_sent").delete().lt("sent_at", new Date(now.getTime() - 40 * 86400_000).toISOString());
-  return { sent };
+  let pets = 0;
+  try { pets = await petCron(subs as Sub[], now); } catch (e) { console.error("pets", e); }
+  return { sent, pets };
+}
+
+/* ---------------- Meus Pets ---------------- */
+type PetRoutine = RoutineLike & { user_id: string; pets: { name: string; sex: string | null } | null };
+const FN_URL = `${Deno.env.get("SUPABASE_URL")}/functions/v1/lembretes`;
+
+/** Cuidados dos pets que chegaram na hora (ou adiados que venceram) nos últimos 10 minutos. */
+async function petCron(subs: Sub[], now: Date) {
+  const users = [...new Set(subs.map((s) => s.user_id))];
+  const { data: rs, error } = await db.from("pet_routines").select("*, pets(name,sex)").in("user_id", users).eq("active", true).eq("notify", true);
+  if (error) { console.error("pets", error.message); return 0; } // tabelas ainda não criadas
+  if (!rs?.length) return 0;
+  const routines = rs as PetRoutine[];
+  const inWin = (t: number) => t <= now.getTime() && t > now.getTime() - 10 * MIN;
+  const today = brYmd(now);
+  const due = occurrences(routines, addDays(today, -1), today).filter((o) => inWin(o.at.getTime()))
+    .map((o) => ({ r: o.r, at: o.at, due: o.at }));
+  const { data: logs } = await db.from("pet_logs").select("routine_id,due_at,status,snooze_until")
+    .in("routine_id", routines.map((r) => r.id)).gte("due_at", new Date(now.getTime() - 3 * 86400_000).toISOString());
+  const logOf = (id: string, d: Date) => (logs ?? []).find((l) => l.routine_id === id && new Date(l.due_at).getTime() === d.getTime());
+  // Adiados que venceram agora: avisa de novo.
+  for (const l of logs ?? []) {
+    if (l.status !== "snoozed" || !l.snooze_until || !inWin(new Date(l.snooze_until).getTime())) continue;
+    const r = routines.find((x) => x.id === l.routine_id);
+    if (r) due.push({ r, at: new Date(l.snooze_until), due: new Date(l.due_at) });
+  }
+  let sent = 0;
+  for (const it of due) {
+    const lg = logOf(it.r.id, it.due);
+    if (lg && (lg.status === "done" || lg.status === "skipped")) continue; // já feito pelo site
+    if (lg?.status === "snoozed" && it.at.getTime() === it.due.getTime()) continue; // adiado antes da hora: avisa quando vencer
+    const pet = it.r.pets?.name ?? "seu pet";
+    const hmDue = hm(it.due);
+    const txt = pushText(it.r.category, it.r.title, pet, hmDue, it.r.pets?.sex ?? null);
+    for (const s of subs.filter((x) => x.user_id === it.r.user_id)) {
+      const { data: row, error: dup } = await db.from("pet_push_sent")
+        .insert({ routine_id: it.r.id, at: it.at.toISOString(), endpoint: s.endpoint, due_at: it.due.toISOString() }).select("tok").single();
+      if (dup || !row) continue;
+      if (await send(s, { ...txt, url: "/#pets", tag: `pet-${it.r.id}-${it.due.getTime()}`, tok: row.tok, api: FN_URL, actions: true })) sent++;
+    }
+  }
+  await db.from("pet_push_sent").delete().lt("sent_at", new Date(now.getTime() - 40 * 86400_000).toISOString());
+  return sent;
+}
+
+/** Botões da notificação: "Concluído" ou "Adiar 15 min". O código (tok) só existe no aviso que foi para aquele celular. */
+async function petAct(tok: string, act: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(tok) || (act !== "done" && act !== "snooze")) return json({ error: "Pedido inválido." }, 400);
+  const { data: ps } = await db.from("pet_push_sent").select("routine_id,due_at,sent_at").eq("tok", tok).maybeSingle();
+  if (!ps || Date.now() - new Date(ps.sent_at).getTime() > 3 * 86400_000) return json({ error: "Aviso vencido." }, 404);
+  const { data: r } = await db.from("pet_routines").select("user_id,pet_id").eq("id", ps.routine_id).maybeSingle();
+  if (!r) return json({ error: "Cuidado não existe mais." }, 404);
+  const row = {
+    user_id: r.user_id, routine_id: ps.routine_id, pet_id: r.pet_id, due_at: ps.due_at, done_at: new Date().toISOString(),
+    status: act === "done" ? "done" : "snoozed", snooze_until: act === "snooze" ? new Date(Date.now() + 15 * MIN).toISOString() : null,
+  };
+  const { error } = await db.from("pet_logs").upsert(row, { onConflict: "routine_id,due_at" });
+  return error ? json({ error: error.message }, 500) : json({ ok: true });
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
-  let body: { mode?: string; endpoint?: string };
+  let body: { mode?: string; endpoint?: string; tok?: string; act?: string };
   try { body = await req.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
 
   if (body.mode === "cron") {
@@ -116,6 +178,7 @@ Deno.serve(async (req) => {
   }
 
   if (body.mode === "key") return json({ key: await vapid() });
+  if (body.mode === "pet-act") { try { return await petAct(String(body.tok ?? ""), String(body.act ?? "")); } catch (e) { console.error(e); return json({ error: "Falhou." }, 500); } }
 
   if (body.mode === "test") {
     const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");

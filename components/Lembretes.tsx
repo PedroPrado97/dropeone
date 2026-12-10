@@ -5,7 +5,7 @@ import { disablePush, enablePush, getMinutes, pushState, setMinutes, testPush, t
 const OPTS: [number, string][] = [[0, "Na hora"], [10, "10 minutos antes"], [30, "30 minutos antes"], [60, "1 hora antes"], [120, "2 horas antes"], [1440, "1 dia antes"]];
 
 /** Cartão "Lembretes no celular": ativa a notificação dos compromissos neste aparelho. */
-export default function Lembretes({ say, compact }: { say: (s: string) => void; compact?: boolean }) {
+export default function Lembretes({ say, compact, intro }: { say: (s: string) => void; compact?: boolean; intro?: string }) {
   const [st, setSt] = useState<PushState | null>(null);
   const [min, setMin] = useState(30);
   const [busy, setBusy] = useState(false);
@@ -30,7 +30,7 @@ export default function Lembretes({ say, compact }: { say: (s: string) => void; 
     <div className={compact ? "box lemb compact" : "box lemb"}>
       <h3>🔔 Lembretes no celular</h3>
       {st === "on" && <>
-        <p>Ativado neste aparelho. Aniversários e compromissos de dia inteiro avisam às 8h do dia.</p>
+        <p>Ativado neste aparelho. Aniversários e compromissos de dia inteiro avisam às 8h do dia. Cuidados dos pets avisam na hora marcada.</p>
         <div style={{ display: "grid", gap: 8 }}>
           {pick}
           <div className="pal">
@@ -40,7 +40,7 @@ export default function Lembretes({ say, compact }: { say: (s: string) => void; 
         </div>
       </>}
       {st === "off" && <>
-        <p>O Dropinho avisa no seu celular antes de cada compromisso, mesmo com o site fechado.</p>
+        <p>{intro ?? "O Dropinho avisa no seu celular antes de cada compromisso, mesmo com o site fechado."}</p>
         <div style={{ display: "grid", gap: 8 }}>
           {pick}
           <button className="btn" disabled={busy} onClick={async () => { setBusy(true); const e = await enablePush(min); await refresh(); setBusy(false); say(e ?? "Pronto! Lembretes ativados."); }}>{busy ? "Ativando…" : "Ativar lembretes"}</button>

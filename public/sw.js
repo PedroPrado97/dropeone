@@ -10,12 +10,20 @@ self.addEventListener("push", (e) => {
     icon: "/icon-192.png",
     badge: "/icon-192.png",
     tag: d.tag,
-    data: { url: d.url || "/" },
+    renotify: !!d.tag,
+    data: { url: d.url || "/", tok: d.tok, api: d.api },
+    // Meus Pets: botões direto na notificação (Android/computador; no iPhone o toque só abre o site).
+    actions: d.actions ? [{ action: "done", title: "✓ Concluído" }, { action: "snooze", title: "Adiar 15 min" }] : [],
   }));
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const dt = e.notification.data || {};
+  if ((e.action === "done" || e.action === "snooze") && dt.tok && dt.api) {
+    e.waitUntil(fetch(dt.api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "pet-act", tok: dt.tok, act: e.action }) }).catch(() => {}));
+    return;
+  }
   const url = new URL((e.notification.data && e.notification.data.url) || "/", self.location.origin).href;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

@@ -20,6 +20,7 @@ export const MENU: MenuGroup[] = [
       { key: "caixa", label: "Caixa de entrada", icon: "inbox" },
       { key: "tarefas", label: "Tarefas", icon: "check" },
       { key: "calendario", label: "Calendário", icon: "cal" },
+      { key: "pets", label: "Meus Pets", icon: "paw" },
     ],
   },
   {

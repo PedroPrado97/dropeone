@@ -14,6 +14,7 @@ import { loginLabel } from "@/lib/login";
 import { exportAll } from "@/lib/backup";
 import Icon from "./Icon";
 import Lembretes from "./Lembretes";
+import { PetsToday } from "./Pets";
 import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
 import { brl, looksLikeTx, parseTx, type Account } from "@/lib/finance";
@@ -716,6 +717,7 @@ export function Agenda({ store, say }: P) {
         <button className="btn">Agendar</button>
       </form>
       <Lembretes say={say} compact />
+      <PetsToday say={say} />
       <details className="ics-imp">
         <summary>Trazer da Agenda do Google</summary>
         <ol>
