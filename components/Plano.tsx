@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { locale, t as tr, tn } from "@/lib/i18n";
 import type { Store } from "@/lib/useData";
 import type { InboxItem } from "@/lib/types";
 import { daysBetween, whenLabel } from "@/lib/inbox";
@@ -90,7 +91,7 @@ export default function PlanoCard({ item, store, say, finish, single }: {
     if (!ev) return null;
     const items = daysBetween(e.start, e.end).map((date) => ({ date, label: e.title, cat: e.cat ?? "viagem" }));
     const marks = await addMarks(items);
-    if (marks.error) say("Foi para a Agenda, mas não consegui marcar no Calendário: " + marks.error);
+    if (marks.error) say(tr("Foi para a Agenda, mas não consegui marcar no Calendário: ") + marks.error);
     return async () => { await store.remove("events", ev.id); if (marks.ids.length) await removeMarks(items.map((m) => m.date), marks.ids); };
   }
   async function run(id: string): Promise<Status["undo"] | null> {
@@ -104,7 +105,7 @@ export default function PlanoCard({ item, store, say, finish, single }: {
     if (id === "goal") {
       if (p.fuel) try { localStorage.setItem(LS_PRICE, String(num(price))); } catch {}
       const { data, error } = await supabase.from("fin_goals").insert({ name: goalName, target: Math.round(total * 100) / 100, due: p.firstDay ? ymd(p.firstDay) : null } as never).select("id").single();
-      if (error || !data) { say("Não consegui guardar em Finanças: " + (error?.message ?? "erro")); return null; }
+      if (error || !data) { say(tr("Não consegui guardar em Finanças: ") + (error?.message ?? "erro")); return null; }
       const gid = (data as { id: string }).id;
       return async () => { await supabase.from("fin_goals").delete().eq("id", gid); };
     }
@@ -116,7 +117,7 @@ export default function PlanoCard({ item, store, say, finish, single }: {
     if (rowIds.some((id) => (next[id]?.s ?? "pending") === "pending")) return;
     const done = rowIds.filter((id) => next[id]?.s === "done");
     const undos = done.map((id) => next[id].undo!).filter(Boolean);
-    finish(done.length ? `“${p.title}” separado: ${done.length} ${done.length === 1 ? "item criado" : "itens criados"}.` : "Mensagem tirada da caixa.", async () => { for (const u of undos) await u(); });
+    finish(done.length ? tn(done.length, "“{x}” separado: {n} item criado.", "“{x}” separado: {n} itens criados.", { x: p.title }) : tr("Mensagem tirada da caixa."), async () => { for (const u of undos) await u(); });
   }
   async function confirm(ids: string[]) {
     if (busy) return; setBusy(true);
@@ -139,11 +140,11 @@ export default function PlanoCard({ item, store, say, finish, single }: {
         <div className="grow"><b>{title}</b><small>{sub}</small></div>
         {s === "pending" ? (
           <span className="pl-act">
-            <button className="chip solid" disabled={busy} onClick={() => confirm([id])}>Confirmar</button>
-            <button className="chip" disabled={busy} onClick={() => settle({ ...st, [id]: { s: "skipped" } })}>Pular</button>
+            <button className="chip solid" disabled={busy} onClick={() => confirm([id])}>{tr("Confirmar")}</button>
+            <button className="chip" disabled={busy} onClick={() => settle({ ...st, [id]: { s: "skipped" } })}>{tr("Pular")}</button>
           </span>
         ) : (
-          <span className="pl-act"><small>{s === "done" ? "✓ Feito" : "Pulado"}</small><button className="lnk" onClick={() => undoOne(id)}>desfazer</button></span>
+          <span className="pl-act"><small>{s === "done" ? tr("✓ Feito") : tr("Pulado")}</small><button className="lnk" onClick={() => undoOne(id)}>{tr("desfazer")}</button></span>
         )}
       </li>
     );
@@ -153,54 +154,54 @@ export default function PlanoCard({ item, store, say, finish, single }: {
   return (
     <div className="plano">
       <div className="pl-top">
-        <div className="grow"><b>✨ Mensagem completa. Separei em partes:</b><small>Confira e confirme tudo de uma vez ou um por um.</small></div>
+        <div className="grow"><b>{tr("✨ Mensagem completa. Separei em partes:")}</b><small>{tr("Confira e confirme tudo de uma vez ou um por um.")}</small></div>
       </div>
-      <details className="pl-orig"><summary>ver mensagem original</summary><p>{item.content}</p></details>
+      <details className="pl-orig"><summary>{tr("ver mensagem original")}</summary><p>{item.content}</p></details>
 
       {p.events.length > 0 && <>
-        <h4><Icon n="sun" /> Agenda e Calendário</h4>
-        <ul>{p.events.map((e) => <Row key={e.id} id={e.id} icon={e.icon} title={e.title} sub={`${e.label} · ${whenLabel(e)}`} />)}</ul>
+        <h4><Icon n="sun" /> {tr("Agenda e Calendário")}</h4>
+        <ul>{p.events.map((e) => <Row key={e.id} id={e.id} icon={e.icon} title={e.title} sub={`${tr(e.label)} · ${whenLabel(e)}`} />)}</ul>
       </>}
       {p.tasks.length > 0 && <>
-        <h4><Icon n="check" /> Tarefas</h4>
-        <ul>{p.tasks.map((t) => <Row key={t.id} id={t.id} icon="check" title={t.title} sub={t.due ? `Prazo: ${t.due.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")} (véspera)` : "Sem prazo"} />)}</ul>
+        <h4><Icon n="check" /> {tr("Tarefas")}</h4>
+        <ul>{p.tasks.map((t) => <Row key={t.id} id={t.id} icon="check" title={t.title} sub={t.due ? tr("Prazo: {d} (véspera)", { d: t.due.toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(".", "") }) : tr("Sem prazo")} />)}</ul>
       </>}
 
       {(lines.length > 0 || f) && <>
-        <h4><Icon n="wallet" /> Finanças: quanto vai gastar</h4>
+        <h4><Icon n="wallet" /> {tr("Finanças: quanto vai gastar")}</h4>
         <ul className="pl-costs">
           {p.costs.map((c) => (
             <li key={c.id}><label><input type="checkbox" checked={!off[c.id]} onChange={() => setOff({ ...off, [c.id]: !off[c.id] })} /> {c.label}</label><b>{brl(c.amount)}</b></li>
           ))}
           {f && (
             <li className="pl-fuel">
-              <label><input type="checkbox" checked={!off.fuel} onChange={() => setOff({ ...off, fuel: !off.fuel })} /> {f.etanol ? "Etanol" : "Gasolina"}{from && f.to ? ` (${from.name} → ${f.to.name})` : ""}</label>
+              <label><input type="checkbox" checked={!off.fuel} onChange={() => setOff({ ...off, fuel: !off.fuel })} /> {f.etanol ? tr("Etanol") : tr("Gasolina")}{from && f.to ? ` (${from.name} → ${f.to.name})` : ""}</label>
               <b>{fc && fc.cost > 0 ? brl(fc.cost) : "—"}</b>
               <div className="pl-calc">
-                <label>km da ida<input inputMode="decimal" value={km} onChange={(e) => { setKm(e.target.value); setKmSrc(""); }} placeholder="ex.: 260" /></label>
-                <label>km por litro<input inputMode="decimal" value={kml} onChange={(e) => setKml(e.target.value)} /></label>
+                <label>{tr("km da ida")}<input inputMode="decimal" value={km} onChange={(e) => { setKm(e.target.value); setKmSrc(""); }} placeholder={tr("ex.: 260")} /></label>
+                <label>{tr("km por litro")}<input inputMode="decimal" value={kml} onChange={(e) => setKml(e.target.value)} /></label>
                 <label>preço do litro (R$)<Dinheiro value={price} onChange={(e) => setPrice(e.target.value)} /></label>
-                <label className="pl-round"><input type="checkbox" checked={round} onChange={() => setRound(!round)} /> ida e volta</label>
+                <label className="pl-round"><input type="checkbox" checked={round} onChange={() => setRound(!round)} /> {tr("ida e volta")}</label>
               </div>
               {fc && fc.cost > 0 ? (
                 <small className="pl-conta">
-                  Conta: {fmt(num(km), 0)} km{round ? " × 2 (ida e volta)" : ""} = {fmt(fc.km, 0)} km ÷ {fmt(num(kml))} km/l = {fmt(fc.liters)} litros × R$ {fmt(num(price), 2)} = <b>{brl(fc.cost)}</b>
+                  {tr("Conta:")} {fmt(num(km), 0)} km{round ? tr(" × 2 (ida e volta)") : ""} = {fmt(fc.km, 0)} km ÷ {fmt(num(kml))} km/l = {fmt(fc.liters)} {tr("litros")} × R$ {fmt(num(price), 2)} = <b>{brl(fc.cost)}</b>
                 </small>
-              ) : <small className="pl-conta">Coloque os km da ida para eu calcular.</small>}
+              ) : <small className="pl-conta">{tr("Coloque os km da ida para eu calcular.")}</small>}
               <small className="pl-note">
-                {kmSrc === "estrada" ? "Distância pela estrada (OpenStreetMap). " : kmSrc === "aprox" ? "Distância aproximada (não consegui a rota exata): confira. " : !from && f.to ? "Não sei de onde você sai: digite os km da ida. " : ""}
-                {f.car ? `Consumo médio de um ${f.car} na estrada${f.etanol ? " com etanol" : ""}.` : "Carro não informado: usei 12 km/l, um consumo médio."} O preço do litro fica guardado para a próxima vez.
+                {kmSrc === "estrada" ? tr("Distância pela estrada (OpenStreetMap). ") : kmSrc === "aprox" ? tr("Distância aproximada (não consegui a rota exata): confira. ") : !from && f.to ? tr("Não sei de onde você sai: digite os km da ida. ") : ""}
+                {f.car ? tr(f.etanol ? "Consumo médio de um {c} na estrada com etanol." : "Consumo médio de um {c} na estrada.", { c: f.car }) : tr("Carro não informado: usei 12 km/l, um consumo médio.")} {tr("O preço do litro fica guardado para a próxima vez.")}
               </small>
             </li>
           )}
-          <li className="pl-total"><span>Total previsto</span><b>{brl(total)}</b></li>
+          <li className="pl-total"><span>{tr("Total previsto")}</span><b>{brl(total)}</b></li>
         </ul>
-        {lines.length > 0 && <ul><Row id="goal" icon="target" title={`Guardar como meta: ${brl(total)}`} sub={`Em Finanças > Planejamento > Metas, “${goalName}”${p.firstDay ? ` até ${p.firstDay.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "")}` : ""}.`} /></ul>}
+        {lines.length > 0 && <ul><Row id="goal" icon="target" title={tr("Guardar como meta: {v}", { v: brl(total) })} sub={tr("Em Finanças > Planejamento > Metas, “{x}”", { x: goalName }) + (p.firstDay ? tr(" até {d}", { d: p.firstDay.toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(".", "") }) : "") + "."} /></ul>}
       </>}
 
       <div className="pal pl-foot">
-        {pending.length > 0 && <button className="btn" disabled={busy} onClick={() => confirm(pending)}>{busy ? "Salvando…" : pending.length === rowIds.length ? "Confirmar tudo" : `Confirmar o resto (${pending.length})`}</button>}
-        {Object.keys(st).length === 0 && <button className="ghost" onClick={single}>Tratar como um item só</button>}
+        {pending.length > 0 && <button className="btn" disabled={busy} onClick={() => confirm(pending)}>{busy ? tr("Salvando…") : pending.length === rowIds.length ? tr("Confirmar tudo") : tr("Confirmar o resto ({n})", { n: pending.length })}</button>}
+        {Object.keys(st).length === 0 && <button className="ghost" onClick={single}>{tr("Tratar como um item só")}</button>}
       </div>
     </div>
   );

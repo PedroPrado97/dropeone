@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { locale, t as tr, tn } from "@/lib/i18n";
 import { parseCities, type City } from "@/lib/plano";
 import { buscarLugares, type Lugar } from "@/lib/lugares";
 

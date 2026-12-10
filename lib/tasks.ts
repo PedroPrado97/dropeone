@@ -1,3 +1,4 @@
+import { locale, t as tr } from "./i18n";
 /** Tarefas: prazo, repetição e prioridade. Sem React aqui (dá pra testar com node). */
 
 export type Repeat = "daily" | "weekdays" | "weekly" | "monthly" | "yearly";
@@ -62,10 +63,10 @@ export function sortTasks<T extends TaskLike>(list: T[], now = new Date()): T[] 
 export function dueLabel(due: string, now = new Date()): string {
   const t = parse(ymdOf(now)), d = parse(due);
   const diff = Math.round((+d - +t) / 86400000);
-  if (diff === 0) return "Hoje";
-  if (diff === 1) return "Amanhã";
-  if (diff === -1) return "Atrasada desde ontem";
-  if (diff < 0) return `Atrasada há ${-diff} dias`;
-  const wd = d.toLocaleDateString("pt-BR", { weekday: "short" });
+  if (diff === 0) return tr("Hoje");
+  if (diff === 1) return tr("Amanhã");
+  if (diff === -1) return tr("Atrasada desde ontem");
+  if (diff < 0) return tr("Atrasada há {n} dias", { n: -diff });
+  const wd = d.toLocaleDateString(locale(), { weekday: "short" });
   return `${wd} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}${d.getFullYear() !== t.getFullYear() ? `/${d.getFullYear()}` : ""}`;
 }

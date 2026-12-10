@@ -40,7 +40,7 @@ const LEVELS = ["", "Capturada", "Negrito", "Destaque", "Resumo"];
 const REVIEW = [
   "Esvaziar a Caixa de entrada",
   "Olhar a agenda da semana passada e da próxima",
-  `Decidir o que fazer com projetos parados há mais de ${STALE} dias`,
+  "Decidir o que fazer com projetos parados há mais de {n} dias",
   "Mover projetos concluídos para o Arquivo",
   "Destilar ao menos 3 notas",
   "Marcar as tarefas de segunda como Hoje",
@@ -232,7 +232,7 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
 /* ---------------- Tarefas ---------------- */
 export function Tarefas({ store, q, say }: P) {
   const { data } = store;
-  const [t, setT] = useState(""); const [p, setP] = useState("");
+  const [nt, setNt] = useState(""); const [p, setP] = useState("");
   const [when, setWhen] = useState<"hoje" | "amanha" | "data" | "sem">("hoje");
   const [date, setDate] = useState(ymd(addDays(new Date(), 2)));
   const [rep, setRep] = useState<Repeat | "">("");
@@ -245,66 +245,66 @@ export function Tarefas({ store, q, say }: P) {
     .filter((x) => match(q, x.title))
     .filter((x) => (filter === "hoje" ? isToday(x) : filter === "feitas" ? x.done : filter === "proximas" ? !x.done && !!x.due && !isToday(x) : !x.done)));
   async function add(e: React.FormEvent) {
-    e.preventDefault(); if (!t.trim()) return;
+    e.preventDefault(); if (!nt.trim()) return;
     const due = when === "amanha" ? ymd(addDays(new Date(), 1)) : when === "data" ? date : when === "hoje" && rep ? ymd(new Date()) : null;
-    await store.create("tasks", { title: t.trim(), project_id: p || null, today: when === "hoje", due, repeat: rep || null, priority: pri });
-    setT(""); setRep(""); setPri(0);
+    await store.create("tasks", { title: nt.trim(), project_id: p || null, today: when === "hoje", due, repeat: rep || null, priority: pri });
+    setNt(""); setRep(""); setPri(0);
   }
   async function check(x: Task) {
     if (!x.done && x.repeat) { // repete: em vez de sumir, pula para a próxima data
       const due = nextDue(x.due, x.repeat);
       await store.update("tasks", x.id, { due, today: false });
-      say(`Feito! Próxima vez: ${dueLabel(due).toLowerCase()}.`);
+      say(t("Feito! Próxima vez: {d}.", { d: dueLabel(due).toLowerCase() }));
     } else store.update("tasks", x.id, { done: !x.done });
   }
   const counts = { todas: data.tasks.filter((x) => !x.done).length, hoje: data.tasks.filter((x) => isToday(x)).length };
   return (
     <section>
-      <Top title="Tarefas" sub="Próximas ações, com prazo, repetição e prioridade." />
+      <Top title={t("Tarefas")} sub={t("Próximas ações, com prazo, repetição e prioridade.")} />
       <form className="add" onSubmit={add}>
-        <input value={t} onChange={(e) => setT(e.target.value)} placeholder="Nova tarefa (ex.: pagar aluguel)" aria-label="Nova tarefa" name="t" />
-        <select value={when} onChange={(e) => setWhen(e.target.value as typeof when)} aria-label="Quando">
-          <option value="hoje">Hoje</option><option value="amanha">Amanhã</option><option value="data">Escolher data</option><option value="sem">Sem data</option>
+        <input value={nt} onChange={(e) => setNt(e.target.value)} placeholder={t("Nova tarefa (ex.: pagar aluguel)")} aria-label={t("Nova tarefa")} name="t" />
+        <select value={when} onChange={(e) => setWhen(e.target.value as typeof when)} aria-label={t("Quando")}>
+          <option value="hoje">{t("Hoje")}</option><option value="amanha">{t("Amanhã")}</option><option value="data">{t("Escolher data")}</option><option value="sem">{t("Sem data")}</option>
         </select>
-        {when === "data" && <DateWheel value={date} onChange={setDate} label="Data" required />}
-        <button type="button" className="ghost" onClick={() => setMore(!more)} aria-expanded={more}>{more ? "Menos" : "Mais opções"}</button>
-        <button className="btn">Adicionar</button>
+        {when === "data" && <DateWheel value={date} onChange={setDate} label={t("Data")} required />}
+        <button type="button" className="ghost" onClick={() => setMore(!more)} aria-expanded={more}>{more ? t("Menos") : t("Mais opções")}</button>
+        <button className="btn">{t("Adicionar")}</button>
       </form>
       {more && (
         <div className="add" style={{ marginTop: -6 }}>
-          <select value={rep} onChange={(e) => setRep(e.target.value as Repeat | "")} aria-label="Repetir">
-            <option value="">Não repete</option>
-            {Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          <select value={rep} onChange={(e) => setRep(e.target.value as Repeat | "")} aria-label={t("Repetir")}>
+            <option value="">{t("Não repete")}</option>
+            {Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
           </select>
-          <select value={pri} onChange={(e) => setPri(Number(e.target.value))} aria-label="Prioridade">
-            {PRIORITY.map(([k, v]) => <option key={k} value={k}>{k ? `Prioridade ${v.toLowerCase()}` : v}</option>)}
+          <select value={pri} onChange={(e) => setPri(Number(e.target.value))} aria-label={t("Prioridade")}>
+            {PRIORITY.map(([k, v]) => <option key={k} value={k}>{k ? t("Prioridade " + v.toLowerCase()) : t(v)}</option>)}
           </select>
-          <select value={p} onChange={(e) => setP(e.target.value)} aria-label="Projeto">
-            <option value="">Sem projeto</option>
+          <select value={p} onChange={(e) => setP(e.target.value)} aria-label={t("Projeto")}>
+            <option value="">{t("Sem projeto")}</option>
             {activeProjects(store).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </div>
       )}
       <div className="pal" style={{ marginBottom: 12 }}>
-        {([["todas", `A fazer · ${counts.todas}`], ["hoje", `Hoje · ${counts.hoje}`], ["proximas", "Próximas"], ["feitas", "Feitas"]] as const).map(([f, l]) => <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{l}</button>)}
+        {([["todas", `${t("A fazer")} · ${counts.todas}`], ["hoje", `${t("Hoje")} · ${counts.hoje}`], ["proximas", t("Próximas")], ["feitas", t("Feitas")]] as const).map(([f, l]) => <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>{l}</button>)}
       </div>
       <div className="list">
-        {list.length === 0 && <p className="empty">Nada por aqui.</p>}
+        {list.length === 0 && <p className="empty">{t("Nada por aqui.")}</p>}
         {list.map((x) => (
           <div key={x.id} className={`row ${x.done ? "done" : ""}`}>
-            <button className={`chk ${x.done ? "on" : ""}`} onClick={() => check(x)} aria-label={x.done ? "Desmarcar" : "Concluir"} style={x.priority && !x.done ? { borderColor: PRIORITY_COLOR[x.priority] } : undefined}>{x.done && <Icon n="check" />}</button>
+            <button className={`chk ${x.done ? "on" : ""}`} onClick={() => check(x)} aria-label={x.done ? t("Desmarcar") : t("Concluir")} style={x.priority && !x.done ? { borderColor: PRIORITY_COLOR[x.priority] } : undefined}>{x.done && <Icon n="check" />}</button>
             <div className="grow">{x.title}
               <small className="tmeta">
-                {x.priority > 0 && <span style={{ color: PRIORITY_COLOR[x.priority] }}>● {PRIORITY.find(([k]) => k === x.priority)?.[1]}</span>}
+                {x.priority > 0 && <span style={{ color: PRIORITY_COLOR[x.priority] }}>● {t(PRIORITY.find(([k]) => k === x.priority)?.[1] ?? "")}</span>}
                 {x.due && <span className={isLate(x) ? "late" : ""}>{dueLabel(x.due)}</span>}
-                {x.repeat && <span>↻ {REPEAT_SHORT[x.repeat]}</span>}
+                {x.repeat && <span>↻ {t(REPEAT_SHORT[x.repeat])}</span>}
                 {pname(x.project_id) && <span>{pname(x.project_id)}</span>}
-                {!x.priority && !x.due && !x.repeat && !pname(x.project_id) && <span>Avulsa</span>}
+                {!x.priority && !x.due && !x.repeat && !pname(x.project_id) && <span>{t("Avulsa")}</span>}
               </small>
             </div>
-            {!x.done && !x.due && <button className={`chip ${x.today ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { today: !x.today })}>{x.today ? "Hoje" : "Mover para hoje"}</button>}
-            <button className="x" onClick={() => setEdit(x.id)} aria-label="Editar"><Icon n="edit" /></button>
-            <button className="x" onClick={() => store.remove("tasks", x.id)} aria-label="Apagar"><Icon n="x" /></button>
+            {!x.done && !x.due && <button className={`chip ${x.today ? "on" : ""}`} onClick={() => store.update("tasks", x.id, { today: !x.today })}>{x.today ? t("Hoje") : t("Mover para hoje")}</button>}
+            <button className="x" onClick={() => setEdit(x.id)} aria-label={t("Editar")}><Icon n="edit" /></button>
+            <button className="x" onClick={() => store.remove("tasks", x.id)} aria-label={t("Apagar")}><Icon n="x" /></button>
           </div>
         ))}
       </div>
@@ -323,21 +323,21 @@ function TaskEditor({ task, store, close }: { task: Task; store: Store; close: (
   }
   return (
     <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <form role="dialog" aria-label="Editar tarefa" onSubmit={save} style={{ display: "grid", gap: 10 }}>
-        <h3 style={{ margin: 0 }}>Editar tarefa</h3>
-        <label>Nome<input className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
-        <label>Prazo<DateWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label="Prazo" placeholder="Sem prazo" optional /></label>
-        <label>Repetir<select className="field" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })}>
-          <option value="">Não repete</option>{Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+      <form role="dialog" aria-label={t("Editar tarefa")} onSubmit={save} style={{ display: "grid", gap: 10 }}>
+        <h3 style={{ margin: 0 }}>{t("Editar tarefa")}</h3>
+        <label>{t("Nome")}<input className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
+        <label>{t("Prazo")}<DateWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label={t("Prazo")} placeholder={t("Sem prazo")} optional /></label>
+        <label>{t("Repetir")}<select className="field" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })}>
+          <option value="">{t("Não repete")}</option>{Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select></label>
-        <label>Prioridade<select className="field" value={f.priority} onChange={(e) => setF({ ...f, priority: Number(e.target.value) })}>
-          {PRIORITY.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <label>{t("Prioridade")}<select className="field" value={f.priority} onChange={(e) => setF({ ...f, priority: Number(e.target.value) })}>
+          {PRIORITY.map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select></label>
-        <label>Projeto<select className="field" value={f.project_id} onChange={(e) => setF({ ...f, project_id: e.target.value })}>
-          <option value="">Sem projeto</option>{activeProjects(store).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        <label>{t("Projeto")}<select className="field" value={f.project_id} onChange={(e) => setF({ ...f, project_id: e.target.value })}>
+          <option value="">{t("Sem projeto")}</option>{activeProjects(store).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select></label>
-        <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={f.today} onChange={(e) => setF({ ...f, today: e.target.checked })} /> Fazer hoje</label>
-        <div className="pal"><button className="btn">Salvar</button><button type="button" className="ghost" onClick={close}>Cancelar</button></div>
+        <label style={{ display: "flex", gap: 8, alignItems: "center" }}><input type="checkbox" checked={f.today} onChange={(e) => setF({ ...f, today: e.target.checked })} /> {t("Fazer hoje")}</label>
+        <div className="pal"><button className="btn">{t("Salvar")}</button><button type="button" className="ghost" onClick={close}>{t("Cancelar")}</button></div>
       </form>
     </div>
   );
@@ -376,10 +376,10 @@ export function Caixa({ store, say, q }: P) {
     // Aniversário: marca também no ano seguinte, para já aparecer no calendário do próximo ano.
     if (s.yearly) items = [...items, ...items.map((m) => ({ ...m, date: String(+m.date.slice(0, 4) + 1) + m.date.slice(4) }))];
     const marks = await addMarks(items);
-    if (marks.error) say("Foi para a Agenda, mas não consegui marcar no Calendário: " + marks.error);
+    if (marks.error) say(t("Foi para a Agenda, mas não consegui marcar no Calendário: ") + marks.error);
     await store.remove("inbox", i.id);
-    const where = marks.error ? "Agenda" : "Agenda e Calendário";
-    offerUndo({ text: `“${s.title}” foi para ${where} (${whenLabel(s)}).`, run: async () => {
+    const where = marks.error ? t("Agenda") : t("Agenda e Calendário");
+    offerUndo({ text: t("“{x}” foi para {w} ({d}).", { x: s.title, w: where, d: whenLabel(s) }), run: async () => {
       await store.remove("events", ev.id);
       if (marks.ids.length) await removeMarks(items.map((m) => m.date), marks.ids);
       await restore(i);
@@ -390,40 +390,40 @@ export function Caixa({ store, say, q }: P) {
     if (busy) return;
     setBusy(i.id);
     try {
-      const t = title.trim() || i.content;
-      if (to === "agenda" && s) { await toAgenda(i, { ...s, title: t }); setOpen(null); return; }
+      const tt = title.trim() || i.content;
+      if (to === "agenda" && s) { await toAgenda(i, { ...s, title: tt }); setOpen(null); return; }
       let table: "tasks" | "projects" | "areas" | "notes" | null = null;
       let made: { id: string } | null = null;
-      if (to === "Tarefa") { table = "tasks"; made = await store.create("tasks", { title: t }); }
-      if (to === "Projeto") { table = "projects"; made = await store.create("projects", { name: t, status: "active" }); }
-      if (to === "Área") { table = "areas"; made = await store.create("areas", { name: t, kind: "area" }); }
-      if (to === "Recurso") { table = "areas"; made = await store.create("areas", { name: t, kind: "resource" }); }
-      if (to === "Nota") { table = "notes"; made = await store.create("notes", { title: t, body: t === i.content ? "" : i.content, source: "Caixa de entrada" }); }
+      if (to === "Tarefa") { table = "tasks"; made = await store.create("tasks", { title: tt }); }
+      if (to === "Projeto") { table = "projects"; made = await store.create("projects", { name: tt, status: "active" }); }
+      if (to === "Área") { table = "areas"; made = await store.create("areas", { name: tt, kind: "area" }); }
+      if (to === "Recurso") { table = "areas"; made = await store.create("areas", { name: tt, kind: "resource" }); }
+      if (to === "Nota") { table = "notes"; made = await store.create("notes", { title: tt, body: tt === i.content ? "" : i.content, source: "Caixa de entrada" }); }
       if (!made || !table) return;
       await store.remove("inbox", i.id);
       setOpen(null);
       const tb = table, id = made.id;
-      offerUndo({ text: `“${t}” foi para ${to === "Nota" ? "Notas" : to === "Tarefa" ? "Tarefas" : to === "Projeto" ? "Projetos" : to === "Área" ? "Áreas" : "Recursos"}.`, run: async () => { await store.remove(tb, id); await restore(i); } });
+      offerUndo({ text: t("“{x}” foi para {w}.", { x: tt, w: t(to === "Nota" ? "Notas" : to === "Tarefa" ? "Tarefas" : to === "Projeto" ? "Projetos" : to === "Área" ? "Áreas" : "Recursos") }), run: async () => { await store.remove(tb, id); await restore(i); } });
     } finally { setBusy(null); }
   }
 
   async function discard(i: InboxItem) {
     await store.remove("inbox", i.id);
-    offerUndo({ text: "Item descartado.", run: async () => { await restore(i); } });
+    offerUndo({ text: t("Item descartado."), run: async () => { await restore(i); } });
   }
 
   const items = data.inbox.filter((i) => match(q, i.content));
   return (
     <section>
-      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. O Drope One lê cada item e sugere o destino: é só confirmar." />
+      <Top title={t("Caixa de entrada")} sub={t("Tudo o que você capturou e ainda não tem lugar. O Drope One lê cada item e sugere o destino: é só confirmar.")} />
       {undo && (
         <div className="undo" role="status">
           <span><Icon n="check" /> {undo.text}</span>
-          <button className="chip" onClick={async () => { const u = undo; setUndo(null); await u.run(); say("Desfeito. O item voltou para a caixa."); }}>Desfazer</button>
+          <button className="chip" onClick={async () => { const u = undo; setUndo(null); await u.run(); say(t("Desfeito. O item voltou para a caixa.")); }}>{t("Desfazer")}</button>
         </div>
       )}
       <div className="list">
-        {items.length === 0 && <div className="box"><h3>Caixa vazia.</h3><p>Tudo classificado. Capture algo novo na aba Hoje.</p></div>}
+        {items.length === 0 && <div className="box"><h3>{t("Caixa vazia.")}</h3><p>{t("Tudo classificado. Capture algo novo na aba Hoje.")}</p></div>}
         {items.map((i) => {
           const s = guesses.get(i.id) ?? null;
           if (!plain.includes(i.id) && isRich(i.content)) return (
@@ -435,20 +435,20 @@ export function Caixa({ store, say, q }: P) {
           return (
             <div key={i.id} className="inb">
               <div className="row">
-                <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
+                <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
                 {s ? (
                   <>
-                    <span className="guess" title="Sugestão do Drope One">
-                      <Icon n={s.icon} /> <b>{s.label}</b>{s.dest === "agenda" ? <> · {whenLabel(s)} <button className="lnk" onClick={() => setOpen(i.id)} aria-label="Mudar a data"><Icon n="edit" /> mudar data</button></> : null}
-                      <small>{s.dest === "agenda" ? "vai pra Agenda e Calendário" : `vai pra ${s.dest === "tarefa" ? "Tarefas" : s.dest === "projeto" ? "Projetos" : "Notas"}`}</small>
+                    <span className="guess" title={t("Sugestão do Drope One")}>
+                      <Icon n={s.icon} /> <b>{t(s.label)}</b>{s.dest === "agenda" ? <> · {whenLabel(s)} <button className="lnk" onClick={() => setOpen(i.id)} aria-label={t("Mudar a data")}><Icon n="edit" /> {t("mudar data")}</button></> : null}
+                      <small>{s.dest === "agenda" ? t("vai pra Agenda e Calendário") : t("vai pra {w}", { w: t(s.dest === "tarefa" ? "Tarefas" : s.dest === "projeto" ? "Projetos" : "Notas") })}</small>
                     </span>
-                    <button className="chip solid" disabled={busy === i.id} onClick={() => send(i, s.dest === "agenda" ? "agenda" : s.dest === "tarefa" ? "Tarefa" : s.dest === "projeto" ? "Projeto" : "Nota", s.title, s)}>Confirmar</button>
-                    <button className="chip" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>Outro destino</button>
+                    <button className="chip solid" disabled={busy === i.id} onClick={() => send(i, s.dest === "agenda" ? "agenda" : s.dest === "tarefa" ? "Tarefa" : s.dest === "projeto" ? "Projeto" : "Nota", s.title, s)}>{t("Confirmar")}</button>
+                    <button className="chip" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>{t("Outro destino")}</button>
                   </>
                 ) : (
-                  <button className="chip" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>Escolher destino</button>
+                  <button className="chip" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>{t("Escolher destino")}</button>
                 )}
-                <button className="x" onClick={() => discard(i)} aria-label="Descartar"><Icon n="x" /></button>
+                <button className="x" onClick={() => discard(i)} aria-label={t("Descartar")}><Icon n="x" /></button>
               </div>
               {open === i.id && <Destino item={i} s={s} busy={busy === i.id} send={send} close={() => setOpen(null)} />}
             </div>
@@ -479,25 +479,25 @@ function Destino({ item, s, busy, send, close }: { item: InboxItem; s: Suggestio
   }
   return (
     <div className="dest">
-      <label>Nome<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-      <p className="lbl">Para onde vai?</p>
+      <label>{t("Nome")}<input className="field" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+      <p className="lbl">{t("Para onde vai?")}</p>
       <div className="pal">
         {DESTS.map(([k2, n]) => (
-          <button key={k2} className={`chip ${to === k2 ? "on" : ""}`} disabled={busy} onClick={() => (k2 === "agenda" ? setTo("agenda") : go(k2))}>{n}</button>
+          <button key={k2} className={`chip ${to === k2 ? "on" : ""}`} disabled={busy} onClick={() => (k2 === "agenda" ? setTo("agenda") : go(k2))}>{t(n)}</button>
         ))}
       </div>
       {to === "agenda" && (
         <div className="dest-ag">
-          <DateWheel value={d} onChange={setD} label="Data" required />
-          <DateWheel value={d2} min={d} onChange={setD2} label="Até (opcional)" placeholder="Até (opcional)" title="Até (para viagens de vários dias)" optional />
-          <TimeWheel value={h} onChange={setH} label="Hora (opcional)" placeholder="Hora (opcional)" optional />
-          <select value={k} onChange={(e) => setK(e.target.value as EventKind)} aria-label="Tipo">
-            {Object.entries(KIND).map(([a, b]) => <option key={a} value={a}>{b}</option>)}
+          <DateWheel value={d} onChange={setD} label={t("Data")} required />
+          <DateWheel value={d2} min={d} onChange={setD2} label={t("Até (opcional)")} placeholder={t("Até (opcional)")} title={t("Até (para viagens de vários dias)")} optional />
+          <TimeWheel value={h} onChange={setH} label={t("Hora (opcional)")} placeholder={t("Hora (opcional)")} optional />
+          <select value={k} onChange={(e) => setK(e.target.value as EventKind)} aria-label={t("Tipo")}>
+            {Object.entries(KIND).map(([a, b]) => <option key={a} value={a}>{t(b)}</option>)}
           </select>
-          <button className="btn" disabled={busy || !d} onClick={() => go("agenda")}>Salvar na agenda</button>
+          <button className="btn" disabled={busy || !d} onClick={() => go("agenda")}>{t("Salvar na agenda")}</button>
         </div>
       )}
-      <button className="ghost" style={{ marginTop: 10 }} onClick={close}>Cancelar</button>
+      <button className="ghost" style={{ marginTop: 10 }} onClick={close}>{t("Cancelar")}</button>
     </div>
   );
 }
@@ -518,76 +518,76 @@ export function Para({ store, say }: P) {
     const linked = data.notes.filter((n) => (n.project_id && ids.has(n.project_id)) || (n.area_id && ids.has(n.area_id))).length
       + data.tasks.filter((t) => t.project_id && ids.has(t.project_id)).length;
     const pics = items.reduce((s, x) => s + ("status" in x ? clips[x.id] ?? 0 : 0), 0);
-    const what = items.length === 1 ? `“${items[0].name}”` : `os ${items.length} itens do Arquivo`;
+    const what = items.length === 1 ? `“${items[0].name}”` : t("os {n} itens do Arquivo", { n: items.length });
     const extra = [
-      pics ? `${pics} ${pics === 1 ? "imagem anexada também será apagada" : "imagens anexadas também serão apagadas"}.` : "",
-      linked ? `${linked} ${linked === 1 ? "nota ou tarefa ligada continua guardada" : "notas e tarefas ligadas continuam guardadas"}, só perde${linked === 1 ? "" : "m"} o vínculo.` : "",
+      pics ? tn(pics, "{n} imagem anexada também será apagada.", "{n} imagens anexadas também serão apagadas.") : "",
+      linked ? tn(linked, "{n} nota ou tarefa ligada continua guardada, só perde o vínculo.", "{n} notas e tarefas ligadas continuam guardadas, só perdem o vínculo.") : "",
     ].filter(Boolean).join(" ");
-    if (!window.confirm(`Excluir ${what} para sempre?\n\nIsso não tem volta.${extra ? " " + extra : ""}`)) return;
+    if (!window.confirm(t("Excluir {w} para sempre?", { w: what }) + "\n\n" + t("Isso não tem volta.") + (extra ? " " + extra : ""))) return;
     for (const x of items) await store.remove("status" in x ? "projects" : "areas", x.id);
     if (linked) await store.reload();
-    say(items.length === 1 ? `“${items[0].name}” foi excluído.` : "Arquivo esvaziado.");
+    say(items.length === 1 ? t("“{x}” foi excluído.", { x: items[0].name }) : t("Arquivo esvaziado."));
   };
   return (
     <section>
-      <Top title="P.A.R.A." sub="Projetos têm fim. Áreas são responsabilidades contínuas. Recursos são interesses. Arquivo guarda o que saiu de cena." />
+      <Top title="P.A.R.A." sub={t("Projetos têm fim. Áreas são responsabilidades contínuas. Recursos são interesses. Arquivo guarda o que saiu de cena.")} />
       <div className="cols">
         <div>
-          <h3>Projetos<span className="tag">{activeProjects(store).length}</span></h3>
-          <Adder value={np} set={setNp} ph="Novo projeto" onAdd={() => store.create("projects", { name: np, status: "active" })} />
+          <h3>{t("Projetos")}<span className="tag">{activeProjects(store).length}</span></h3>
+          <Adder value={np} set={setNp} ph={t("Novo projeto")} onAdd={() => store.create("projects", { name: np, status: "active" })} />
           {data.projects.filter((p) => p.status !== "archived").map((p) => {
             const idle = daysSince(p.updated_at);
             return (
               <div key={p.id} className="mini">
                 <span>{p.name}</span>
                 <div className="bar"><i style={{ width: `${p.progress}%` }} /></div>
-                <small>{idle >= STALE && p.status === "active" ? <span className="stale">Parado há {idle} dias</span> : `Mexido ${idle === 0 ? "hoje" : `há ${idle} ${idle === 1 ? "dia" : "dias"}`}`} · {p.progress}%{areaName(p.area_id) ? ` · ${areaName(p.area_id)}` : ""}</small>
+                <small>{idle >= STALE && p.status === "active" ? <span className="stale">{t("Parado há {n} dias", { n: idle })}</span> : idle === 0 ? t("Mexido hoje") : tn(idle, "Mexido há {n} dia", "Mexido há {n} dias")} · {p.progress}%{areaName(p.area_id) ? ` · ${areaName(p.area_id)}` : ""}</small>
                 <div className="acts">
-                  <select value={p.status} onChange={(e) => store.update("projects", p.id, { status: e.target.value as ProjectStatus })} aria-label="Status">
-                    {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  <select value={p.status} onChange={(e) => store.update("projects", p.id, { status: e.target.value as ProjectStatus })} aria-label={t("Status")}>
+                    {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
                   </select>
-                  <select value={p.area_id ?? ""} onChange={(e) => store.update("projects", p.id, { area_id: e.target.value || null })} aria-label="Área">
-                    <option value="">Sem área</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  <select value={p.area_id ?? ""} onChange={(e) => store.update("projects", p.id, { area_id: e.target.value || null })} aria-label={t("Área")}>
+                    <option value="">{t("Sem área")}</option>{areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
-                  <select value={p.progress} onChange={(e) => store.update("projects", p.id, { progress: Number(e.target.value) })} aria-label="Progresso">
+                  <select value={p.progress} onChange={(e) => store.update("projects", p.id, { progress: Number(e.target.value) })} aria-label={t("Progresso")}>
                     {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((n) => <option key={n} value={n}>{n}%</option>)}
                   </select>
                 </div>
-                <div className="acts"><button className="link" onClick={() => setPics({ id: p.id, name: p.name })}><Icon n="clip" /> {clips[p.id] ? `${clips[p.id]} ${clips[p.id] === 1 ? "imagem" : "imagens"}` : "Anexar imagens"}</button></div>
+                <div className="acts"><button className="link" onClick={() => setPics({ id: p.id, name: p.name })}><Icon n="clip" /> {clips[p.id] ? tn(clips[p.id], "{n} imagem", "{n} imagens") : t("Anexar imagens")}</button></div>
               </div>
             );
           })}
         </div>
         <div>
-          <h3>Áreas<span className="tag">{areas.length}</span></h3>
-          <Adder value={na} set={setNa} ph="Nova área" onAdd={() => store.create("areas", { name: na, kind: "area" })} />
+          <h3>{t("Áreas")}<span className="tag">{areas.length}</span></h3>
+          <Adder value={na} set={setNa} ph={t("Nova área")} onAdd={() => store.create("areas", { name: na, kind: "area" })} />
           {areas.map((a) => <AreaItem key={a.id} store={store} id={a.id} name={a.name} />)}
         </div>
         <div>
-          <h3>Recursos<span className="tag">{res.length}</span></h3>
-          <Adder value={nr} set={setNr} ph="Novo recurso" onAdd={() => store.create("areas", { name: nr, kind: "resource" })} />
+          <h3>{t("Recursos")}<span className="tag">{res.length}</span></h3>
+          <Adder value={nr} set={setNr} ph={t("Novo recurso")} onAdd={() => store.create("areas", { name: nr, kind: "resource" })} />
           {res.map((a) => <AreaItem key={a.id} store={store} id={a.id} name={a.name} />)}
         </div>
         <div>
-          <h3>Arquivo<span className="tag">{archived.length}</span></h3>
-          {archived.length === 0 && <p className="empty">Nada arquivado ainda.</p>}
+          <h3>{t("Arquivo")}<span className="tag">{archived.length}</span></h3>
+          {archived.length === 0 && <p className="empty">{t("Nada arquivado ainda.")}</p>}
           {archived.map((x) => (
             <div key={x.id} className="mini"><small>{x.name}</small>
               <div className="acts arq">
-                <button className="link" onClick={() => ("status" in x ? store.update("projects", x.id, { status: "active" }) : store.update("areas", x.id, { archived: false }))}>Restaurar</button>
-                <button className="link danger" onClick={() => purge([x])}>Excluir para sempre</button>
+                <button className="link" onClick={() => ("status" in x ? store.update("projects", x.id, { status: "active" }) : store.update("areas", x.id, { archived: false }))}>{t("Restaurar")}</button>
+                <button className="link danger" onClick={() => purge([x])}>{t("Excluir para sempre")}</button>
               </div>
             </div>
           ))}
-          {archived.length > 1 && <button className="ghost danger" style={{ marginTop: 8 }} onClick={() => purge(archived)}>Esvaziar arquivo</button>}
+          {archived.length > 1 && <button className="ghost danger" style={{ marginTop: 8 }} onClick={() => purge(archived)}>{t("Esvaziar arquivo")}</button>}
         </div>
       </div>
       {pics && (
         <div className="modal" onClick={(e) => e.target === e.currentTarget && setPics(null)}>
-          <div role="dialog" aria-label={`Imagens de ${pics.name}`}>
+          <div role="dialog" aria-label={t("Imagens de {x}", { x: pics.name })}>
             <h3 style={{ margin: 0 }}>{pics.name}</h3>
-            <Anexos table="projects" id={pics.id} say={say} label="Imagens do projeto" hint="Referências, moodboard, prints do cliente… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
-            <div className="pal" style={{ justifyContent: "flex-end" }}><button className="btn" onClick={() => setPics(null)}>Fechar</button></div>
+            <Anexos table="projects" id={pics.id} say={say} label={t("Imagens do projeto")} hint={t("Referências, moodboard, prints do cliente… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem.")} />
+            <div className="pal" style={{ justifyContent: "flex-end" }}><button className="btn" onClick={() => setPics(null)}>{t("Fechar")}</button></div>
           </div>
         </div>
       )}
@@ -599,7 +599,7 @@ function AreaItem({ store, id, name }: { store: Store; id: string; name: string 
   return (
     <div className="mini"><span>{name}</span>
       <small>{notes} {notes === 1 ? "nota" : "notas"}</small>
-      <div className="acts"><button className="link" onClick={() => store.update("areas", id, { archived: true })}>Arquivar</button></div>
+      <div className="acts"><button className="link" onClick={() => store.update("areas", id, { archived: true })}>{t("Arquivar")}</button></div>
     </div>
   );
 }
@@ -625,24 +625,24 @@ export function Notas({ store, q, say }: P) {
     if (n) setOpen(n);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const list = data.notes.filter((n) => match(q, n.title + " " + n.body)).filter((n) => !lvl || n.level === lvl);
-  async function novo() { const n = await store.create("notes", { title: "Nova nota", source: "Ideia" }); if (n) setOpen(n as Note); }
+  async function novo() { const n = await store.create("notes", { title: t("Nova nota"), source: "Ideia" }); if (n) setOpen(n as Note); }
   return (
     <section>
-      <Top title="Notas" sub="Resumo progressivo: cada vez que volta a uma nota, destile mais uma camada." action={<button className="btn" onClick={novo}>Nova nota</button>} />
+      <Top title={t("Notas")} sub={t("Resumo progressivo: cada vez que volta a uma nota, destile mais uma camada.")} action={<button className="btn" onClick={novo}>{t("Nova nota")}</button>} />
       <div className="pal" style={{ marginBottom: 14 }}>
-        {[0, 1, 2, 3, 4].map((l) => <button key={l} className={`chip ${lvl === l ? "on" : ""}`} onClick={() => setLvl(l)}>{l ? `${l} · ${LEVELS[l]}` : "Todas"}</button>)}
+        {[0, 1, 2, 3, 4].map((l) => <button key={l} className={`chip ${lvl === l ? "on" : ""}`} onClick={() => setLvl(l)}>{l ? `${l} · ${t(LEVELS[l])}` : t("Todas")}</button>)}
       </div>
       <div className="grid">
-        {list.length === 0 && <p className="empty">Nenhuma nota{lvl ? " nesta camada" : ""}.</p>}
+        {list.length === 0 && <p className="empty">{lvl ? t("Nenhuma nota nesta camada.") : t("Nenhuma nota.")}</p>}
         {list.map((n) => (
           <div key={n.id} className="box">
             {n.source && <span className="tag">{n.source}</span>}
             <h3 style={{ marginTop: 8 }}>{n.title}<Clip n={clips[n.id]} /></h3>
             <div className="lv">{[1, 2, 3, 4].map((k) => <i key={k} className={n.level >= k ? "on" : ""} />)}</div>
-            <p>Camada {n.level}: {LEVELS[n.level]}</p>
+            <p>{t("Camada {n}: {x}", { n: n.level, x: t(LEVELS[n.level]) })}</p>
             <div className="pal">
-              <button className="chip" onClick={() => setOpen(n)}>Abrir</button>
-              {n.level < 4 && <button className="chip" onClick={() => store.update("notes", n.id, { level: n.level + 1 })}>Destilar +1</button>}
+              <button className="chip" onClick={() => setOpen(n)}>{t("Abrir")}</button>
+              {n.level < 4 && <button className="chip" onClick={() => store.update("notes", n.id, { level: n.level + 1 })}>{t("Destilar +1")}</button>}
             </div>
           </div>
         ))}
@@ -657,33 +657,33 @@ function NoteEditor({ note, store, say, close }: { note: Note; store: Store; say
   const [source, setSource] = useState(note.source ?? "");
   const { data } = store;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && save(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); });
-  function save() { store.update("notes", note.id, { title: title.trim() || "Sem título", body, source: source || null }); close(); }
+  function save() { store.update("notes", note.id, { title: title.trim() || t("Sem título"), body, source: source || null }); close(); }
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && save()}>
-      <div role="dialog" aria-label="Editar nota">
-        <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Título" style={{ fontSize: 20, fontWeight: 600 }} />
+      <div role="dialog" aria-label={t("Editar nota")}>
+        <input className="field" value={title} onChange={(e) => setTitle(e.target.value)} aria-label={t("Título")} style={{ fontSize: 20, fontWeight: 600 }} />
         <div className="pal">
-          <select className="field" style={{ width: "auto" }} value={source} onChange={(e) => setSource(e.target.value)} aria-label="Fonte">
-            <option value="">Fonte</option>{["Livro", "Artigo", "Reunião", "Curso", "Podcast", "Ideia"].map((s) => <option key={s}>{s}</option>)}
+          <select className="field" style={{ width: "auto" }} value={source} onChange={(e) => setSource(e.target.value)} aria-label={t("Fonte")}>
+            <option value="">{t("Fonte")}</option>{["Livro", "Artigo", "Reunião", "Curso", "Podcast", "Ideia"].map((s) => <option key={s} value={s}>{t(s)}</option>)}
           </select>
-          <select className="field" style={{ width: "auto" }} value={note.project_id ?? ""} onChange={(e) => store.update("notes", note.id, { project_id: e.target.value || null })} aria-label="Projeto">
-            <option value="">Sem projeto</option>{activeProjects(store).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          <select className="field" style={{ width: "auto" }} value={note.project_id ?? ""} onChange={(e) => store.update("notes", note.id, { project_id: e.target.value || null })} aria-label={t("Projeto")}>
+            <option value="">{t("Sem projeto")}</option>{activeProjects(store).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <select className="field" style={{ width: "auto" }} value={note.area_id ?? ""} onChange={(e) => store.update("notes", note.id, { area_id: e.target.value || null })} aria-label="Área ou recurso">
-            <option value="">Sem área</option>{data.areas.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          <select className="field" style={{ width: "auto" }} value={note.area_id ?? ""} onChange={(e) => store.update("notes", note.id, { area_id: e.target.value || null })} aria-label={t("Área ou recurso")}>
+            <option value="">{t("Sem área")}</option>{data.areas.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Cole trechos, escreva, destaque o que importa…" aria-label="Conteúdo" />
-        <Anexos table="notes" id={note.id} say={say} hint="Prints, fotos de livro, quadros de reunião… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
+        <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("Cole trechos, escreva, destaque o que importa…")} aria-label={t("Conteúdo")} />
+        <Anexos table="notes" id={note.id} say={say} hint={t("Prints, fotos de livro, quadros de reunião… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem.")} />
         <div className="pal" style={{ justifyContent: "space-between" }}>
-          <button className="ghost" onClick={() => { if (confirmDelete()) { store.remove("notes", note.id); close(); } }}>Apagar</button>
-          <button className="btn" onClick={save}>Salvar</button>
+          <button className="ghost" onClick={() => { if (confirmDelete()) { store.remove("notes", note.id); close(); } }}>{t("Apagar")}</button>
+          <button className="btn" onClick={save}>{t("Salvar")}</button>
         </div>
       </div>
     </div>
   );
 }
-const confirmDelete = () => window.confirm("Apagar esta nota?");
+const confirmDelete = () => window.confirm(t("Apagar esta nota?"));
 
 /* ---------------- Agenda ---------------- */
 export function Agenda({ store, say }: P) {
@@ -698,7 +698,7 @@ export function Agenda({ store, say }: P) {
   }
   const [imp, setImp] = useState<string | null>(null);
   async function importIcs(file: File) {
-    setImp("Lendo o arquivo…");
+    setImp(t("Lendo o arquivo…"));
     const { parseIcs, toImport } = await import("@/lib/ics");
     const evs = toImport(parseIcs(await file.text()));
     const seen = new Set(data.events.map((e) => `${e.title}|${new Date(e.starts_at).getTime()}`));
@@ -708,40 +708,40 @@ export function Agenda({ store, say }: P) {
       const kind: EventKind = ev.birthday ? "birthday" : ev.allDay ? "reminder" : "meeting";
       if (await store.create("events", { title: ev.title, starts_at: ev.start.toISOString(), kind, yearly: ev.yearly })) n++;
     }
-    setImp(n ? `Pronto! ${n} ${n === 1 ? "compromisso importado" : "compromissos importados"}.` : "Nenhum compromisso novo encontrado no arquivo.");
+    setImp(n ? tn(n, "Pronto! {n} compromisso importado.", "Pronto! {n} compromissos importados.") : t("Nenhum compromisso novo encontrado no arquivo."));
   }
   return (
     <section>
-      <Top title="Compromissos" sub="Reuniões, lembretes e aniversários com dia e hora. Aniversários se repetem todo ano sozinhos." />
+      <Top title={t("Compromissos")} sub={t("Reuniões, lembretes e aniversários com dia e hora. Aniversários se repetem todo ano sozinhos.")} />
       <form className="add" onSubmit={add}>
-        <input name="t" value={f.t} onChange={(e) => setF({ ...f, t: e.target.value })} placeholder="Ex.: Aniversário da Ana" aria-label="Título" />
-        <DateWheel value={f.d} onChange={(v) => setF({ ...f, d: v })} label="Data" required />
-        <TimeWheel value={f.h} onChange={(v) => setF({ ...f, h: v })} label="Hora" placeholder="Hora (opcional)" optional />
-        <select value={f.k} onChange={(e) => setF({ ...f, k: e.target.value as EventKind })} aria-label="Tipo">
-          {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <input name="t" value={f.t} onChange={(e) => setF({ ...f, t: e.target.value })} placeholder={t("Ex.: Aniversário da Ana")} aria-label={t("Título")} />
+        <DateWheel value={f.d} onChange={(v) => setF({ ...f, d: v })} label={t("Data")} required />
+        <TimeWheel value={f.h} onChange={(v) => setF({ ...f, h: v })} label={t("Hora")} placeholder={t("Hora (opcional)")} optional />
+        <select value={f.k} onChange={(e) => setF({ ...f, k: e.target.value as EventKind })} aria-label={t("Tipo")}>
+          {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
-        <button className="btn">Agendar</button>
+        <button className="btn">{t("Agendar")}</button>
       </form>
       <Lembretes say={say} compact />
       <PetsToday say={say} />
       <details className="ics-imp">
-        <summary>Trazer da Agenda do Google</summary>
+        <summary>{t("Trazer da Agenda do Google")}</summary>
         <ol>
-          <li>No computador, abra <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noreferrer">calendar.google.com → Configurações → Importar e exportar</a> e clique em <b>Exportar</b>.</li>
-          <li>Abra o arquivo .zip baixado: dentro tem um arquivo .ics para cada agenda.</li>
-          <li>Escolha o arquivo aqui embaixo. Entram os compromissos de hoje em diante e os aniversários. Repetidos não entram duas vezes.</li>
+          <li>{t("No computador, abra")} <a href="https://calendar.google.com/calendar/r/settings/export" target="_blank" rel="noreferrer">{t("calendar.google.com → Configurações → Importar e exportar")}</a> {t("e clique em")} <b>{t("Exportar")}</b>.</li>
+          <li>{t("Abra o arquivo .zip baixado: dentro tem um arquivo .ics para cada agenda.")}</li>
+          <li>{t("Escolha o arquivo aqui embaixo. Entram os compromissos de hoje em diante e os aniversários. Repetidos não entram duas vezes.")}</li>
         </ol>
-        <label className="btn ghost">Escolher arquivo .ics<input type="file" accept=".ics,text/calendar" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importIcs(f); e.target.value = ""; }} /></label>
+        <label className="btn ghost">{t("Escolher arquivo .ics")}<input type="file" accept=".ics,text/calendar" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importIcs(f); e.target.value = ""; }} /></label>
         {imp && <p className="tag ok">{imp}</p>}
       </details>
-      {list.length === 0 && <p className="empty">Nada agendado.</p>}
+      {list.length === 0 && <p className="empty">{t("Nada agendado.")}</p>}
       {list.map(({ e, at }) => (
         <div key={e.id} className="ev">
           <div className="h">{timeLabel(at)}<small>{dayLabel(at)}</small></div>
           <div>
-            <strong>{e.title}</strong> <span className="tag"><Icon n={KIND_IC[e.kind]} /> {KIND[e.kind]}</span>
+            <strong>{e.title}</strong> <span className="tag"><Icon n={KIND_IC[e.kind]} /> {t(KIND[e.kind])}</span>
             <div className="chips">
-              <button className="chip" onClick={() => store.remove("events", e.id)}>Apagar</button>
+              <button className="chip" onClick={() => store.remove("events", e.id)}>{t("Apagar")}</button>
             </div>
           </div>
         </div>
@@ -756,19 +756,19 @@ export function Revisao({ store, go }: P) {
   const stale = staleProjects(store);
   return (
     <section>
-      <Top title="Revisão semanal" sub="Uns 30 minutos, toda sexta. A lista zera sozinha na segunda." action={<strong>{done.length} de {REVIEW.length}</strong>} />
+      <Top title={t("Revisão semanal")} sub={t("Uns 30 minutos, toda sexta. A lista zera sozinha na segunda.")} action={<strong>{t("{a} de {b}", { a: done.length, b: REVIEW.length })}</strong>} />
       <div className="bar"><i style={{ width: `${(done.length / REVIEW.length) * 100}%` }} /></div>
       <div className="list" style={{ marginTop: 16 }}>
-        {REVIEW.map((t, i) => (
+        {REVIEW.map((rv, i) => (
           <div key={i} className={`row ${done.includes(i) ? "done" : ""}`}>
-            <button className={`chk ${done.includes(i) ? "on" : ""}`} onClick={() => store.toggleReview(i)} aria-label="Marcar">{done.includes(i) && <Icon n="check" />}</button>
-            <div className="grow">{t}
-              {i === 0 && <small>{store.data.inbox.length} {store.data.inbox.length === 1 ? "item" : "itens"} na caixa</small>}
-              {i === 2 && <small>{stale.length ? stale.map((p) => p.name).join(", ") : "Nenhum parado"}</small>}
+            <button className={`chk ${done.includes(i) ? "on" : ""}`} onClick={() => store.toggleReview(i)} aria-label={t("Marcar")}>{done.includes(i) && <Icon n="check" />}</button>
+            <div className="grow">{t(rv, { n: STALE })}
+              {i === 0 && <small>{tn(store.data.inbox.length, "{n} item na caixa", "{n} itens na caixa")}</small>}
+              {i === 2 && <small>{stale.length ? stale.map((p) => p.name).join(", ") : t("Nenhum parado")}</small>}
             </div>
-            {i === 0 && <button className="chip" onClick={() => go("caixa")}>Abrir caixa</button>}
-            {(i === 2 || i === 3) && <button className="chip" onClick={() => go("projetos")}>Ver projetos</button>}
-            {i === 4 && <button className="chip" onClick={() => go("notas")}>Ver notas</button>}
+            {i === 0 && <button className="chip" onClick={() => go("caixa")}>{t("Abrir caixa")}</button>}
+            {(i === 2 || i === 3) && <button className="chip" onClick={() => go("projetos")}>{t("Ver projetos")}</button>}
+            {i === 4 && <button className="chip" onClick={() => go("notas")}>{t("Ver notas")}</button>}
           </div>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { locale, subscribeLang, t } from "./i18n";
 /** Calendário anual: modelo de dados, valores iniciais (zerados) e cálculos de datas. Sem React aqui. */
 
 export type Cat = { id: string; name: string; color: string; ink: string };
@@ -20,9 +21,19 @@ export type CalData = {
   local?: boolean;
 };
 
-export const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-export const MON = MONTHS.map((m) => m.slice(0, 3).toUpperCase());
-export const WEEK = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
+/** Listas que mudam com o idioma escolhido (MONTHS[0] = "Janeiro" / "January" / "Enero").
+ * São arrays de verdade, atualizados no lugar quando a pessoa troca o idioma. */
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+export const MONTHS: string[] = [];
+export const MON: string[] = [];
+export const WEEK: string[] = [];
+function fillNames() {
+  const l = locale();
+  MONTHS.splice(0, 12, ...Array.from({ length: 12 }, (_, i) => cap(new Date(2000, i, 1).toLocaleDateString(l, { month: "long" }))));
+  MON.splice(0, 12, ...MONTHS.map((m) => m.slice(0, 3).toUpperCase()));
+  WEEK.splice(0, 7, ...Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString(l, { weekday: "short" }).replace(".", "").slice(0, 3).toUpperCase()));
+}
+fillNames(); subscribeLang(fillNames);
 
 /** Cores que combinam com o Sinapse (fundo preto, verde da marca). */
 export const PALETTE = ["#6dc249", "#3ecfa0", "#5ec8f2", "#8b7cf6", "#f0598b", "#f0a030", "#ffe27a", "#c58b5a", "#ffffff"];
@@ -154,28 +165,28 @@ export function calLines(data: CalData, y: number, now = new Date()): string[] {
   const ny = now.getFullYear(), q = quarterOf(now.getMonth());
   if (ny < y) {
     const days = Math.ceil((new Date(y, 0, 1).getTime() - now.getTime()) / 86400000);
-    out.push(`Faltam ${days} ${days === 1 ? "dia" : "dias"} pra ${y} começar!`, `Bora deixar ${y} pronto antes de começar?`);
+    out.push(t(days === 1 ? "Falta {n} dia pra {y} começar!" : "Faltam {n} dias pra {y} começar!", { n: days, y }), t("Bora deixar {y} pronto antes de começar?", { y }));
   }
-  if (!data.intention.trim()) out.push(`Qual palavra vai guiar o seu ${y}?`);
+  if (!data.intention.trim()) out.push(t("Qual palavra vai guiar o seu {y}?", { y }));
   const qi = ny === y ? q : 0, qq = data.quarters[qi];
-  if (!qq.name.trim()) out.push(`Dá um nome pro ${qi + 1}º trimestre. Tipo um tema.`);
-  if (!qq.habits.some((h) => h.trim())) out.push(`Escolhe ${qq.habits.length} hábitos novos pro ${qi + 1}º trimestre.`);
-  else out.push(`Hábitos do trimestre: ${qq.habits.filter((h) => h.trim()).join(", ")}.`);
-  if (qq.name.trim()) out.push(`Esse trimestre é de ${qq.name.trim()}. Bora?`);
+  if (!qq.name.trim()) out.push(t("Dá um nome pro {n}º trimestre. Tipo um tema.", { n: qi + 1 }));
+  if (!qq.habits.some((h) => h.trim())) out.push(t("Escolhe {h} hábitos novos pro {n}º trimestre.", { h: qq.habits.length, n: qi + 1 }));
+  else out.push(t("Hábitos do trimestre: {x}.", { x: qq.habits.filter((h) => h.trim()).join(", ") }));
+  if (qq.name.trim()) out.push(t("Esse trimestre é de {x}. Bora?", { x: qq.name.trim() }));
   if (ny === y) {
     const today = iso(y, now.getMonth(), now.getDate());
     const n = qq.habits.filter((h) => h.trim()).length, done = (data.days[today]?.habits ?? []).length;
-    if (n) out.push(done >= n ? "Todos os hábitos de hoje feitos. Orgulho!" : `Hoje: ${done} de ${n} hábitos. Clica no dia de hoje pra marcar.`);
+    if (n) out.push(done >= n ? t("Todos os hábitos de hoje feitos. Orgulho!") : t("Hoje: {d} de {n} hábitos. Clica no dia de hoje pra marcar.", { d: done, n }));
     const r = habitRate(data, y, q, now);
-    if (r != null) out.push(`Você cumpriu ${Math.round(r * 100)}% dos hábitos neste trimestre.`);
+    if (r != null) out.push(t("Você cumpriu {p}% dos hábitos neste trimestre.", { p: Math.round(r * 100) }));
   }
   const from = ny === y ? iso(y, now.getMonth(), now.getDate()) : iso(y, 0, 1);
   for (let i = 0; i < 40; i++) {
     const d = new Date(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8) + i);
     if (d.getFullYear() !== y) break;
     const ms = marksOn(data.marks, isoOf(d)).filter((k) => k.cat !== "trimestre");
-    if (ms.length) { out.push(i === 0 ? `Hoje é dia de ${ms[0].label}!` : `Daqui a ${i} ${i === 1 ? "dia" : "dias"}: ${ms[0].label}.`); break; }
+    if (ms.length) { out.push(i === 0 ? t("Hoje é dia de {x}!", { x: ms[0].label }) : t(i === 1 ? "Daqui a {n} dia: {x}." : "Daqui a {n} dias: {x}.", { n: i, x: ms[0].label })); break; }
   }
-  out.push("Clica num dia pra marcar hábitos e datas.", "Um ano bom é feito de dias comuns bem vividos.", "Tudo aqui é seu: muda nomes, cores e etiquetas.", "Nada precisa ser perfeito. Só precisa aparecer.");
+  out.push(t("Clica num dia pra marcar hábitos e datas."), t("Um ano bom é feito de dias comuns bem vividos."), t("Tudo aqui é seu: muda nomes, cores e etiquetas."), t("Nada precisa ser perfeito. Só precisa aparecer."));
   return out;
 }
