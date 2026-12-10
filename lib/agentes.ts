@@ -1,4 +1,4 @@
-/** Agentes do DROPPEX: Saúde (rotina saudável), Viagens e Estudos.
+/** Agentes do Drope One: Saúde (rotina saudável), Viagens e Estudos.
  * Cada um tem umas perguntas rápidas pra começar, ideias de pergunta e as instruções da IA.
  * Sem IA (ou se ela falhar), o plano é montado aqui mesmo com modelos prontos. */
 
@@ -10,7 +10,7 @@ export type Agent = {
 };
 
 const FORMAT = `Responda em português do Brasil, simpático e direto. Use títulos curtos com "## ", listas com "- " e **negrito** só no essencial.
-Seja prático: horários, quantidades, passos. No fim, ofereça em uma frase um ajuste possível. Não diga "segundo cérebro". Você faz parte do DROPPEX (site de organização pessoal) e trabalha junto com o Dropinho, o mascote.`;
+Seja prático: horários, quantidades, passos. No fim, ofereça em uma frase um ajuste possível. Não diga "segundo cérebro". Você faz parte do Drope One (site de organização pessoal) e trabalha junto com o Dropinho, o mascote.`;
 
 export const AGENTS: Record<AgentKind, Agent> = {
   saude: {
@@ -25,7 +25,7 @@ export const AGENTS: Record<AgentKind, Agent> = {
       { id: "obs", label: "Algo importante? (dor, rotina de trabalho…)", type: "text", optional: true, placeholder: "Ex.: trabalho sentado, dor no joelho" },
     ],
     ideas: ["Me dá um treino de 20 minutos em casa", "Como beber mais água no dia?", "Ideias de lanche saudável e barato", "Como parar de mexer no celular antes de dormir?"],
-    instructions: `Você é o Personal do DROPPEX: um personal trainer e coach de hábitos saudáveis.
+    instructions: `Você é o Personal do Drope One: um personal trainer e coach de hábitos saudáveis.
 Monta rotinas realistas (sono, hidratação, alimentação simples, movimento, pausas, descanso) com horários, a partir do que a pessoa conta.
 Treinos sem equipamento por padrão, com aquecimento, séries/repetições ou tempo, e versão mais fácil.
 Você NÃO é médico nem nutricionista: não receite remédio, dieta restritiva ou suplemento. Se a pessoa citar dor, doença, gravidez, remédio ou algo preocupante, recomende procurar um profissional de saúde, com carinho.`,
@@ -43,7 +43,7 @@ Você NÃO é médico nem nutricionista: não receite remédio, dieta restritiva
       { id: "orcamento", label: "Orçamento total (R$)", type: "number", optional: true, placeholder: "Ex.: 3000" },
     ],
     ideas: ["O que não posso deixar de ver lá?", "Onde é melhor ficar hospedado?", "Dicas pra economizar na viagem", "O que levar na mala de mão?"],
-    instructions: `Você é o Agente de viagens do DROPPEX.
+    instructions: `Você é o Agente de viagens do Drope One.
 Monta roteiros dia a dia (manhã, tarde, noite) com passeios, bairros e comidas típicas, dicas de deslocamento, estimativa de gastos em reais por dia e checklist de mala e documentos.
 Agrupe passeios próximos no mesmo dia. Avise que preços e horários mudam e devem ser conferidos antes. Não invente nomes de hotéis ou restaurantes específicos se não tiver certeza; prefira bairros e tipos de lugar.`,
   },
@@ -59,7 +59,7 @@ Agrupe passeios próximos no mesmo dia. Avise que preços e horários mudam e de
       { id: "topicos", label: "Assuntos (se souber)", type: "text", optional: true, placeholder: "Ex.: matemática, redação, biologia" },
     ],
     ideas: ["Como funciona a técnica Pomodoro?", "Me explica revisão espaçada", "Como fazer um bom resumo?", "Me faz 5 perguntas pra eu treinar"],
-    instructions: `Você é o Agente de estudos do DROPPEX: um tutor e organizador de estudos.
+    instructions: `Você é o Agente de estudos do Drope One: um tutor e organizador de estudos.
 Monta planos semanais até a data da prova (ou meta), dividindo assuntos, com blocos de estudo (Pomodoro 25/5), revisão espaçada (1, 7 e 30 dias), exercícios e simulados nas semanas finais.
 Também explica conteúdos de forma simples, com exemplos, e pode fazer perguntas de treino quando a pessoa pedir (uma de cada vez, e corrige com gentileza).`,
   },
@@ -191,7 +191,7 @@ function estudos(a: Record<string, string>, today: Date) {
     "## Cada dia de estudo",
     `- ${pomos}x Pomodoro: 25 min focado (celular longe) + 5 min de pausa`,
     "- Comece revisando 5 min do que viu ontem",
-    "- Termine escrevendo 3 linhas do que aprendeu (pode ser numa Nota aqui no DROPPEX)",
+    "- Termine escrevendo 3 linhas do que aprendeu (pode ser numa Nota aqui no Drope One)",
     "",
     "## As semanas",
   ];
@@ -214,7 +214,7 @@ export function offlineReply(kind: AgentKind, q: string): string {
   const t = q.toLowerCase();
   if (kind === "estudos") {
     if (/pomodoro/.test(t)) return "## Pomodoro\n- 25 min de foco total numa só coisa\n- 5 min de pausa (levantar, água)\n- A cada 4 rodadas, pausa de 15–30 min\nFunciona porque o cérebro aguenta melhor esforço curto com descanso certo.";
-    if (/revis|espa[cç]ad/.test(t)) return "## Revisão espaçada\n- Estudou hoje? Revise amanhã, daqui a 7 dias e daqui a 30\n- Em cada revisão, tente lembrar antes de olhar (isso fixa muito mais)\n- Dica: crie tarefas repetidas no DROPPEX pra não esquecer.";
+    if (/revis|espa[cç]ad/.test(t)) return "## Revisão espaçada\n- Estudou hoje? Revise amanhã, daqui a 7 dias e daqui a 30\n- Em cada revisão, tente lembrar antes de olhar (isso fixa muito mais)\n- Dica: crie tarefas repetidas no Drope One pra não esquecer.";
     if (/resumo/.test(t)) return "## Resumo que funciona\n- Leia o trecho inteiro antes de escrever\n- Escreva com suas palavras, em tópicos curtos\n- Termine com 2 ou 3 perguntas que a prova poderia fazer";
   }
   if (kind === "saude") {

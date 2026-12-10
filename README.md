@@ -1,4 +1,4 @@
-# DROPPEX
+# Drope One
 
 Organizador pessoal no método de Tiago Forte (CODE e PARA), com a identidade visual da Drope Studio.
 

@@ -84,7 +84,7 @@ export default function Dropinho({ mood, lookAt, onPoke }: {
   const color = (mood === "sad" || mood === "angry") && !poked ? "#ff4040" : "#7dff52";
 
   return (
-    <div ref={ref} className={`dropinho mood-${mood}${poked ? " poked" : ""}`} role="img" aria-label="Dropinho, o robô do DROPPEX"
+    <div ref={ref} className={`dropinho mood-${mood}${poked ? " poked" : ""}`} role="img" aria-label="Dropinho, o robô do Drope One"
       onClick={() => { setPoked(true); setTimeout(() => setPoked(false), 1200); onPoke?.(); }}>
       <div className="dp-float">
         {/* eslint-disable-next-line @next/next/no-img-element */}

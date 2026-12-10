@@ -57,7 +57,7 @@ export function randomWord(not?: string): string {
 export function shareText(day: number, guesses: string[], answer: string, won: boolean): string {
   const em = { certo: "🟩", lugar: "🟨", nao: "⬜" } as const;
   const rows = guesses.map((g) => score(g, answer).map((m) => em[m]).join(""));
-  return `Pingo #${day + 1} ${won ? guesses.length : "X"}/${TRIES}\n${rows.join("\n")}\ndroppex.vercel.app`;
+  return `Pingo #${day + 1} ${won ? guesses.length : "X"}/${TRIES}\n${rows.join("\n")}\ndropeone.vercel.app`;
 }
 
 export type Stats = { played: number; wins: number; streak: number; best: number; dist: number[]; lastDay: number | null };

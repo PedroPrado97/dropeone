@@ -6,10 +6,10 @@ const description = "Tarefas, notas, projetos, agenda e finanças num lugar só.
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "DROPPEX",
+  title: "Drope One",
   description,
-  openGraph: { title: "DROPPEX · Sua vida organizada", description, siteName: "DROPPEX", type: "website", locale: "pt_BR" },
-  twitter: { card: "summary_large_image", title: "DROPPEX · Sua vida organizada", description },
+  openGraph: { title: "Drope One · Sua vida organizada", description, siteName: "Drope One", type: "website", locale: "pt_BR" },
+  twitter: { card: "summary_large_image", title: "Drope One · Sua vida organizada", description },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
 
