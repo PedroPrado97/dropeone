@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import { createClient } from "@supabase/supabase-js";
 import { AGENTS, systemFor, type AgentKind } from "@/lib/agentes";
+import { destinoDe, lugaresReais, lugaresTexto } from "@/lib/lugaresReais";
 
 /** Agentes com IA de verdade (Vercel AI Gateway). Só para quem está logado, com limite de perguntas por dia. */
 const MODEL = process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free";
@@ -40,8 +41,14 @@ export async function POST(req: Request) {
       city: body.city ? String(body.city).slice(0, 60) : null,
       today: String(body.today || new Date().toISOString().slice(0, 10)).slice(0, 40),
     });
+    let sys = instructions;
+    if (kind === "viagens") {
+      const dest = destinoDe(messages[0].content);
+      const real = dest ? await lugaresReais(dest) : null;
+      if (real) sys += "\n\n" + lugaresTexto(real);
+    }
     const { text } = await generateText({
-      model: MODEL, instructions, messages, maxOutputTokens: 9000,
+      model: MODEL, instructions: sys, messages, maxOutputTokens: 9000,
       providerOptions: { gateway: { user: u.user.id, tags: ["agente", kind] } },
     });
     return Response.json({ text, left: Math.max(0, DAILY - Number(used)) });
