@@ -16,6 +16,7 @@ import { AReceber, Bolsos, DecimoFerias, DicaEstudante, ImpostoMei, worksForSelf
 import Caixinhas from "./Caixinhas";
 import { boxedFromBalance } from "@/lib/plan";
 import { Agenda, AtePagamento, Dividas, Fixos, MetasPlan, Saude, computePlan, planAnswer, type Reply } from "./FinPlan";
+import { DateWheel } from "./Roda";
 
 const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["caixinhas", "Caixinhas"], ["receber", "A receber"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -281,7 +282,7 @@ function Lancamentos({ fin, ym, q, onEdit, self }: { fin: FinStore; ym: string; 
         <select value={form.account_id} onChange={(e) => setForm({ ...form, account_id: e.target.value })} aria-label="Conta">
           <option value="">Sem conta</option>{accounts.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
-        <input type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} aria-label="Data" required />
+        <DateWheel value={form.date} onChange={(v) => setForm({ ...form, date: v })} label="Data" required />
         {self && <select value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value as "pessoal" | "trabalho" })} aria-label="Bolso"><option value="pessoal">Pessoal</option><option value="trabalho">Trabalho</option></select>}
         <button className="btn">Lançar</button>
       </form>
@@ -328,7 +329,7 @@ function TxEditor({ tx, fin, say, close, self }: { tx: Tx; fin: FinStore; say: S
           <label>Descrição<input className="field" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
           <label>Categoria<select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Conta<select className="field" value={f.account_id} onChange={(e) => setF({ ...f, account_id: e.target.value })}><option value="">Sem conta</option>{fin.data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-          <label>Data<input className="field" type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
+          <label>Data<DateWheel value={f.date} onChange={(v) => setF({ ...f, date: v })} label="Data" /></label>
           {self && <label>Bolso<select className="field" value={f.scope} onChange={(e) => setF({ ...f, scope: e.target.value as "pessoal" | "trabalho" })}><option value="pessoal">Pessoal</option><option value="trabalho">Trabalho</option></select></label>}
         </div>
         <Anexos table="fin_transactions" id={tx.id} say={say} label="Comprovantes" hint="Foto da nota fiscal, recibo ou print do Pix. Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem." />
