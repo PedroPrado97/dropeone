@@ -4,6 +4,7 @@ import type { FinStore } from "@/lib/useFinance";
 import { brl, dateLabel, parseMoney } from "@/lib/finance";
 import { boxSaved, boxedFromBalance } from "@/lib/plan";
 import Icon from "./Icon";
+import Dinheiro from "./Dinheiro";
 
 type Say = (m: string) => void;
 const EMOJIS = ["🐷", "🛟", "✈️", "🏠", "🚗", "🎁", "🎓", "💍", "🩺", "🎮", "📱", "🐶"];
@@ -68,7 +69,7 @@ export default function Caixinhas({ fin, say }: { fin: FinStore; say: Say }) {
               </>}
               {act?.id === b.id ? (
                 <form className="add mini-f" onSubmit={move}>
-                  <input autoFocus inputMode="decimal" value={act.v} onChange={(e) => setAct({ ...act, v: e.target.value })} placeholder={act.dir > 0 ? "Quanto guardar?" : "Quanto resgatar?"} aria-label={act.dir > 0 ? "Valor para guardar" : "Valor para resgatar"} />
+                  <Dinheiro autoFocus value={act.v} onChange={(e) => setAct({ ...act, v: e.target.value })} placeholder={act.dir > 0 ? "Quanto guardar?" : "Quanto resgatar?"} aria-label={act.dir > 0 ? "Valor para guardar" : "Valor para resgatar"} />
                   <button className="btn">{act.dir > 0 ? "Guardar" : "Resgatar"}</button>
                   <button type="button" className="link" onClick={() => setAct(null)}>cancelar</button>
                 </form>
@@ -94,8 +95,8 @@ export default function Caixinhas({ fin, say }: { fin: FinStore; say: Say }) {
       <form className="add mini-f wrap" onSubmit={add}>
         <select value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} aria-label="Ícone da caixinha" style={{ flex: "0 0 64px" }}>{EMOJIS.map((x) => <option key={x}>{x}</option>)}</select>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova caixinha (ex.: Viagem)" aria-label="Nome da caixinha" />
-        <input inputMode="decimal" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Meta (opcional)" aria-label="Meta da caixinha" />
-        <input inputMode="decimal" value={f.initial} onChange={(e) => setF({ ...f, initial: e.target.value })} placeholder="Já tem guardado? (opcional)" aria-label="Quanto já tem guardado" title="Dinheiro que você já tinha separado antes. Não sai do saldo de novo." />
+        <Dinheiro value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Meta (opcional)" aria-label="Meta da caixinha" />
+        <Dinheiro value={f.initial} onChange={(e) => setF({ ...f, initial: e.target.value })} placeholder="Já tem guardado? (opcional)" aria-label="Quanto já tem guardado" title="Dinheiro que você já tinha separado antes. Não sai do saldo de novo." />
         <button className="btn" aria-label="Criar caixinha"><Icon n="plus" /></button>
       </form>
     </div>

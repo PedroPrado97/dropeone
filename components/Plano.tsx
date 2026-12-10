@@ -9,6 +9,7 @@ import { brl } from "@/lib/finance";
 import { ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
+import Dinheiro from "./Dinheiro";
 
 /* Lista de cidades do IBGE (com latitude/longitude), baixada só quando precisa. */
 let citiesP: Promise<City[]> | null = null;
@@ -178,7 +179,7 @@ export default function PlanoCard({ item, store, say, finish, single }: {
               <div className="pl-calc">
                 <label>km da ida<input inputMode="decimal" value={km} onChange={(e) => { setKm(e.target.value); setKmSrc(""); }} placeholder="ex.: 260" /></label>
                 <label>km por litro<input inputMode="decimal" value={kml} onChange={(e) => setKml(e.target.value)} /></label>
-                <label>preço do litro (R$)<input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></label>
+                <label>preço do litro (R$)<Dinheiro value={price} onChange={(e) => setPrice(e.target.value)} /></label>
                 <label className="pl-round"><input type="checkbox" checked={round} onChange={() => setRound(!round)} /> ida e volta</label>
               </div>
               {fc && fc.cost > 0 ? (

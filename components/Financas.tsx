@@ -17,6 +17,7 @@ import Caixinhas from "./Caixinhas";
 import { boxedFromBalance } from "@/lib/plan";
 import { Agenda, AtePagamento, Dividas, Fixos, MetasPlan, Saude, computePlan, planAnswer, type Reply } from "./FinPlan";
 import { DateWheel } from "./Roda";
+import Dinheiro from "./Dinheiro";
 
 const TABS = [["geral", "Visão geral"], ["plano", "Planejamento"], ["caixinhas", "Caixinhas"], ["receber", "A receber"], ["lanc", "Lançamentos"], ["contas", "Contas"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -276,7 +277,7 @@ function Lancamentos({ fin, ym, q, onEdit, self }: { fin: FinStore; ym: string; 
         <select value={form.kind} onChange={(e) => { const k = e.target.value as TxKind; setForm({ ...form, kind: k, category: catsFor(k).at(-1)! }); }} aria-label="Tipo">
           <option value="expense">Despesa</option><option value="income">Receita</option>
         </select>
-        <input inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Valor (ex.: 8,97)" aria-label="Valor" required />
+        <Dinheiro value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="Valor (ex.: 8,97)" aria-label="Valor" required />
         <input name="t" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Descrição" aria-label="Descrição" />
         <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} aria-label="Categoria">{catsFor(form.kind).map((c) => <option key={c}>{c}</option>)}</select>
         <select value={form.account_id} onChange={(e) => setForm({ ...form, account_id: e.target.value })} aria-label="Conta">
@@ -325,7 +326,7 @@ function TxEditor({ tx, fin, say, close, self }: { tx: Tx; fin: FinStore; say: S
         <h3 style={{ margin: 0 }}>Editar lançamento</h3>
         <div className="form2">
           <label>Tipo<select className="field" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as TxKind })}><option value="expense">Despesa</option><option value="income">Receita</option></select></label>
-          <label>Valor<input className="field" inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
+          <label>Valor<Dinheiro className="field" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} /></label>
           <label>Descrição<input className="field" value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} /></label>
           <label>Categoria<select className="field" value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })}>{cats.map((c) => <option key={c}>{c}</option>)}</select></label>
           <label>Conta<select className="field" value={f.account_id} onChange={(e) => setF({ ...f, account_id: e.target.value })}><option value="">Sem conta</option>{fin.data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
@@ -426,7 +427,7 @@ function Orcamentos({ fin, ym }: { fin: FinStore; ym: string }) {
       {free.length > 0 && (
         <form className="add mini-f" onSubmit={add}>
           <select value={f.category || free[0]} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label="Categoria">{free.map((c) => <option key={c}>{c}</option>)}</select>
-          <input inputMode="decimal" value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} placeholder="Limite/mês" aria-label="Limite por mês" />
+          <Dinheiro value={f.limit} onChange={(e) => setF({ ...f, limit: e.target.value })} placeholder="Limite/mês" aria-label="Limite por mês" />
           <button className="btn" aria-label="Criar orçamento"><Icon n="plus" /></button>
         </form>
       )}
@@ -476,7 +477,7 @@ function Contas({ fin, ym }: { fin: FinStore; ym: string }) {
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova conta (ex.: Nubank)" aria-label="Nome da conta" />
         <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as AccountKind })} aria-label="Tipo de conta">{Object.entries(ACCOUNT_KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <input inputMode="decimal" value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo atual" aria-label="Saldo atual" />
+        <Dinheiro value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo atual" aria-label="Saldo atual" />
         <button className="btn" aria-label="Criar conta"><Icon n="plus" /></button>
       </form>
     </div>

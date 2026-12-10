@@ -7,6 +7,7 @@ import { cityLabel } from "@/lib/feriadosLocais";
 import Icon from "./Icon";
 import { DateWheel, TimeWheel } from "./Roda";
 import LugarPicker from "./LugarPicker";
+import Dinheiro from "./Dinheiro";
 
 type Msg = { role: "user" | "assistant"; content: string; offline?: boolean };
 type Props = { store: Store; say: (m: string) => void };
@@ -198,6 +199,8 @@ function FieldInput({ f, value, set }: { f: Field; value: string; set: (v: strin
         <DateWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher data" />
       ) : f.type === "time" ? (
         <TimeWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher horário" />
+      ) : f.type === "money" ? (
+        <Dinheiro className="field" placeholder={f.placeholder} value={value} onChange={(e) => set(e.target.value)} aria-label={f.label} />
       ) : f.type === "place" ? (
         <LugarPicker value={value} onChange={set} label={f.label} placeholder={f.placeholder} />
       ) : (

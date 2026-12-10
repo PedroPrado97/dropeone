@@ -6,6 +6,7 @@ import { brl, dateLabel, inMonth, parseMoney, ymOf, ymdOf, type Tx } from "@/lib
 import { defaultStartYm } from "@/lib/plan";
 import Icon from "./Icon";
 import { DateWheel } from "./Roda";
+import Dinheiro from "./Dinheiro";
 
 /** Partes de Finanças que mudam conforme o perfil da pessoa (Ajustes > Seu perfil). */
 export const worksForSelf = (p: Persona | null | undefined) => p === "autonomo" || p === "empresario";
@@ -50,7 +51,7 @@ export function AReceber({ fin, say }: { fin: FinStore; say: (m: string) => void
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} placeholder="Cliente" aria-label="Cliente" />
         <input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="O quê (ex.: logo)" aria-label="Descrição" />
-        <input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="Valor" aria-label="Valor" />
+        <Dinheiro value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="Valor" aria-label="Valor" />
         <DateWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label="Vence em" placeholder="Vence em" optional />
         <button className="btn" aria-label="Adicionar"><Icon n="plus" /></button>
       </form>
@@ -107,7 +108,7 @@ export function ImpostoMei({ fin, say }: { fin: FinStore; say: (m: string) => vo
       <h3>Imposto do mês (DAS do MEI)</h3>
       <p>Se você é MEI, o DAS vence todo dia 20. Coloque o valor da sua guia e eu já desconto do que sobra no mês. Não é MEI? Cadastre o seu imposto em Renda e contas fixas.</p>
       <form className="add mini-f" onSubmit={add}>
-        <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="Valor da guia (ex.: 81,05)" aria-label="Valor do DAS" />
+        <Dinheiro value={v} onChange={(e) => setV(e.target.value)} placeholder="Valor da guia (ex.: 81,05)" aria-label="Valor do DAS" />
         <button className="btn">Cadastrar dia 20</button>
       </form>
     </div>
@@ -127,7 +128,7 @@ export function DecimoFerias({ fin }: { fin: FinStore }) {
       <p>Valores aproximados, antes dos descontos de INSS e IR. Use pra planejar, não como holerite.</p>
       {!sal && (
         <form className="add mini-f" onSubmit={(e) => e.preventDefault()}>
-          <input inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="Seu salário bruto" aria-label="Salário bruto" />
+          <Dinheiro value={v} onChange={(e) => setV(e.target.value)} placeholder="Seu salário bruto" aria-label="Salário bruto" />
         </form>
       )}
       {base > 0 ? (

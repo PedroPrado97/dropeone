@@ -11,6 +11,7 @@ import { brl, parseMoney } from "@/lib/finance";
 import Anexos from "./Anexos";
 import Lembretes from "./Lembretes";
 import Icon from "./Icon";
+import Dinheiro from "./Dinheiro";
 
 type Say = (m: string) => void;
 const fmtDay = (ymd: string, today: string) => {
@@ -537,7 +538,7 @@ function Gastos({ st, say, pet }: { st: PetStore; say: Say; pet?: Pet }) {
           )}
           <div className="pet-chips">{PET_COSTS.map(([k, l]) => <button type="button" key={k} className={`chip ${f.cat === k ? "on" : ""}`} aria-pressed={f.cat === k} onClick={() => setF({ ...f, cat: k })}>{l}</button>)}</div>
           <div className="pet-2">
-            <label className="fl">Valor<input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="R$ 0,00" /></label>
+            <label className="fl">Valor<Dinheiro value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="R$ 0,00" /></label>
             <label className="fl">Data<input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} /></label>
           </div>
           <label className="fl">Descrição <small>(opcional)</small><input value={f.desc} onChange={(e) => setF({ ...f, desc: e.target.value })} placeholder={f.cat === "alimentacao" ? "Ex.: Ração 15 kg" : costLabel(f.cat)} /></label>
