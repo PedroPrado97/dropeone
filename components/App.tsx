@@ -12,6 +12,8 @@ import Busca from "./Busca";
 import Boasvindas from "./Boasvindas";
 import Agente, { AgentesHub } from "./Agentes";
 import Aceite, { acceptedTerms } from "./Aceite";
+import Cadastro, { signedUp } from "./Cadastro";
+import { setBotName } from "@/lib/mascote";
 import Pingo from "./Pingo";
 import Pets from "./Pets";
 import Menu from "./Menu";
@@ -35,9 +37,12 @@ export default function App() {
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
+  // Nome do mascote escolhido no cadastro vale para o site todo.
+  useEffect(() => { setBotName(session?.user.user_metadata?.bot_name); }, [session]);
   if (session === undefined) return <Loading />;
   if (!session) return <Login />;
   if (!acceptedTerms(session)) return <Aceite again={!!session.user.user_metadata?.terms_version} onDone={() => supabase.auth.refreshSession()} />;
+  if (!signedUp(session)) return <Cadastro session={session} onDone={() => supabase.auth.refreshSession()} />;
   return <Shell session={session} />;
 }
 

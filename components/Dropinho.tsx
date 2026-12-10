@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { useBotName } from "@/lib/mascote";
 
 /**
  * Dropinho: the robot at the center of the home screen.
@@ -45,6 +46,7 @@ export default function Dropinho({ mood, lookAt, onPoke }: {
   lookAt: { x: number; y: number } | null;
   onPoke?: () => void;
 }) {
+  const bot = useBotName();
   const ref = useRef<HTMLDivElement>(null);
   const [gaze, setGaze] = useState({ x: 0, y: 0 });
   const [blink, setBlink] = useState(false);
@@ -84,7 +86,7 @@ export default function Dropinho({ mood, lookAt, onPoke }: {
   const color = (mood === "sad" || mood === "angry") && !poked ? "#ff4040" : "#7dff52";
 
   return (
-    <div ref={ref} className={`dropinho mood-${mood}${poked ? " poked" : ""}`} role="img" aria-label="Dropinho, o robô do Drope One"
+    <div ref={ref} className={`dropinho mood-${mood}${poked ? " poked" : ""}`} role="img" aria-label={`${bot}, o robô do Drope One`}
       onClick={() => { setPoked(true); setTimeout(() => setPoked(false), 1200); onPoke?.(); }}>
       <div className="dp-float">
         {/* eslint-disable-next-line @next/next/no-img-element */}
