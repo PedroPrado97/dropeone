@@ -21,7 +21,7 @@ const BAN = "876000h"; // ~100 anos = desativado
 // A configuração fica na tabela app_secrets (sem acesso pelo navegador). Só o servidor do site na Vercel lê a chave:
 // ele prova quem é com o crachá OIDC da Vercel (cabeçalho x-ai-server), assinado pela Vercel e preso a este projeto.
 // O navegador do admin só vê se tem chave e os 4 últimos caracteres.
-type AiConf = { key?: string; model?: string; daily?: number; on?: boolean };
+type AiConf = { key?: string; model?: string; daily?: number; on?: boolean; search?: boolean };
 const GEM = "https://generativelanguage.googleapis.com/v1beta";
 const secret = async (name: string) => (await admin.from("app_secrets").select("value").eq("name", name).maybeSingle()).data?.value as string | undefined;
 const readAi = async (): Promise<AiConf> => { try { return JSON.parse((await secret("ai")) ?? "{}"); } catch { return {}; } };
@@ -50,6 +50,23 @@ async function gemModels(key: string): Promise<{ ok: boolean; models: string[]; 
     .filter((n) => /^gemini-/.test(n) && !/(tts|image|live|audio|embed|transcrib|translate|robotics|computer|customtools|exp|native)/.test(n));
   return { ok: true, models: models.sort(rankModel) };
 }
+/** Uma pergunta direta ao Gemini (para testar a chave e a pesquisa). */
+async function gemCall(key: string, model: string, text: string, search: boolean) {
+  const t0 = Date.now();
+  const r = await fetch(`${GEM}/models/${model}:generateContent`, {
+    method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text }] }],
+      ...(search ? { tools: [{ googleSearch: {} }] } : {}),
+      generationConfig: { maxOutputTokens: 1000, thinkingConfig: /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: "low" } },
+    }),
+  }).catch(() => null);
+  const ms = Date.now() - t0;
+  if (!r) return { ok: false as const, status: 0, error: "Não consegui falar com o Google agora." };
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) return { ok: false as const, status: r.status, error: r.status === 429 ? "O limite grátis desse modelo acabou por agora. Tente outro modelo ou espere um pouco." : (j?.error?.message ?? `Erro ${r.status}`) };
+  return { ok: true as const, ms, text: (j.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim() };
+}
 // Ordem: Flash mais novo primeiro (rápido e esperto), depois Flash-Lite, depois o resto.
 function rankModel(a: string, b: string) {
   const score = (n: string) => (/flash-lite/.test(n) ? 1 : /flash/.test(n) ? 0 : 2) * 1000 - (parseFloat(n.replace(/^gemini-/, "")) || 0) * 10 + (/preview/.test(n) ? 5 : 0);
@@ -65,7 +82,7 @@ Deno.serve(async (req) => {
   if (srv) {
     if (!(await isVercelServer(srv))) return json({ error: "Sem permissão." }, 403);
     const c = await readAi();
-    return json({ key: c.on === false ? null : c.key ?? null, model: c.model ?? null, daily: c.daily ?? DEFAULT_DAILY });
+    return json({ key: c.on === false ? null : c.key ?? null, model: c.model ?? null, daily: c.daily ?? DEFAULT_DAILY, search: c.search === true });
   }
 
   // Quem está chamando? Confere o login e se é admin (o servidor lê do banco, não confia no navegador).
@@ -74,7 +91,7 @@ Deno.serve(async (req) => {
   if (meErr || !me.user) return json({ error: "Entre de novo para continuar." }, 401);
   if (me.user.app_metadata?.role !== "admin") return json({ error: "Só o dono do Drope One pode fazer isso." }, 403);
 
-  let body: { action?: string; id?: string; email?: string; password?: string; name?: string; key?: string; model?: string; daily?: number; on?: boolean };
+  let body: { action?: string; id?: string; email?: string; password?: string; name?: string; key?: string; model?: string; daily?: number; on?: boolean; search?: boolean };
   try { body = await req.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
 
   // Garante que o alvo existe e não é admin (o dono não se desativa nem se apaga por engano).
@@ -164,7 +181,7 @@ Deno.serve(async (req) => {
       for (const r of use ?? []) byUser[r.user_id] = Math.max(byUser[r.user_id] ?? 0, r.count);
       const models = c.key ? await gemModels(c.key) : null;
       return json({
-        has_key: !!c.key, hint: c.key ? c.key.slice(-4) : null, model: c.model ?? null, daily: c.daily ?? DEFAULT_DAILY, on: c.on !== false,
+        has_key: !!c.key, hint: c.key ? c.key.slice(-4) : null, model: c.model ?? null, daily: c.daily ?? DEFAULT_DAILY, on: c.on !== false, search: c.search === true,
         models: models?.models ?? [], key_error: models && !models.ok ? models.error : null,
         usage: { total: Object.values(byUser).reduce((a, b) => a + b, 0), byUser },
       });
@@ -193,6 +210,17 @@ Deno.serve(async (req) => {
         c.daily = d;
       }
       if (typeof body.on === "boolean") c.on = body.on;
+      if (typeof body.search === "boolean") {
+        // Antes de ligar, confere se a chave pode pesquisar no Google (no plano grátis pode não estar liberado).
+        if (body.search) {
+          if (!c.key || !c.model) return json({ error: "Cole a chave primeiro." }, 400);
+          const t = await gemCall(c.key, c.model, "Qual foi a principal notícia do Brasil hoje? Uma frase.", true);
+          if (!t.ok) return json({ error: t.status === 429 || t.status === 400 || t.status === 403
+            ? `O Google não liberou a pesquisa para essa chave (no plano grátis ela costuma não estar disponível). Detalhe: ${t.error}`
+            : t.error }, 400);
+        }
+        c.search = body.search;
+      }
       const { error } = await saveAi(c);
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true, model: c.model, models });
@@ -207,17 +235,9 @@ Deno.serve(async (req) => {
     case "ai_test": {
       const c = await readAi();
       if (!c.key || !c.model) return json({ error: "Cole a chave primeiro." }, 400);
-      const t0 = Date.now();
-      const r = await fetch(`${GEM}/models/${c.model}:generateContent`, {
-        method: "POST", headers: { "x-goog-api-key": c.key, "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: "Diga oi em uma frase curta e animada, em português." }] }], generationConfig: { maxOutputTokens: 1000, thinkingConfig: /^gemini-2\./.test(c.model) ? { thinkingBudget: 0 } : { thinkingLevel: "low" } } }),
-      }).catch(() => null);
-      const ms = Date.now() - t0;
-      if (!r) return json({ error: "Não consegui falar com o Google agora." }, 502);
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) return json({ error: r.status === 429 ? "O limite grátis desse modelo acabou por agora. Tente outro modelo ou espere um pouco." : (j?.error?.message ?? `Erro ${r.status}`) }, 400);
-      const text = (j.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
-      return json({ ok: true, ms, text });
+      const t = await gemCall(c.key, c.model, "Diga oi em uma frase curta e animada, em português.", false);
+      if (!t.ok) return json({ error: t.error }, t.status ? 400 : 502);
+      return json({ ok: true, ms: t.ms, text: t.text });
     }
     default:
       return json({ error: "Ação desconhecida." }, 400);
