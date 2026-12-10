@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
-type Info = { has_key: boolean; hint: string | null; model: string | null; daily: number; on: boolean; models: string[]; key_error: string | null; usage: { total: number; byUser: Record<string, number> } };
+type Info = { has_key: boolean; hint: string | null; model: string | null; daily: number; on: boolean; search: boolean; models: string[]; key_error: string | null; usage: { total: number; byUser: Record<string, number> } };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke("admin-testers", { body });
@@ -85,7 +85,12 @@ export default function AdminIA({ say, onUsage }: { say: (m: string) => void; on
                   <input type="checkbox" checked={info.on} disabled={busy === "on"} onChange={(e) => run("on", { on: e.target.checked }, e.target.checked ? "Gemini ligado" : "Gemini desligado")} />
                   Usar o Gemini
                 </label>
+                <label className="chip" style={{ display: "flex", gap: 8, alignItems: "center", alignSelf: "end" }} title="A IA pesquisa no Google antes de responder sobre notícias, esportes, lançamentos e preços">
+                  <input type="checkbox" checked={info.search} disabled={busy === "search" || !info.on} onChange={(e) => run("search", { search: e.target.checked }, e.target.checked ? "Pesquisa no Google ligada" : "Pesquisa no Google desligada")} />
+                  {busy === "search" ? "Conferindo…" : "Pesquisar no Google"}
+                </label>
               </div>
+              <small style={{ color: "var(--mute)", marginTop: -4 }}>Com a pesquisa ligada, a IA busca no Google antes de responder sobre coisas que mudam (notícias, jogos, lançamentos, preços). Sem ela, a IA sabe a data de hoje, mas avisa quando a informação pode estar velha.</small>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 <button type="button" className="chip" disabled={busy === "test"} onClick={doTest}>{busy === "test" ? "Testando…" : "Testar agora"}</button>
                 <button type="button" className="chip" disabled={busy === "clear"} onClick={clear} style={{ color: "var(--warn)" }}>Tirar chave</button>
