@@ -3,7 +3,7 @@
  * Para atualizar o texto: edite aqui e suba TERMS_VERSION. Quem já aceitou
  * a versão antiga vai ver o pedido de aceite de novo no próximo acesso.
  */
-export const TERMS_VERSION = "2026-12-09";
+export const TERMS_VERSION = "2026-12-10";
 export const UPDATED = "9 de dezembro de 2026";
 
 /** Quem responde pelos dados (o "controlador"). */
@@ -65,7 +65,7 @@ export const privacy = (): Section[] => [
   ]]},
   { h: "3. Para que usamos", p: [
     "Só para fazer o Drope One funcionar para você: guardar suas informações, mostrar seus resumos, fazer os cálculos de finanças e as falas do Dropinho, manter sua conta segura e corrigir erros.",
-    "Não vendemos seus dados, não mostramos anúncios e não usamos seu conteúdo para treinar inteligência artificial.",
+    "Não vendemos seus dados e não mostramos anúncios. Nós não usamos seu conteúdo para treinar inteligência artificial; mas leia no item 4 como funciona a IA do mascote e dos agentes.",
     "Base legal (art. 7º da LGPD): execução do serviço que você pediu (contrato), cumprimento de obrigação legal e legítimo interesse para segurança. Dados de saúde ou outros dados sensíveis que você decidir anotar ficam guardados só para você, com base no seu consentimento, que você pode retirar apagando esse conteúdo.",
   ]},
   { h: "4. Com quem os dados passam", p: [
@@ -75,6 +75,7 @@ export const privacy = (): Section[] => [
       "Vercel: hospedagem do site. Pode registrar dados técnicos de acesso em servidores fora do Brasil (por exemplo, EUA), com as garantias de proteção previstas na LGPD.",
       "Fontshare: entrega a fonte das letras do site (recebe só dados técnicos do navegador).",
       "OpenStreetMap/OSRM: quando você planeja uma viagem, mandamos só as coordenadas das cidades de origem e destino para calcular a distância.",
+      "Google Gemini (inteligência artificial): quando você conversa com o mascote ou com os agentes (Drope Fit, Drope Travel, Drope Class), a sua mensagem e um resumo dos seus dados que ajudam a responder (tarefas, compromissos, finanças, pets) vão para a IA do Google. Usamos o plano gratuito do Gemini, no qual o Google pode guardar e usar essas conversas para melhorar os produtos dele, inclusive com leitura por pessoas. Por isso, não escreva na conversa com a IA nada que você não queira compartilhar (como senhas ou documentos). Se a IA do Google não responder, usamos um modelo gratuito pela Vercel, nas mesmas condições.",
       "Microfone: se você usar a voz, o próprio navegador (Google, Apple ou outro) transforma a fala em texto. O Drope One recebe só o texto.",
     ],
     "Também podemos compartilhar dados se uma autoridade exigir por lei.",
