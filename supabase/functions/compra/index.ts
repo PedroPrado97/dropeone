@@ -5,7 +5,7 @@
 // → InfinitePay → volta para /cadastro?order_nsu=…&transaction_nsu=…&slug=… → a pessoa cria a conta.
 // O pagamento é SEMPRE conferido direto na InfinitePay (payment_check); a volta pelo link sozinha não libera nada.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { emailCodigo, emailObrigado } from "./email.ts";
+import { emailAviso, emailCodigo, emailObrigado } from "./email.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -27,7 +27,9 @@ export type Plano = "anual" | "mensal";
 export const preco = (plano: Plano, now = new Date()) => plano === "mensal" ? 2490 : now < PRE_ATE ? 11990 : 17990;
 const NOME: Record<Plano, string> = { anual: "Drope One · plano anual", mensal: "Drope One · plano mensal" };
 /** O plano vai no começo do número do pedido (ex.: "anual-…"), assim não precisa de coluna nova. */
-const planoDe = (order: string): Plano => (order.startsWith("mensal-") ? "mensal" : "anual");
+const planoDe = (order: string): Plano => (/^(renova-)?mensal-/.test(order) ? "mensal" : "anual");
+/** Renovação de quem já tem conta: pedido começa com "renova-" e já nasce ligado à conta (purchases.user_id). */
+const ehRenova = (order: string) => order.startsWith("renova-");
 
 type Ref = { order_nsu?: string; transaction_nsu?: string; slug?: string };
 const okRef = (r: Ref) => [r.order_nsu, r.transaction_nsu, r.slug].every((v) => typeof v === "string" && /^[\w.\-]{1,120}$/.test(v!));
@@ -73,7 +75,14 @@ const sha = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.d
 const novoCodigo = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
 const CODE_MIN = 15, CODE_TRIES = 5;
 /** Até quando o acesso foi pago: anual = 1 ano a partir do lançamento (ou de hoje, o que vier depois); mensal = 1 mês. */
-const ate = (p: Plano) => { const d = new Date(Math.max(Date.now(), Date.parse("2027-01-01T03:00:00Z"))); if (p === "anual") d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1); return d.toISOString().slice(0, 10); };
+const ate = (p: Plano, desde?: string | null) => {
+  const base = Math.max(Date.now(), Date.parse("2027-01-01T03:00:00Z"), desde ? Date.parse(`${desde}T12:00:00Z`) : 0);
+  const d = new Date(base); if (p === "anual") d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
+  return d.toISOString().slice(0, 10);
+};
+const hojeBR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+const diasAte = (dia: string) => Math.round((Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${hojeBR()}T12:00:00Z`)) / 86_400_000);
+const AVISO_DIAS = 5;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -90,14 +99,23 @@ Deno.serve(async (req) => {
 
   switch (b.action) {
     // Cria um link de pagamento só para este pedido, com volta para o cadastro.
-    case "link": {
+    case "link":
+    case "renew_link": {
       const plano: Plano = b.plano === "mensal" ? "mensal" : "anual";
-      const order_nsu = `${plano}-${crypto.randomUUID()}`;
+      // Renovação: precisa estar logado; o pedido já fica preso à conta dessa pessoa.
+      let dono: { id: string; email?: string } | null = null;
+      if (b.action === "renew_link") {
+        const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+        const { data: me } = await db.auth.getUser(token);
+        if (!me?.user) return json({ error: "Entre na sua conta para renovar." }, 401);
+        dono = { id: me.user.id, email: me.user.email };
+      }
+      const order_nsu = `${dono ? "renova-" : ""}${plano}-${crypto.randomUUID()}`;
       const price = preco(plano);
       // Com a chave de API da InfinitePay dá pra desligar o endereço de entrega (produto digital).
       const { data: k } = await db.from("app_secrets").select("value").eq("name", "infinitepay").maybeSingle();
       const apiKey = (k?.value as string | undefined)?.trim();
-      await db.from("purchases").insert({ order_nsu, status: "pending", amount: price });
+      await db.from("purchases").insert({ order_nsu, status: "pending", amount: price, ...(dono ? { user_id: dono.id, email: dono.email } : {}) });
       const cria = (key?: string) => fetch(`${IP}/links`, {
         method: "POST", headers: { "Content-Type": "application/json", ...(key ? { "X-Api-Key": key } : {}) },
         body: JSON.stringify({
@@ -119,7 +137,7 @@ Deno.serve(async (req) => {
     case "check": {
       const c = await confere(b);
       if (!c.paid) return json({ paid: false });
-      return json({ paid: true, used: !!c.row?.used_at });
+      return json({ paid: true, used: !!c.row?.used_at, renew: ehRenova(String(b.order_nsu)) });
     }
     // Passo 1: a pessoa digita só o e-mail. Mandamos um código de 6 dígitos pra ele.
     case "code": {
@@ -184,6 +202,42 @@ Deno.serve(async (req) => {
       const sent = await mandaEmail(email, m.subject, m.html, m.text);
       await db.from("purchases").update({ email_sent: sent.ok, email_error: sent.ok ? null : sent.error }).eq("order_nsu", b.order_nsu);
       return json({ ok: true, email, email_sent: sent.ok });
+    }
+    // Renovação paga: estende a data da conta ligada ao pedido (a partir do vencimento atual, se ainda não venceu).
+    case "renew": {
+      const c = await confere(b);
+      if (!c.paid || !ehRenova(String(b.order_nsu)) || !c.row?.user_id) return json({ error: "Não encontramos esse pagamento." }, 402);
+      const { data: claim } = await db.from("purchases").update({ used_at: new Date().toISOString() })
+        .eq("order_nsu", b.order_nsu).eq("status", "paid").is("used_at", null).select("user_id").maybeSingle();
+      if (!claim) return json({ ok: true, already: true });
+      const { data: u } = await db.auth.admin.getUserById(claim.user_id);
+      if (!u?.user) return json({ error: "Conta não encontrada." }, 404);
+      const plano = planoDe(String(b.order_nsu));
+      const md = u.user.user_metadata ?? {};
+      const paid_until = ate(plano, md.paid_until);
+      await db.auth.admin.updateUserById(u.user.id, { user_metadata: { ...md, plan: plano, paid_until, reminded_for: null } });
+      return json({ ok: true, paid_until, plan: plano });
+    }
+    // Rodado 1x por dia (pg_cron): avisa por e-mail quem vence nos próximos dias. Cada vencimento só recebe 1 aviso.
+    case "remind": {
+      let page = 1, enviados = 0;
+      for (;;) {
+        const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
+        if (error || !data.users.length) break;
+        for (const u of data.users) {
+          const md = u.user_metadata ?? {};
+          const dia = md.paid_until as string | undefined;
+          if (!dia || !u.email || md.reminded_for === dia || u.app_metadata?.role === "admin") continue;
+          const dias = diasAte(dia);
+          if (dias < 0 || dias > AVISO_DIAS) continue;
+          const m = emailAviso({ dias, dia, plano: md.plan === "mensal" ? "mensal" : "anual", site: SITE });
+          const s = await mandaEmail(u.email, m.subject, m.html, m.text);
+          if (s.ok) { enviados++; await db.auth.admin.updateUserById(u.id, { user_metadata: { ...md, reminded_for: dia } }); }
+        }
+        if (data.users.length < 1000) break;
+        page++;
+      }
+      return json({ ok: true, enviados });
     }
     default:
       return json({ error: "Pedido inválido." }, 400);

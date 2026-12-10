@@ -13,6 +13,7 @@ import Boasvindas from "./Boasvindas";
 import Agente, { AgentesHub } from "./Agentes";
 import Aceite, { acceptedTerms } from "./Aceite";
 import Cadastro, { signedUp } from "./Cadastro";
+import Renovar, { querRenovar, vencido } from "./Renovar";
 import { setBotName } from "@/lib/mascote";
 import Pingo from "./Pingo";
 import Pets from "./Pets";
@@ -32,6 +33,8 @@ const PARENT: Partial<Record<ViewKey, ViewKey>> = { agenda: "calendario", revisa
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [renovar, setRenovar] = useState(false);
+  useEffect(() => { setRenovar(querRenovar()); }, []);
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
@@ -43,6 +46,8 @@ export default function App() {
   if (!session) return <Login />;
   if (!acceptedTerms(session)) return <Aceite again={!!session.user.user_metadata?.terms_version} onDone={() => supabase.auth.refreshSession()} />;
   if (!signedUp(session)) return <Cadastro session={session} onDone={() => supabase.auth.refreshSession()} />;
+  // Plano vencido: acesso pausado (os dados continuam guardados). Link do e-mail (?renovar=1) abre a mesma tela.
+  if (vencido(session) || renovar) return <Renovar session={session} onClose={() => { setRenovar(false); history.replaceState(null, "", "/"); }} />;
   return <Shell session={session} />;
 }
 

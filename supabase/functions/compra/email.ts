@@ -108,3 +108,38 @@ export function emailCodigo(o: { code: string; minutos: number }) {
   const text = `Olá! Seu código do Drope One: ${o.code}\n\nVale por ${o.minutos} minutos. Não compartilhe com ninguém. Se não foi você, ignore este e-mail.\n\nDrope Studio · Sua vida organizada.`;
   return { subject, html, text };
 }
+
+/** Aviso de vencimento (alguns dias antes), no mesmo visual. */
+export function emailAviso(o: { dias: number; dia: string; plano: "anual" | "mensal"; site: string }) {
+  const verde = "#3b903e", escuro = "#12312c", claro = "#6dc249";
+  const font = "font-family:'General Sans',Arial,Helvetica,sans-serif;";
+  const [y, m, d] = o.dia.split("-");
+  const quando = o.dias === 0 ? "hoje" : o.dias === 1 ? "amanhã" : `em ${o.dias} dias`;
+  const subject = `Seu Drope One vence ${quando} (${d}/${m})`;
+  const link = `${o.site}/?renovar=1`;
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${subject}</title></head>
+<body style="margin:0;padding:0;background:#eef2ee;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2ee;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;">
+  <tr><td align="center" style="background:${escuro};background-image:linear-gradient(135deg,#12312c 0%,#215733 40%,#3b903e 100%);padding:22px 24px;">
+    <img src="${o.site}/droppex-icon.png" width="44" height="44" alt="" style="display:inline-block;vertical-align:middle;border:0;">
+    <span style="${font}display:inline-block;vertical-align:middle;margin-left:10px;color:#ffffff;font-size:26px;font-weight:700;">Drope One</span>
+  </td></tr>
+  <tr><td style="padding:36px 28px 8px;${font}color:#0a0f0d;">
+    <h1 style="margin:0 0 14px;font-size:30px;line-height:1.2;font-weight:500;">Seu plano vence <strong style="color:${verde};">${quando}.</strong></h1>
+    <p style="margin:0 0 18px;font-size:16px;line-height:1.55;">Seu plano ${o.plano} do <strong>Drope One</strong> vai até <strong>${d}/${m}/${y}</strong>. Renove pra continuar usando sem parar. Se não renovar, o acesso fica pausado, mas <strong>nada é apagado</strong>: ao pagar, tudo volta na hora.</p>
+  </td></tr>
+  <tr><td align="center" style="padding:10px 28px 26px;">
+    <a href="${link}" style="${font}display:inline-block;background:#000000;color:#ffffff;text-decoration:none;font-size:16px;font-weight:600;padding:14px 34px;border-radius:999px;">Renovar agora</a>
+  </td></tr>
+  <tr><td style="padding:0 28px 0;"><div style="border-top:1px solid #dfe5df;"></div></td></tr>
+  <tr><td align="center" style="padding:20px 28px 28px;${font}font-size:13px;line-height:1.6;color:#0a0f0d;">
+    Dúvidas? <a href="mailto:dropeone@dropestudio.com.br" style="color:${verde};font-weight:700;">dropeone@dropestudio.com.br</a>
+  </td></tr>
+  <tr><td align="center" style="background:${escuro};padding:18px 24px;${font}color:#ffffff;">
+    <span style="font-size:15px;font-weight:700;">Drope Studio</span><span style="color:${claro};font-size:13px;">&nbsp;·&nbsp;Sua vida organizada.</span>
+  </td></tr>
+</table></td></tr></table></body></html>`;
+  const text = `Seu plano ${o.plano} do Drope One vence ${quando} (${d}/${m}/${y}).\nRenove aqui: ${link}\nSe não renovar, o acesso fica pausado, mas nada é apagado.\n\nDrope Studio`;
+  return { subject, html, text };
+}

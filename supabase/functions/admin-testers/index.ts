@@ -116,6 +116,8 @@ Deno.serve(async (req) => {
           active: !u.banned_until || new Date(u.banned_until) < new Date(),
           created_at: u.created_at,
           last_sign_in_at: u.last_sign_in_at ?? null,
+          plan: (u.user_metadata?.plan as string) || null,
+          paid_until: (u.user_metadata?.paid_until as string) || null,
         }))
         .sort((a, b) => Number(b.admin) - Number(a.admin) || b.created_at.localeCompare(a.created_at));
       return json({ users });
