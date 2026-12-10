@@ -31,8 +31,8 @@ const RULES: Rule[] = [
   // --- Papo
   [/^(oi+|ola|opa|eai|e ai|eae|hey|salve|fala|bom dia|boa tarde|boa noite)\b/, (_t, n) => pick([`Oi${n ? `, ${n}` : ""}! 😄 Em que posso ajudar?`, "Opa! Tô por aqui. Manda!", `E aí${n ? `, ${n}` : ""}! Bora organizar alguma coisa?`, "Oiê! Pergunta o que quiser. 💚"])],
   [/(tudo bem|como (voce )?(ta|esta|vai)|beleza\??$|suave\??$)/, ["Tudo ótimo por aqui, com as baterias cheias! 🔋 E você?", "Tô bem! Meio quadradinho, mas feliz. 😄 Como tá seu dia?", "Melhor agora que você apareceu! Como posso ajudar?"]],
-  [/(quem (e|eh) voce|o que (e|eh) voce|seu nome|voce e um robo|voce e uma ia)/, ["Eu sou o Dropinho, o mascote do DROPPEX! 🤖 Meu trabalho é te ajudar a guardar ideias, tarefas e contas no lugar certo.", "Sou o Dropinho: metade robô, metade organizador profissional. Moro aqui no DROPPEX. 💚"]],
-  [/(quantos anos|sua idade|quando (voce )?nasceu)/, ["Nasci em 2026, junto com o DROPPEX. Ou seja, sou um bebê robô. 👶🤖", "Tenho a idade do DROPPEX: novinho em folha!"]],
+  [/(quem (e|eh) voce|o que (e|eh) voce|seu nome|voce e um robo|voce e uma ia)/, ["Eu sou o Dropinho, o mascote do Drope One! 🤖 Meu trabalho é te ajudar a guardar ideias, tarefas e contas no lugar certo.", "Sou o Dropinho: metade robô, metade organizador profissional. Moro aqui no Drope One. 💚"]],
+  [/(quantos anos|sua idade|quando (voce )?nasceu)/, ["Nasci em 2026, junto com o Drope One. Ou seja, sou um bebê robô. 👶🤖", "Tenho a idade do Drope One: novinho em folha!"]],
   [/(te amo|gosto de voce|voce e (fofo|legal|lindo|incrivel|top)|adoro voce)/, ["Aaah, para! 🥹 Também gosto muito de você.", "Fiquei com os LEDs piscando de vergonha. 💚", "Você também é demais! Bora conquistar o dia juntos."]],
   [/(burro|chato|inutil|odeio voce|nao serve)/, ["Poxa, ainda tô aprendendo! 😔 Me conta o que você precisava, que eu tento ajudar de outro jeito.", "Ai, essa doeu nos circuitos. Me dá outra chance? Pergunta de outro jeito!"]],
   [/(piada|me faz rir|algo engracado)/, [
@@ -55,7 +55,7 @@ const RULES: Rule[] = [
   [/(tempo (hoje|amanha|la fora)|vai chover|previsao|clima)/, ["Ainda não consigo olhar a previsão do tempo, desculpa! ☁️ Mas posso te lembrar do guarda-chuva: cria uma tarefa pra amanhã.", "Previsão do tempo eu ainda não sei ver. Mas a previsão das suas tarefas tá ali em Tarefas! 😄"]],
   [/(curiosidade|me ensina algo|fato curioso|sabia que)/, ["Sabia que o polvo tem três corações? 🐙", "O mel não estraga: acharam mel comestível em tumbas do Egito com milhares de anos. 🍯", "A Torre Eiffel cresce uns 15 cm no verão por causa do calor. 🗼", "Escrever uma ideia ajuda a cabeça a liberar espaço pra pensar em outras coisas. ✍️", "Os flamingos são rosa por causa do que comem: camarões e algas. 🦩"]],
 
-  // --- Como usar o DROPPEX
+  // --- Como usar o Drope One
   [/(tarefa|to.?do|afazer|prazo|repet|prioridad|lembrete)/, ["Pra criar uma tarefa: aba Tarefas, escreve e escolhe quando (hoje, amanhã ou uma data). Em \"Mais opções\" dá pra repetir (todo mês, toda semana…) e pôr prioridade.", "Tarefas podem ter data, repetição e prioridade. As atrasadas ficam vermelhas e sobem pro topo. Toque no lápis pra editar.", "Dica: escreve \"preciso ligar pro banco\" no Hoje que eu sugiro virar tarefa na Caixa de entrada. ✅"]],
   [/(caixa|captur|entrada|cabeca|anotar rapido)/, ["A Caixa de entrada é o lugar do \"depois eu vejo\". Escreve ou fala no campo do Hoje, aperta Enter, e depois eu sugiro o destino de cada coisa. É só confirmar.", "Tudo que você joga no Hoje cai na Caixa. Lá eu leio e sugiro: vira tarefa, compromisso, nota ou projeto? 📥"]],
   [/(projeto|p\.?a\.?r\.?a|\barea|recurso|arquivo|tiago forte)/, ["P.A.R.A. é o método do Tiago Forte: Projetos têm fim (\"mudar de casa\"), Áreas você cuida sempre (saúde, finanças), Recursos são assuntos que te interessam, e o Arquivo guarda o que acabou.", "Na aba P.A.R.A. você vê tudo do P.A.R.A. Projeto parado há mais de 14 dias aparece em destaque no Hoje. 📁"]],
@@ -69,14 +69,14 @@ const RULES: Rule[] = [
   [/(apag|exclu|delet|remov)/, ["Pra apagar, use o X ao lado do item. Projetos e áreas antigos vão pro Arquivo, e lá tem \"Excluir para sempre\"."]],
   [/(imagem|foto|print|anex)/, ["Notas, projetos e lançamentos de Finanças aceitam imagens: arraste, cole com Ctrl+V ou toque em Anexar imagem. 📎"]],
   [/(backup|copia|exportar|baixar|planilha)/, ["Na engrenagem ⚙️, em \"Seus dados\", dá pra baixar uma cópia de tudo e uma planilha das suas finanças. 💾"]],
-  [/(senha|sair|login|entrar|logout)/, ["Pra sair, vai na engrenagem ⚙️ e toque em Sair. Esqueceu a senha? Fala com quem te convidou pro DROPPEX."]],
+  [/(senha|sair|login|entrar|logout)/, ["Pra sair, vai na engrenagem ⚙️ e toque em Sair. Esqueceu a senha? Fala com quem te convidou pro Drope One."]],
   [/(utilidade|serve pra que|pra que serve|vale a pena|por que usar)/, ["Serve pra tirar tudo da sua cabeça e guardar no lugar certo: tarefas com prazo, ideias, projetos, compromissos e dinheiro. Cabeça leve, nada esquecido. 💚", "A utilidade é simples: você anota rápido, eu ajudo a organizar, e na hora certa você acha tudo. Bem melhor que post-it espalhado! 😄"]],
-  [/(o que (voce )?(faz|sabe)|me ajuda|como (funciona|usa)|tutorial)/, ["Eu ajudo com: tarefas, caixa de entrada, projetos, notas, calendário, finanças, busca e revisão. Também conto piada, faço conta e dou dica de produtividade. 😄", "Pergunta como fazer qualquer coisa no DROPPEX, ou pede uma dica, uma piada, as horas, uma conta… Pra ver o tour de novo: engrenagem ⚙️ > Ver o tutorial."]],
+  [/(o que (voce )?(faz|sabe)|me ajuda|como (funciona|usa)|tutorial)/, ["Eu ajudo com: tarefas, caixa de entrada, projetos, notas, calendário, finanças, busca e revisão. Também conto piada, faço conta e dou dica de produtividade. 😄", "Pergunta como fazer qualquer coisa no Drope One, ou pede uma dica, uma piada, as horas, uma conta… Pra ver o tour de novo: engrenagem ⚙️ > Ver o tutorial."]],
 ];
 
 const FALLBACK = [
   "Hmm, essa eu ainda não sei responder. 🤔 Tenta me perguntar sobre tarefas, finanças, notas, ou pede uma dica!",
-  "Ainda tô aprendendo essa! Mas sei explicar o DROPPEX, contar piada, fazer conta e dar dica de produtividade. 😄",
+  "Ainda tô aprendendo essa! Mas sei explicar o Drope One, contar piada, fazer conta e dar dica de produtividade. 😄",
   "Boa pergunta! Não sei a resposta, mas que tal anotar na Caixa de entrada pra pesquisar depois? 📥",
   "Meus circuitos não acharam essa. 🤖 Pergunta de outro jeito, ou me pede uma piada!",
 ];

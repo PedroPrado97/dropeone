@@ -16,13 +16,13 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 
 /** Baixa tudo da pessoa num arquivo .json (as imagens ficam de fora; vai só a lista delas). */
 export async function exportAll(): Promise<string | null> {
-  const out: Record<string, unknown> = { app: "DROPPEX", exported_at: new Date().toISOString() };
+  const out: Record<string, unknown> = { app: "Drope One", exported_at: new Date().toISOString() };
   for (const t of TABLES) {
     const { data, error } = await supabase.from(t).select("*");
     if (error && !/does not exist|schema cache/i.test(error.message)) return error.message;
     out[t] = data ?? [];
   }
-  download(`droppex-copia-${stamp()}.json`, JSON.stringify(out, null, 2), "application/json");
+  download(`drope-one-copia-${stamp()}.json`, JSON.stringify(out, null, 2), "application/json");
   return null;
 }
 
@@ -39,6 +39,6 @@ export async function exportFinanceCsv(): Promise<string | null> {
   for (const t of data ?? []) {
     rows.push([t.date.split("-").reverse().join("/"), t.kind === "income" ? "Receita" : "Despesa", String(Number(t.amount)).replace(".", ","), q(t.description), q(t.category), q(name.get(t.account_id) ?? ""), t.scope === "trabalho" ? "Trabalho" : "Pessoal"].join(";"));
   }
-  download(`droppex-financas-${stamp()}.csv`, "﻿" + rows.join("\r\n"), "text/csv;charset=utf-8");
+  download(`drope-one-financas-${stamp()}.csv`, "﻿" + rows.join("\r\n"), "text/csv;charset=utf-8");
   return null;
 }

@@ -81,7 +81,7 @@ function Shell({ session }: { session: Session }) {
 
   const theme = store.data.profile?.palette === "dark" ? "dark" : "light";
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
-  const brand = "DROPPEX";
+  const brand = "Drope One";
   useEffect(() => { document.title = brand; }, [brand]);
 
   const go = (v: ViewKey) => { location.hash = v; };
