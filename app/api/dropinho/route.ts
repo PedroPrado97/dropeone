@@ -8,7 +8,7 @@ import { brYmd, cleanTimes } from "@/lib/petsched";
 
 /** Conversa com o Dropinho usando IA de verdade (Vercel AI Gateway). Lê os dados da pessoa (com a chave dela, então
  * só enxerga o que é dela) e pode criar tarefas, compromissos, notas e lançamentos. Mesmo limite diário dos agentes. */
-const MODEL = process.env.DROPINHO_MODEL || process.env.AI_GATEWAY_MODEL || "anthropic/claude-haiku-5.5";
+const MODEL = process.env.DROPINHO_MODEL || process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free";
 const DAILY = Number(process.env.AGENTES_DAILY_LIMIT || 20);
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -251,7 +251,7 @@ export async function POST(req: Request) {
 
   try {
     const { text } = await generateText({
-      model: MODEL, instructions: dropinhoSystem(summary, nowLabel), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 1200,
+      model: MODEL, instructions: dropinhoSystem(summary, nowLabel), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
       providerOptions: { gateway: { user: u.user.id, tags: ["dropinho"] } },
     });
     return Response.json({ text: text || (made.length ? "Prontinho! ✅" : "Hmm, me perdi aqui. Pode repetir?"), made, left: Math.max(0, DAILY - Number(used)) });

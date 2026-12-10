@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { AGENTS, systemFor, type AgentKind } from "@/lib/agentes";
 
 /** Agentes com IA de verdade (Vercel AI Gateway). Só para quem está logado, com limite de perguntas por dia. */
-const MODEL = process.env.AI_GATEWAY_MODEL || "anthropic/claude-haiku-5.5";
+const MODEL = process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free";
 const DAILY = Number(process.env.AGENTES_DAILY_LIMIT || 20);
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
       today: String(body.today || new Date().toISOString().slice(0, 10)).slice(0, 40),
     });
     const { text } = await generateText({
-      model: MODEL, instructions, messages, maxOutputTokens: kind === "viagens" ? 3000 : 2200,
+      model: MODEL, instructions, messages, maxOutputTokens: 9000,
       providerOptions: { gateway: { user: u.user.id, tags: ["agente", kind] } },
     });
     return Response.json({ text, left: Math.max(0, DAILY - Number(used)) });
