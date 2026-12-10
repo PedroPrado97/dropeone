@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import AdminIA from "./AdminIA";
 import { isUserLogin, isUsername, loginLabel, toLoginEmail } from "@/lib/login";
 
 type Tester = { id: string; email: string; name: string; admin: boolean; active: boolean; created_at: string; last_sign_in_at: string | null };
@@ -32,6 +33,7 @@ export default function Admin({ say }: { say: (m: string) => void }) {
   const [pass, setPass] = useState(newPassword);
   const [busy, setBusy] = useState("");
   const [done, setDone] = useState<{ name: string; email: string; pass: string } | null>(null);
+  const [usage, setUsage] = useState<Record<string, number>>({});
 
   const load = useCallback(async () => {
     try { setList((await call<{ users: Tester[] }>({ action: "list" })).users); setErr(""); }
@@ -74,7 +76,8 @@ export default function Admin({ say }: { say: (m: string) => void }) {
 
   return (
     <section>
-      <div className="top"><div><h2>Admin</h2><p>Só você vê esta aba. Cadastre quem vai testar o Drope One. Cada pessoa vê apenas os próprios dados.</p></div></div>
+      <div className="top"><div><h2>Admin</h2><p>Só você vê esta aba. Cuide da inteligência artificial e cadastre quem vai testar o Drope One. Cada pessoa vê apenas os próprios dados.</p></div></div>
+      <div className="grid" style={{ marginBottom: 12 }}><AdminIA say={say} onUsage={setUsage} /></div>
       <div className="grid">
         <form className="box" onSubmit={create}>
           <h3>Novo testador</h3><p>Use um nome de usuário ou o e-mail da pessoa. A conta já nasce pronta; depois é só mandar o recado com a senha.</p>
@@ -110,7 +113,7 @@ export default function Admin({ say }: { say: (m: string) => void }) {
           {testers.map((t) => (
             <div key={t.id} className="row" style={t.active ? undefined : { opacity: 0.6 }}>
               <div className="grow">{t.name || loginLabel(t.email)} <span className={`tag ${t.active ? "ok" : ""}`}>{t.active ? "Ativo" : "Desativado"}</span>
-                <small>{isUserLogin(t.email) ? "usuário " : ""}{loginLabel(t.email)} · criado em {when(t.created_at)} · último acesso: {when(t.last_sign_in_at)}</small>
+                <small>{isUserLogin(t.email) ? "usuário " : ""}{loginLabel(t.email)} · criado em {when(t.created_at)} · último acesso: {when(t.last_sign_in_at)}{usage[t.id] ? ` · IA hoje: ${usage[t.id]}` : ""}</small>
               </div>
               <button className="chip" disabled={busy === t.id} onClick={() => act(t, "password")}>Nova senha</button>
               <button className="chip" disabled={busy === t.id} onClick={() => act(t, t.active ? "deactivate" : "activate")}>{t.active ? "Desativar" : "Reativar"}</button>

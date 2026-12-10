@@ -1,4 +1,5 @@
-import { generateText, jsonSchema, stepCountIs, tool } from "ai";
+import { jsonSchema, stepCountIs, tool } from "ai";
+import { aiConf, runAI } from "@/lib/ia";
 import { createClient } from "@supabase/supabase-js";
 import { catsFor, type Account, type Tx } from "@/lib/finance";
 import type { Debt, PlanGoal, Recurring } from "@/lib/plan";
@@ -8,8 +9,6 @@ import { brYmd, cleanTimes } from "@/lib/petsched";
 
 /** Conversa com o Dropinho usando IA de verdade (Vercel AI Gateway). Lê os dados da pessoa (com a chave dela, então
  * só enxerga o que é dela) e pode criar tarefas, compromissos, notas e lançamentos. Mesmo limite diário dos agentes. */
-const MODEL = process.env.DROPINHO_MODEL || process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free";
-const DAILY = Number(process.env.AGENTES_DAILY_LIMIT || 20);
 
 type Msg = { role: "user" | "assistant"; content: string };
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -39,6 +38,9 @@ export async function POST(req: Request) {
   const now = localStr ? new Date(localStr) : new Date(new Date().toLocaleString("en-US", { timeZone: tz }));
   const offset = offsetOf(tz, new Date());
 
+  // Limite do dia e configuração da IA primeiro (rápido, fica guardado), depois os dados todos de uma vez.
+  const conf = await aiConf(req, token);
+  const DAILY = conf.daily;
   const { data: used, error: limErr } = await sb.rpc("ai_bump", { lim: DAILY });
   if (limErr) { console.error("dropinho limite", limErr.message); return fail("Não consegui falar com o banco agora.", 503); }
   if (used === -1) return Response.json({ limit: true, left: 0 });
@@ -250,9 +252,9 @@ export async function POST(req: Request) {
   };
 
   try {
-    const { text } = await generateText({
-      model: MODEL, instructions: dropinhoSystem(summary, nowLabel, u.user.user_metadata?.bot_name as string | undefined), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
-      providerOptions: { gateway: { user: u.user.id, tags: ["dropinho"] } },
+    const { text } = await runAI(conf, {
+      instructions: dropinhoSystem(summary, nowLabel, u.user.user_metadata?.bot_name as string | undefined), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
+      userId: u.user.id, tags: ["dropinho"], canRetry: () => made.length === 0,
     });
     return Response.json({ text: text || (made.length ? "Prontinho! ✅" : "Hmm, me perdi aqui. Pode repetir?"), made, left: Math.max(0, DAILY - Number(used)) });
   } catch (e) {

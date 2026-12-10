@@ -1,11 +1,10 @@
-import { generateText } from "ai";
+import { aiConf, runAI } from "@/lib/ia";
 import { createClient } from "@supabase/supabase-js";
 import { AGENTS, systemFor, type AgentKind } from "@/lib/agentes";
 import { destinoDe, lugaresReais, lugaresTexto } from "@/lib/lugaresReais";
 
-/** Agentes com IA de verdade (Vercel AI Gateway). Só para quem está logado, com limite de perguntas por dia. */
-const MODEL = process.env.AI_GATEWAY_MODEL || "nvidia/nemotron-3.5-lightning-free";
-const DAILY = Number(process.env.AGENTES_DAILY_LIMIT || 20);
+/** Agentes com IA de verdade (Gemini se houver chave no Admin, senão o modelo grátis). Só para quem está logado,
+ * com limite de perguntas por dia (o Drope muda o limite no Admin). */
 
 type Msg = { role: "user" | "assistant"; content: string };
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -29,6 +28,8 @@ export async function POST(req: Request) {
   if (!messages.length || messages[messages.length - 1].role !== "user") return fail("Não entendi a mensagem, pode mandar de novo?", 400);
 
   // Conta a pergunta e barra quem passou do limite do dia (função no banco; a pessoa não mexe no contador).
+  const conf = await aiConf(req, token);
+  const DAILY = conf.daily;
   const { data: used, error: limErr } = await sb.rpc("ai_bump", { lim: DAILY });
   if (limErr) { console.error("agente limite", limErr.message); return fail("Não consegui falar com o banco agora.", 503); }
   if (used === -1) return Response.json({ text: `Hoje você já usou as ${DAILY} perguntas do dia. 😅 Amanhã eu volto com tudo! Enquanto isso, dá pra salvar o que conversamos em Notas.`, limit: true, left: 0 });
@@ -49,10 +50,7 @@ export async function POST(req: Request) {
       const real = dest ? await lugaresReais(dest) : null;
       if (real) sys += "\n\n" + lugaresTexto(real);
     }
-    const { text } = await generateText({
-      model: MODEL, instructions: sys, messages, maxOutputTokens: 9000,
-      providerOptions: { gateway: { user: u.user.id, tags: ["agente", kind] } },
-    });
+    const { text } = await runAI(conf, { instructions: sys, messages, maxOutputTokens: 9000, userId: u.user.id, tags: ["agente", kind] });
     return Response.json({ text, left: Math.max(0, DAILY - Number(used)) });
   } catch (e) {
     console.error("agente ia", e);
