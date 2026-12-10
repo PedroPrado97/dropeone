@@ -904,3 +904,48 @@ form.mini-f .rd-wrap{flex:1 1 120px}form.mini-f .rd-btn{height:40px;font-size:14
 .langs .sw span { font-size: 1.1em; line-height: 1; }
 .langs.compact { justify-content: flex-end; gap: 6px; margin: -6px 0 4px; }
 .langs.compact .sw { padding: 4px 10px; font-size: 13px; min-height: 0; }
+
+/* ---- Vidro e movimento (dez/2026): fundo com brilho verde bem suave, cartões de vidro fosco, telas que entram deslizando ---- */
+:root{--glass:light-dark(rgb(255 255 255/.62),rgb(14 22 18/.58));--glass-hi:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.08));--glass-line:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.09));--glass-sh:0 1px 0 var(--glass-hi) inset,0 10px 30px -14px rgb(18 49 44/.18),0 2px 6px -2px rgb(18 49 44/.06);--ease:cubic-bezier(.22,.8,.24,1)}
+body{background:light-dark(#f6f8f6,#030705)}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(38% 34% at 88% 6%,light-dark(#6dc24947,#6dc2491f),transparent 70%),radial-gradient(34% 40% at 6% 96%,light-dark(#3b903e2e,#3b903e1a),transparent 70%),radial-gradient(30% 30% at 55% 55%,light-dark(#ffffffcc,transparent),transparent 70%);
+  animation:glow 22s ease-in-out infinite alternate}
+@keyframes glow{to{transform:translate(-3%,2%) scale(1.06)}}
+/* Cartões: vidro fosco (o fundo verde aparece borrado por trás). O borrado fica num ::before para não prender janelas (modal) que moram dentro do cartão. */
+.box,.qcard,.ag-card,.pet-card,.w-box{position:relative}
+.box:not(.payday),.qcard,.ag-card,.pet-card,.w-box{background:var(--glass);border-color:var(--glass-line);box-shadow:var(--glass-sh)}
+.box::before,.qcard::before,.ag-card::before,.pet-card::before,.w-box::before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}
+.card,.kpi:not(.dark),.cap,.search,.nv{background:var(--glass);border-color:var(--glass-line);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:var(--glass-sh)}
+.row,.mini,.pl-row,.hit,.dest{background:light-dark(rgb(255 255 255/.78),rgb(14 22 18/.7));border-color:var(--glass-line);box-shadow:0 1px 0 var(--glass-hi) inset,0 6px 18px -12px rgb(18 49 44/.16)}
+.box,.card,.kpi,.qcard,.ag-card,.pet-card,.row,.mini{transition:transform .35s var(--ease),box-shadow .35s var(--ease),border-color .3s,background .3s}
+.box:not(.payday):hover,.kpi:not(.dark):hover,.qcard:hover,.ag-card:hover,.pet-card:hover,.row:hover{box-shadow:0 1px 0 var(--glass-hi) inset,0 18px 40px -18px rgb(18 49 44/.28),0 0 0 1px #6dc24940}
+.cap:focus-within{background:light-dark(rgb(255 255 255/.9),rgb(14 22 18/.85))}
+/* Menu lateral e barra do topo: vidro */
+.dmenu,header{background:light-dark(rgb(255 255 255/.6),rgb(5 10 8/.6));-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border-color:var(--glass-line)}
+.dmenu-nav a,.dmenu-bot a{transition:color .25s,background .25s,transform .3s var(--ease)}
+.dmenu-nav a:hover,.dmenu-bot a:hover{transform:translateX(3px);background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.05))}
+.dmenu-nav a[aria-current],.dmenu-bot a[aria-current]{background:light-dark(rgb(255 255 255/.85),rgb(109 194 73/.12));box-shadow:0 1px 0 var(--glass-hi) inset,0 6px 16px -8px #3b903e55,inset 3px 0 0 var(--fill)}
+.dmenu-veil{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+/* Janelas (modal) e avisos: fundo borrado e entrada suave */
+.modal{background:rgb(10 20 16/.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:fade .25s ease}
+.modal>div,.modal>form{background:light-dark(rgb(255 255 255/.9),rgb(14 22 18/.9));border:1px solid var(--glass-line);box-shadow:0 30px 80px -20px rgb(0 0 0/.35);animation:pop .4s var(--ease)}
+#toast{background:rgb(10 15 13/.82);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 14px 34px -10px rgb(0 0 0/.4);transition:transform .45s var(--ease),opacity .3s}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}}
+/* Troca de tela: o conteúdo sobe e aparece; listas e cartões entram um depois do outro */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+main>:not(footer){animation:rise .55s var(--ease) backwards}
+main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}
+.cards>*,.grid>*,.list>*,.cols>*{animation:rise .5s var(--ease) backwards}
+.cards>:nth-child(2),.grid>:nth-child(2),.list>:nth-child(2),.cols>:nth-child(2){animation-delay:.04s}
+.cards>:nth-child(3),.grid>:nth-child(3),.list>:nth-child(3),.cols>:nth-child(3){animation-delay:.08s}
+.cards>:nth-child(4),.grid>:nth-child(4),.list>:nth-child(4),.cols>:nth-child(4){animation-delay:.12s}
+.cards>:nth-child(5),.grid>:nth-child(5),.list>:nth-child(5){animation-delay:.16s}
+.cards>:nth-child(6),.grid>:nth-child(6),.list>:nth-child(6){animation-delay:.2s}
+.cards>:nth-child(7),.grid>:nth-child(7),.list>:nth-child(7){animation-delay:.24s}
+.cards>:nth-child(n+8),.grid>:nth-child(n+8),.list>:nth-child(n+8){animation-delay:.28s}
+/* Abas/chips: brilho de vidro na escolhida */
+.chip.on{box-shadow:0 1px 0 var(--glass-hi) inset,0 6px 16px -10px #3b903e66}
+.chip{background:light-dark(rgb(255 255 255/.55),transparent)}
+@media(prefers-reduced-motion:reduce){body::before,main>*,.cards>*,.grid>*,.list>*,.cols>*,.modal,.modal>div,.modal>form{animation:none!important}.dmenu-nav a:hover{transform:none}}
