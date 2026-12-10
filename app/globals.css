@@ -851,3 +851,16 @@ form.mini-f .rd-wrap{flex:1 1 120px}form.mini-f .rd-btn{height:40px;font-size:14
 .ag-aviso p{margin:0;padding-left:32px;font-size:12.5px;line-height:1.5;color:inherit}
 .ag-rich a{color:var(--acc);font-weight:600}
 @media(max-width:760px){.agente .top{flex-direction:column;gap:10px}.ag-side{align-items:stretch;flex-basis:auto;width:100%}.ag-side .ghost{align-self:flex-start}}
+/* Cadastro do primeiro acesso (components/Cadastro.tsx) */
+.cadastro form{width:min(440px,100%)}
+.cad-fld{display:grid;gap:6px}
+.cad-fld>span{font-size:14px;font-weight:600}
+.cad-fld small{font-weight:400;color:var(--mute)}
+.cad-bot{display:flex;gap:12px;align-items:center;margin-top:8px;padding-top:14px;border-top:1px solid var(--line)}
+.cad-bot strong{display:block;font-size:16px}
+.cad-bot small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+.cad-robot{width:64px;height:64px;flex:none;position:relative}
+.cad-robot .dropinho{width:100%;height:100%}
+.cad-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cad-prev{font-size:14px;font-style:italic}
+.cad-prev b{color:var(--acc);font-style:normal}

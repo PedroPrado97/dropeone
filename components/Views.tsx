@@ -25,6 +25,7 @@ import { useAttachmentCounts } from "@/lib/attachments";
 import { isRich } from "@/lib/plano";
 import PlanoCard from "./Plano";
 import { DateWheel, TimeWheel } from "./Roda";
+import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName, useBotName } from "@/lib/mascote";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
@@ -53,6 +54,7 @@ const upcoming = (events: CalEvent[], days: number) => {
 
 /* ---------------- Hoje ---------------- */
 export function Hoje({ store, go, say }: P) {
+  const bot = useBotName();
   const { data } = store;
   const now = new Date();
   const h = now.getHours();
@@ -97,7 +99,7 @@ export function Hoje({ store, go, say }: P) {
           <span>{stale.length ? `${stale.length === 1 ? "Um projeto está parado" : `${stale.length} projetos estão parados`} há mais de ${STALE} dias.` : "Nenhum projeto parado."}</span>
         </p>
         <Capture store={store} say={say} />
-        <a className="chat-cta" href="#conversar">💬 Conversar com o Dropinho <small>pergunte qualquer coisa, agora com IA</small></a>
+        <a className="chat-cta" href="#conversar">💬 Conversar com o {bot} <small>pergunte qualquer coisa, agora com IA</small></a>
         <button className="alert" onClick={() => go(stale.length ? "projetos" : "revisao")}>
           {stale.length
             ? <><strong>Parados</strong><span>{stale.length} {stale.length === 1 ? "projeto" : "projetos"}. O mais antigo está há {oldest} dias sem movimento.</span></>
@@ -774,15 +776,38 @@ export function Revisao({ store, go }: P) {
 /* ---------------- Ajustes ---------------- */
 export function Ajustes({ store, session, say, isAdmin }: P) {
   const p = store.data.profile;
-  const [name, setName] = useState(p?.display_name ?? "");
+  const bot = useBotName();
+  const md = session.user.user_metadata ?? {};
+  const split = (p?.display_name ?? "").trim().split(/\s+/);
+  const [first, setFirst] = useState<string>(md.first_name || split[0] || "");
+  const [last, setLast] = useState<string>(md.last_name || split.slice(1).join(" ") || "");
+  const [birth, setBirth] = useState<string>(md.birth_date || "");
+  const [botN, setBotN] = useState<string>(bot);
+  const age = ageFrom(birth);
+  const year = new Date().getFullYear();
+  async function saveMe(e: React.FormEvent) {
+    e.preventDefault();
+    const f = first.replace(/\s+/g, " ").trim(), l = last.replace(/\s+/g, " ").trim(), b = cleanBotName(botN) || DEFAULT_BOT;
+    if (!f) return say("Escreva seu nome");
+    const full = [f, l].filter(Boolean).join(" ");
+    const { error } = await supabase.auth.updateUser({ data: { first_name: f, last_name: l, name: full, birth_date: birth || null, bot_name: b } });
+    if (error) return say("Não consegui salvar. Tente de novo.");
+    store.saveProfile({ display_name: full }); setBotName(b); setBotN(b); say("Salvo");
+  }
   return (
     <section>
       <Top title="Ajustes" sub="Seu nome, o tema e a sua conta." />
       <div className="grid">
-        <form className="box" onSubmit={(e) => { e.preventDefault(); store.saveProfile({ display_name: name.trim() || null }); say("Salvo"); }}>
-          <h3>Seu nome</h3><p>Como o Dropinho chama você.</p>
+        <form className="box" onSubmit={saveMe}>
+          <h3>Seus dados de cadastro</h3><p>Como o {bot} chama você.</p>
           <div style={{ display: "grid", gap: 8 }}>
-            <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" aria-label="Seu nome" />
+            <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder="Nome" aria-label="Nome" maxLength={40} />
+            <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder="Sobrenome" aria-label="Sobrenome" maxLength={60} />
+            <span style={{ fontSize: 14, color: "var(--mute)" }}>Data de nascimento{age != null && ` (${age} anos)`}</span>
+            <DateWheel value={birth} onChange={setBirth} label="Data de nascimento" placeholder="Escolher" fromYear={year - 100} toYear={year}
+              startAt={`${year - 25}-01-01`} max={new Date().toISOString().slice(0, 10)} />
+            <span style={{ fontSize: 14, color: "var(--mute)", marginTop: 6 }}>Nome do seu mascote</span>
+            <input className="field" value={botN} onChange={(e) => setBotN(e.target.value)} placeholder="Ex.: Dropinho" aria-label="Nome do mascote" maxLength={20} />
             <button className="btn">Salvar</button>
           </div>
         </form>
@@ -804,7 +829,7 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           </select>
           <h3 style={{ marginTop: 18 }}>Sua cidade</h3><p>O Calendário mostra os feriados do seu estado e da sua cidade.</p>
           <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? "Cidade salva" : "Cidade tirada"); }} />
-          <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do Dropinho de novo</a></p>
+          <p style={{ marginTop: 12 }}><a href="#tutorial">Ver o tutorial do {bot} de novo</a></p>
         </div>
         <Lembretes say={say} />
         <div className="box">

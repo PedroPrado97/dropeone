@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { useBotName } from "@/lib/mascote";
 import Icon from "./Icon";
 import type { ViewKey } from "./App";
 
@@ -63,6 +64,7 @@ type Props = {
 
 /** No computador: coluna fixa à esquerda. No celular: gaveta que abre pelo botão ☰. */
 export default function Menu({ lit, view, open, close, isAdmin, inboxCount, brand, search }: Props) {
+  const bot = useBotName();
   const ref = useRef<HTMLElement>(null);
   // Gaveta aberta: Esc fecha e o foco vai para dentro dela.
   useEffect(() => {
@@ -88,7 +90,7 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
         <nav className="dmenu-nav" aria-label="Seções">
           {MENU.map((g) => (
             <div className="dmenu-g" key={g.title}>
-              <p>{g.title}</p>
+              <p>{g.title === "Dropinho" ? bot : g.title}</p>
               {g.items.map((it) => (
                 <a key={it.key} href={`#${it.key}`} onClick={close} aria-current={it.key === lit ? "page" : undefined}>
                   <Icon n={it.icon} /><span>{it.label}</span>

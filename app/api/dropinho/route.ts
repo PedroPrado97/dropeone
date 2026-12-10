@@ -251,7 +251,7 @@ export async function POST(req: Request) {
 
   try {
     const { text } = await generateText({
-      model: MODEL, instructions: dropinhoSystem(summary, nowLabel), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
+      model: MODEL, instructions: dropinhoSystem(summary, nowLabel, u.user.user_metadata?.bot_name as string | undefined), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
       providerOptions: { gateway: { user: u.user.id, tags: ["dropinho"] } },
     });
     return Response.json({ text: text || (made.length ? "Prontinho! ✅" : "Hmm, me perdi aqui. Pode repetir?"), made, left: Math.max(0, DAILY - Number(used)) });

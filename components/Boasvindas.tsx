@@ -7,6 +7,7 @@ import { answer } from "@/lib/ajuda";
 import { isRich } from "@/lib/plano";
 import { supabase } from "@/lib/supabase";
 import Dropinho from "./Dropinho";
+import { useBotName, withBot } from "@/lib/mascote";
 import Icon from "./Icon";
 
 type Msg = { from: "bot" | "me"; text: string };
@@ -15,6 +16,7 @@ type Step = "espera" | "nome" | "perfil" | "areas" | "tour" | "duvidas";
 /** Conversa com o Dropinho: boas-vindas (nome e perfil), áreas prontas e o tutorial. Pode pular a qualquer hora. */
 export default function Boasvindas({ store, onlyTour, chat, close }: { store: Store; onlyTour?: boolean; chat?: boolean; close: () => void }) {
   const p = store.data.profile;
+  const botName = useBotName();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [step, setStep] = useState<Step>(chat ? "duvidas" : onlyTour ? "tour" : "espera");
   const [typing, setTyping] = useState(false);
@@ -57,7 +59,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
-      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no Drope One! 🎉 Eu sou o Dropinho, seu parceiro de organização.`,
+      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no Drope One! 🎉 Eu sou o ${botName}, seu parceiro de organização.`,
       "Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima.",
       "A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌",
       known ? "Primeiro, me conta: o que melhor descreve você hoje?" : "Primeiro: como posso te chamar?",
@@ -115,7 +117,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     if (!chat && isRich(q) && (await store.create("inbox", { content: q }))) {
       await show("Opa, mensagem completa! 🧠 Separei tudo por área (datas, tarefas e gastos, com a conta somada). Tá esperando você na **Caixa de entrada** pra confirmar.");
     } else if (chat) await askAI(q);
-    else await show(answer(q, first));
+    else await show(withBot(answer(q, first)));
     pending.current = rest; after.current = then;
   }
   /** Conversa com IA de verdade (com seus dados). Se a IA falhar ou o limite do dia acabar, volta pras respostas prontas. */
@@ -134,11 +136,11 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
       });
       const j = await r.json().catch(() => ({}));
       made = j.made ?? [];
-      if (j.limit) reply = `Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:\n\n${answer(q, first)}`;
+      if (j.limit) reply = `Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:\n\n${withBot(answer(q, first))}`;
       else if (r.ok && j.text) reply = j.text;
     } catch { /* sem internet: cai nas respostas prontas */ }
     if (made.length) store.reload();
-    if (!reply) reply = made.length ? "Prontinho! ✅" : answer(q, first);
+    if (!reply) reply = made.length ? "Prontinho! ✅" : withBot(answer(q, first));
     const extra = made.length ? `\n\n${made.map((m) => `✅ **${m.label}**`).join("\n")}` : "";
     history.current = [...history.current, { role: "assistant" as const, content: reply }];
     setTyping(false);
@@ -157,17 +159,17 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
 
   const inTour = step === "tour" || step === "duvidas";
   return (
-    <div className="welcome" role="dialog" aria-label="Boas-vindas do Dropinho">
+    <div className="welcome" role="dialog" aria-label={`Boas-vindas do ${botName}`}>
       <div className="w-box">
         <div className="w-top">
-          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label="Próxima mensagem do Dropinho"><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
-          <div><strong>Dropinho</strong><small>{typing ? "digitando…" : "seu parceiro de organização"}</small></div>
+          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label={`Próxima mensagem do ${botName}`}><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
+          <div><strong>{botName}</strong><small>{typing ? "digitando…" : "seu parceiro de organização"}</small></div>
           <button className="ghost" onClick={() => (chat ? close() : finish(true))}>{chat || onlyTour ? "Fechar" : "Pular introdução"}</button>
         </div>
         <div className="w-chat" aria-live="polite">
           {msgs.map((m, i) => <div key={i} className={`w-msg ${m.from}`}>{rich(m.text)}</div>)}
-          {typing && <div className="w-msg bot typing" aria-label="Dropinho digitando"><i /><i /><i /></div>}
-          {waiting && !typing && <button className="w-next" onClick={poke}>Próximo ▸ <small>(ou toque no Dropinho)</small></button>}
+          {typing && <div className="w-msg bot typing" aria-label={`${botName} digitando`}><i /><i /><i /></div>}
+          {waiting && !typing && <button className="w-next" onClick={poke}>Próximo ▸ <small>(ou toque no {botName})</small></button>}
           <div ref={end} />
         </div>
         {!typing && step !== "espera" && (
@@ -202,7 +204,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
             {inTour && (
               <>
                 <form className="w-in" onSubmit={ask}>
-                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte qualquer coisa…" aria-label="Pergunte ao Dropinho" />
+                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pergunte qualquer coisa…" aria-label={`Pergunte ao ${botName}`} />
                   <button className="btn" aria-label="Perguntar"><Icon n="send" /></button>
                 </form>
                 <div className="pal" style={{ marginTop: 8 }}>

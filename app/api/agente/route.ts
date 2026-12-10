@@ -41,7 +41,9 @@ export async function POST(req: Request) {
       city: body.city ? String(body.city).slice(0, 60) : null,
       today: String(body.today || new Date().toISOString().slice(0, 10)).slice(0, 40),
     });
-    let sys = instructions;
+    // O mascote tem o nome que a pessoa escolheu no cadastro.
+    const bot = String(u.user.user_metadata?.bot_name || "").replace(/[^\p{L}\p{N} '-]/gu, "").trim().slice(0, 20);
+    let sys = bot ? instructions.replace(/Dropinho/g, bot) : instructions;
     if (kind === "viagens") {
       const dest = destinoDe(messages[0].content);
       const real = dest ? await lugaresReais(dest) : null;
