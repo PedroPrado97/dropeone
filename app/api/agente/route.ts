@@ -18,7 +18,7 @@ export async function POST(req: Request) {
   const { data: u } = await sb.auth.getUser(token);
   if (!u.user) return fail("Preciso que você entre de novo na sua conta.", 401);
 
-  let body: { kind?: string; messages?: Msg[]; name?: string; persona?: string; today?: string };
+  let body: { kind?: string; messages?: Msg[]; name?: string; persona?: string; age?: number; city?: string; today?: string };
   try { body = await req.json(); } catch { return fail("Não entendi a mensagem, pode mandar de novo?", 400); }
   const kind = body.kind as AgentKind;
   if (!kind || !(kind in AGENTS)) return fail("Agente desconhecido.", 400);
@@ -36,10 +36,12 @@ export async function POST(req: Request) {
     const instructions = systemFor(kind, {
       name: body.name ? String(body.name).slice(0, 40) : undefined,
       persona: body.persona ? String(body.persona).slice(0, 30) : null,
+      age: Number.isInteger(body.age) && body.age! > 0 && body.age! < 120 ? body.age : null,
+      city: body.city ? String(body.city).slice(0, 60) : null,
       today: String(body.today || new Date().toISOString().slice(0, 10)).slice(0, 40),
     });
     const { text } = await generateText({
-      model: MODEL, instructions, messages, maxOutputTokens: 1800,
+      model: MODEL, instructions, messages, maxOutputTokens: kind === "viagens" ? 3000 : 2200,
       providerOptions: { gateway: { user: u.user.id, tags: ["agente", kind] } },
     });
     return Response.json({ text, left: Math.max(0, DAILY - Number(used)) });

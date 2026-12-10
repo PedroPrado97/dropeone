@@ -1,4 +1,4 @@
-// Lembretes de compromissos no celular (DROPPEX).
+// Lembretes de compromissos no celular (Drope One).
 // O banco chama esta função a cada 5 minutos ("cron"); ela vê quais compromissos estão chegando
 // e manda a notificação para os celulares que ativaram os lembretes.
 // Também responde ao site: "key" (chave pública para ativar) e "test" (manda um aviso de teste).

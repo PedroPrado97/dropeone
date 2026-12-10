@@ -47,14 +47,14 @@ export default function Lembretes({ say, compact, intro }: { say: (s: string) =>
         </div>
       </>}
       {st === "ios-install" && <>
-        <p>No iPhone, os avisos só chegam se o DROPPEX estiver na tela inicial. É rapidinho e só uma vez:</p>
+        <p>No iPhone, os avisos só chegam se o Drope One estiver na tela inicial. É rapidinho e só uma vez:</p>
         <ol className="lsteps">
           <li>No Safari, toque em <b>Compartilhar</b> (o quadrado com a setinha para cima).</li>
           <li>Escolha <b>Adicionar à Tela de Início</b> e confirme.</li>
-          <li>Abra o DROPPEX pelo novo ícone, entre em <b>Ajustes</b> e toque em <b>Ativar lembretes</b>.</li>
+          <li>Abra o Drope One pelo novo ícone, entre em <b>Ajustes</b> e toque em <b>Ativar lembretes</b>.</li>
         </ol>
       </>}
-      {st === "denied" && <p>As notificações do DROPPEX estão bloqueadas neste aparelho. Libere em Ajustes do celular (ou no cadeado ao lado do endereço do site) e volte aqui.</p>}
+      {st === "denied" && <p>As notificações do Drope One estão bloqueadas neste aparelho. Libere em Ajustes do celular (ou no cadeado ao lado do endereço do site) e volte aqui.</p>}
       {st === "unsupported" && <p>Este navegador não recebe notificações. No Android use o Chrome; no iPhone, o Safari (iOS 16.4 ou mais novo).</p>}
     </div>
   );

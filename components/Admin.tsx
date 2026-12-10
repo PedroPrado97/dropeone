@@ -69,12 +69,12 @@ export default function Admin({ say }: { say: (m: string) => void }) {
   }
 
   const site = typeof window !== "undefined" ? window.location.origin : "";
-  const recado = done ? `Oi, ${done.name.split(" ")[0]}! Seu acesso ao DROPPEX:\n${site}\n${isUserLogin(done.email) ? "Usuário" : "E-mail"}: ${loginLabel(done.email)}\nSenha: ${done.pass}` : "";
+  const recado = done ? `Oi, ${done.name.split(" ")[0]}! Seu acesso ao Drope One:\n${site}\n${isUserLogin(done.email) ? "Usuário" : "E-mail"}: ${loginLabel(done.email)}\nSenha: ${done.pass}` : "";
   const testers = (list ?? []).filter((u) => !u.admin);
 
   return (
     <section>
-      <div className="top"><div><h2>Admin</h2><p>Só você vê esta aba. Cadastre quem vai testar o DROPPEX. Cada pessoa vê apenas os próprios dados.</p></div></div>
+      <div className="top"><div><h2>Admin</h2><p>Só você vê esta aba. Cadastre quem vai testar o Drope One. Cada pessoa vê apenas os próprios dados.</p></div></div>
       <div className="grid">
         <form className="box" onSubmit={create}>
           <h3>Novo testador</h3><p>Use um nome de usuário ou o e-mail da pessoa. A conta já nasce pronta; depois é só mandar o recado com a senha.</p>

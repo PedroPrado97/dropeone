@@ -1,11 +1,11 @@
-// DROPPEX: recebe os lembretes e mostra a notificação no celular.
+// Drope One: recebe os lembretes e mostra a notificação no celular.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch { d = { title: "DROPPEX", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "DROPPEX", {
+  try { d = e.data ? e.data.json() : {}; } catch { d = { title: "Drope One", body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Drope One", {
     body: d.body || "",
     icon: "/icon-192.png",
     badge: "/icon-192.png",

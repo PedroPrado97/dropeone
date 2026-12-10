@@ -1,4 +1,4 @@
-// Aba Admin do DROPPEX: só o dono (app_metadata.role = "admin") usa.
+// Aba Admin do Drope One: só o dono (app_metadata.role = "admin") usa.
 // Roda no servidor do Supabase, onde a chave secreta (service role) já existe; ela nunca vai para o navegador.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: me, error: meErr } = await admin.auth.getUser(token);
   if (meErr || !me.user) return json({ error: "Entre de novo para continuar." }, 401);
-  if (me.user.app_metadata?.role !== "admin") return json({ error: "Só o dono do DROPPEX pode fazer isso." }, 403);
+  if (me.user.app_metadata?.role !== "admin") return json({ error: "Só o dono do Drope One pode fazer isso." }, 403);
 
   let body: { action?: string; id?: string; email?: string; password?: string; name?: string };
   try { body = await req.json(); } catch { return json({ error: "Pedido inválido." }, 400); }

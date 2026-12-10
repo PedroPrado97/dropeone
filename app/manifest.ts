@@ -1,11 +1,11 @@
 import type { MetadataRoute } from "next";
 
-// Deixa o DROPPEX "instalável": no celular vira um ícone na tela inicial e abre como app.
+// Deixa o Drope One "instalável": no celular vira um ícone na tela inicial e abre como app.
 // No iPhone isso é obrigatório para receber os lembretes.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "DROPPEX",
-    short_name: "DROPPEX",
+    name: "Drope One",
+    short_name: "Drope One",
     description: "Sua vida organizada.",
     start_url: "/",
     scope: "/",

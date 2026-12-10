@@ -57,7 +57,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     if (onlyTour) { bot([`Oi${first ? `, ${first}` : ""}! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.`], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
-      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no DROPPEX! 🎉 Eu sou o Dropinho, seu parceiro de organização.`,
+      `Oi${known ? `, ${known}` : ""}! Que bom ter você aqui no Drope One! 🎉 Eu sou o Dropinho, seu parceiro de organização.`,
       "Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima.",
       "A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌",
       known ? "Primeiro, me conta: o que melhor descreve você hoje?" : "Primeiro: como posso te chamar?",
@@ -88,7 +88,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     setStep("espera");
     me(rows.length ? `Pode criar (${rows.length})` : "Não quero nenhuma agora");
     for (const r of rows) await store.create("areas", r);
-    bot([rows.length ? "Prontinho, criei tudo. Você muda quando quiser no P.A.R.A." : "Tranquilo, você cria quando quiser no P.A.R.A.", "Agora o tour: vou te mostrar cada parte do DROPPEX. Toque em mim pra seguir."], () => startTour(persona));
+    bot([rows.length ? "Prontinho, criei tudo. Você muda quando quiser no P.A.R.A." : "Tranquilo, você cria quando quiser no P.A.R.A.", "Agora o tour: vou te mostrar cada parte do Drope One. Toque em mim pra seguir."], () => startTour(persona));
   }
 
   const tips = (pz: Persona | null = persona): string[] => [

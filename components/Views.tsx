@@ -24,6 +24,7 @@ import Anexos, { Clip } from "./Anexos";
 import { useAttachmentCounts } from "@/lib/attachments";
 import { isRich } from "@/lib/plano";
 import PlanoCard from "./Plano";
+import { DateWheel, TimeWheel } from "./Roda";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
@@ -260,7 +261,7 @@ export function Tarefas({ store, q, say }: P) {
         <select value={when} onChange={(e) => setWhen(e.target.value as typeof when)} aria-label="Quando">
           <option value="hoje">Hoje</option><option value="amanha">Amanhã</option><option value="data">Escolher data</option><option value="sem">Sem data</option>
         </select>
-        {when === "data" && <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Data" required />}
+        {when === "data" && <DateWheel value={date} onChange={setDate} label="Data" required />}
         <button type="button" className="ghost" onClick={() => setMore(!more)} aria-expanded={more}>{more ? "Menos" : "Mais opções"}</button>
         <button className="btn">Adicionar</button>
       </form>
@@ -320,7 +321,7 @@ function TaskEditor({ task, store, close }: { task: Task; store: Store; close: (
       <form role="dialog" aria-label="Editar tarefa" onSubmit={save} style={{ display: "grid", gap: 10 }}>
         <h3 style={{ margin: 0 }}>Editar tarefa</h3>
         <label>Nome<input className="field" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
-        <label>Prazo<input className="field" type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} /></label>
+        <label>Prazo<DateWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label="Prazo" placeholder="Sem prazo" optional /></label>
         <label>Repetir<select className="field" value={f.repeat} onChange={(e) => setF({ ...f, repeat: e.target.value })}>
           <option value="">Não repete</option>{Object.entries(REPEAT_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select></label>
@@ -409,7 +410,7 @@ export function Caixa({ store, say, q }: P) {
   const items = data.inbox.filter((i) => match(q, i.content));
   return (
     <section>
-      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. O DROPPEX lê cada item e sugere o destino: é só confirmar." />
+      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. O Drope One lê cada item e sugere o destino: é só confirmar." />
       {undo && (
         <div className="undo" role="status">
           <span><Icon n="check" /> {undo.text}</span>
@@ -432,7 +433,7 @@ export function Caixa({ store, say, q }: P) {
                 <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
                 {s ? (
                   <>
-                    <span className="guess" title="Sugestão do DROPPEX">
+                    <span className="guess" title="Sugestão do Drope One">
                       <Icon n={s.icon} /> <b>{s.label}</b>{s.dest === "agenda" ? <> · {whenLabel(s)} <button className="lnk" onClick={() => setOpen(i.id)} aria-label="Mudar a data"><Icon n="edit" /> mudar data</button></> : null}
                       <small>{s.dest === "agenda" ? "vai pra Agenda e Calendário" : `vai pra ${s.dest === "tarefa" ? "Tarefas" : s.dest === "projeto" ? "Projetos" : "Notas"}`}</small>
                     </span>
@@ -482,9 +483,9 @@ function Destino({ item, s, busy, send, close }: { item: InboxItem; s: Suggestio
       </div>
       {to === "agenda" && (
         <div className="dest-ag">
-          <input type="date" value={d} onChange={(e) => setD(e.target.value)} aria-label="Data" required />
-          <input type="date" value={d2} min={d} onChange={(e) => setD2(e.target.value)} aria-label="Até (opcional)" title="Até (para viagens de vários dias)" />
-          <input type="time" value={h} onChange={(e) => setH(e.target.value)} aria-label="Hora (opcional)" />
+          <DateWheel value={d} onChange={setD} label="Data" required />
+          <DateWheel value={d2} min={d} onChange={setD2} label="Até (opcional)" placeholder="Até (opcional)" title="Até (para viagens de vários dias)" optional />
+          <TimeWheel value={h} onChange={setH} label="Hora (opcional)" placeholder="Hora (opcional)" optional />
           <select value={k} onChange={(e) => setK(e.target.value as EventKind)} aria-label="Tipo">
             {Object.entries(KIND).map(([a, b]) => <option key={a} value={a}>{b}</option>)}
           </select>
@@ -709,8 +710,8 @@ export function Agenda({ store, say }: P) {
       <Top title="Compromissos" sub="Reuniões, lembretes e aniversários com dia e hora. Aniversários se repetem todo ano sozinhos." />
       <form className="add" onSubmit={add}>
         <input name="t" value={f.t} onChange={(e) => setF({ ...f, t: e.target.value })} placeholder="Ex.: Aniversário da Ana" aria-label="Título" />
-        <input type="date" value={f.d} onChange={(e) => setF({ ...f, d: e.target.value })} aria-label="Data" required />
-        <input type="time" value={f.h} onChange={(e) => setF({ ...f, h: e.target.value })} aria-label="Hora" />
+        <DateWheel value={f.d} onChange={(v) => setF({ ...f, d: v })} label="Data" required />
+        <TimeWheel value={f.h} onChange={(v) => setF({ ...f, h: v })} label="Hora" placeholder="Hora (opcional)" optional />
         <select value={f.k} onChange={(e) => setF({ ...f, k: e.target.value as EventKind })} aria-label="Tipo">
           {Object.entries(KIND).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
