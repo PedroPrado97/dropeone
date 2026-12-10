@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { toLoginEmail } from "@/lib/login";
+import { SUPORTE_URL } from "@/lib/suporte";
 
 export default function Login() {
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -31,6 +32,7 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
         <p className="legal-note">Ao entrar, você concorda com os <a href="/termos" target="_blank">Termos de Uso</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.</p>
+        <p className="legal-note">Precisa de ajuda? <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer">Fale com o suporte no WhatsApp</a>.</p>
       </form>
     </div>
   );

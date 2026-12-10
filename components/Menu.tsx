@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useBotName } from "@/lib/mascote";
 import Icon from "./Icon";
+import { SUPORTE_URL } from "@/lib/suporte";
 import type { ViewKey } from "./App";
 
 /**
@@ -101,6 +102,9 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
           ))}
         </nav>
         <div className="dmenu-bot">
+          <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer" onClick={close}>
+            <Icon n="whats" /><span>Suporte no WhatsApp</span>
+          </a>
           <a href="#ajustes" onClick={close} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}>
             <Icon n="gear" /><span>{isAdmin ? "Ajustes e Admin" : "Ajustes"}</span>
           </a>

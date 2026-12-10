@@ -26,6 +26,7 @@ import { isRich } from "@/lib/plano";
 import PlanoCard from "./Plano";
 import { DateWheel, TimeWheel } from "./Roda";
 import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName, useBotName } from "@/lib/mascote";
+import { SUPORTE_URL, SUPORTE_TEL } from "@/lib/suporte";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
@@ -837,6 +838,10 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           <div className="pal">
             <button className="ghost" onClick={async () => { say("Preparando sua cópia…"); const e = await exportAll(); say(e ? "Não consegui: " + e : "Cópia baixada"); }}>Baixar cópia de tudo</button>
           </div>
+        </div>
+        <div className="box">
+          <h3>Suporte</h3><p>Dúvida, problema ou sugestão? Fale com a gente no WhatsApp {SUPORTE_TEL}.</p>
+          <a className="btn" href={SUPORTE_URL} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, whiteSpace: "nowrap", width: "100%", paddingLeft: 12, paddingRight: 12 }}><Icon n="whats" /> Chamar no WhatsApp</a>
         </div>
         <div className="box">
           <h3>Conta</h3><p>{loginLabel(session.user.email ?? "")}</p>
