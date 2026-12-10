@@ -5,7 +5,7 @@
 // → InfinitePay → volta para /cadastro?order_nsu=…&transaction_nsu=…&slug=… → a pessoa cria a conta.
 // O pagamento é SEMPRE conferido direto na InfinitePay (payment_check); a volta pelo link sozinha não libera nada.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { emailObrigado } from "./email.ts";
+import { emailCodigo, emailObrigado } from "./email.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -63,6 +63,10 @@ async function mandaEmail(to: string, subject: string, html: string, text: strin
 }
 
 const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? "";
+const sha = async (t: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+/** Código de 6 dígitos totalmente aleatório (gerador seguro do servidor). */
+const novoCodigo = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+const CODE_MIN = 15, CODE_TRIES = 5;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -103,33 +107,69 @@ Deno.serve(async (req) => {
       if (!c.paid) return json({ paid: false });
       return json({ paid: true, used: !!c.row?.used_at });
     }
-    // Cria a conta de quem pagou (uma conta por pagamento) e manda o e-mail de agradecimento.
-    case "signup": {
-      const name = String(b.name ?? "").trim().slice(0, 80);
+    // Passo 1: a pessoa digita só o e-mail. Mandamos um código de 6 dígitos pra ele.
+    case "code": {
       const email = String(b.email ?? "").trim().toLowerCase();
-      const password = String(b.password ?? "");
-      if (!name) return json({ error: "Escreva seu nome." }, 400);
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Esse e-mail não parece certo." }, 400);
-      if (password.length < 8) return json({ error: "A senha precisa de pelo menos 8 caracteres." }, 400);
       const c = await confere(b);
       if (!c.paid) return json({ error: "Não encontramos esse pagamento. Se você acabou de pagar, espere um minutinho e tente de novo." }, 402);
+      if (c.row?.used_at) return json({ error: "Esse pagamento já criou uma conta. É só entrar com seu e-mail e senha.", used: true }, 409);
+      if (c.row?.code_sent_at && Date.now() - new Date(c.row.code_sent_at).getTime() < 30_000) return json({ error: "Espere uns segundinhos antes de pedir outro código." }, 429);
+      const { data: ja } = await db.rpc("email_has_account", { e: email });
+      if (ja === true) return json({ error: "Esse e-mail já tem conta. Use outro ou entre com sua senha." }, 400);
+      const code = novoCodigo();
+      await db.from("purchases").update({
+        code_hash: await sha(`${b.order_nsu}:${code}`), code_email: email, code_tries: 0, code_ok_at: null,
+        code_sent_at: new Date().toISOString(), code_expires: new Date(Date.now() + CODE_MIN * 60_000).toISOString(),
+      }).eq("order_nsu", b.order_nsu);
+      const m = emailCodigo({ code, minutos: CODE_MIN });
+      const sent = await mandaEmail(email, m.subject, m.html, m.text);
+      if (!sent.ok) return json({ error: "Não consegui mandar o e-mail agora. Tente de novo em instantes." }, 502);
+      return json({ ok: true });
+    }
+    // Passo 2: a pessoa cola o código que chegou.
+    case "verify": {
+      const code = String(b.code ?? "").replace(/\D/g, "");
+      const c = await confere(b);
+      const r = c.row;
+      if (!c.paid || !r?.code_hash) return json({ error: "Peça o código primeiro." }, 400);
+      if (r.used_at) return json({ error: "Esse pagamento já criou uma conta.", used: true }, 409);
+      if (new Date(r.code_expires) < new Date()) return json({ error: "Esse código venceu. Peça um novo." }, 400);
+      if ((r.code_tries ?? 0) >= CODE_TRIES) return json({ error: "Muitas tentativas. Peça um novo código." }, 429);
+      if ((await sha(`${b.order_nsu}:${code}`)) !== r.code_hash) {
+        await db.from("purchases").update({ code_tries: (r.code_tries ?? 0) + 1 }).eq("order_nsu", b.order_nsu);
+        return json({ error: "Código errado. Confira no e-mail e tente de novo." }, 400);
+      }
+      await db.from("purchases").update({ code_ok_at: new Date().toISOString() }).eq("order_nsu", b.order_nsu);
+      return json({ ok: true, email: r.code_email });
+    }
+    // Passo 3: com o e-mail confirmado, a pessoa cria a senha. A conta nasce e chega o e-mail de boas-vindas.
+    // (Nome, nascimento, cidade e mascote ela preenche logo depois, na tela "Vamos nos conhecer".)
+    case "signup": {
+      const password = String(b.password ?? "");
+      if (password.length < 8) return json({ error: "A senha precisa de pelo menos 8 caracteres." }, 400);
+      const c = await confere(b);
+      if (!c.paid) return json({ error: "Não encontramos esse pagamento." }, 402);
+      const r = c.row;
+      if (!r?.code_ok_at || !r.code_email) return json({ error: "Confirme o código do e-mail primeiro." }, 400);
+      if (Date.now() - new Date(r.code_ok_at).getTime() > 60 * 60_000) return json({ error: "Demorou demais. Peça um novo código." }, 400);
+      const email = r.code_email as string;
       // "Pega" o pagamento de uma vez só: se duas abas tentarem, só uma ganha.
       const { data: claim } = await db.from("purchases").update({ used_at: new Date().toISOString(), email })
         .eq("order_nsu", b.order_nsu).eq("status", "paid").is("used_at", null).select("order_nsu").maybeSingle();
       if (!claim) return json({ error: "Esse pagamento já criou uma conta. É só entrar com seu e-mail e senha.", used: true }, 409);
-      const undo = () => db.from("purchases").update({ used_at: null, email: null, user_id: null }).eq("order_nsu", b.order_nsu);
       await db.from("signup_allowlist").upsert({ email });
-      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name, first_name: firstName(name), paid_order: b.order_nsu } });
+      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { paid_order: b.order_nsu } });
       if (error) {
         await db.from("signup_allowlist").delete().eq("email", email);
-        await undo();
-        return json({ error: /already|registered|exists/i.test(error.message) ? "Esse e-mail já tem conta. Use outro ou entre com sua senha." : error.message }, 400);
+        await db.from("purchases").update({ used_at: null, email: null }).eq("order_nsu", b.order_nsu);
+        return json({ error: /already|registered|exists/i.test(error.message) ? "Esse e-mail já tem conta. Entre com sua senha." : error.message }, 400);
       }
-      await db.from("purchases").update({ user_id: data.user.id }).eq("order_nsu", b.order_nsu);
-      const m = emailObrigado({ nome: firstName(name), email, site: SITE, valor: c.row?.paid_amount ?? c.row?.amount ?? null });
+      await db.from("purchases").update({ user_id: data.user.id, code_hash: null }).eq("order_nsu", b.order_nsu);
+      const m = emailObrigado({ nome: "", email, site: SITE, valor: r.paid_amount ?? r.amount ?? null });
       const sent = await mandaEmail(email, m.subject, m.html, m.text);
       await db.from("purchases").update({ email_sent: sent.ok, email_error: sent.ok ? null : sent.error }).eq("order_nsu", b.order_nsu);
-      return json({ ok: true, email_sent: sent.ok });
+      return json({ ok: true, email, email_sent: sent.ok });
     }
     default:
       return json({ error: "Pedido inválido." }, 400);

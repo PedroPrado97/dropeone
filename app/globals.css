@@ -896,3 +896,5 @@ form.mini-f .rd-wrap{flex:1 1 120px}form.mini-f .rd-btn{height:40px;font-size:14
 .cc-legal{font-size:13px;text-align:center}
 .cc-alt{font-size:15px;margin-top:8px!important}
 .cc a:not(.cc-btn){color:#c8f560}
+.cc-code{text-align:center;letter-spacing:10px;font-size:26px!important;font-weight:700}
+.cc-lnk{background:none;border:0;color:#c8f560;text-decoration:underline;padding:0;font:inherit;cursor:pointer}

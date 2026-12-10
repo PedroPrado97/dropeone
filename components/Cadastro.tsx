@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName } from "@/lib/mascote";
 import { DateWheel } from "./Roda";
 import Dropinho from "./Dropinho";
+import CidadePicker from "./CidadePicker";
 
 /** Já fez o cadastro? (fica guardado na própria conta, como o aceite dos termos) */
 export const signedUp = (s: Session) => s.user.user_metadata?.signup_done === true;
@@ -18,6 +19,7 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
   const [first, setFirst] = useState<string>(md.first_name || guess[0] || "");
   const [last, setLast] = useState<string>(md.last_name || guess.slice(1).join(" ") || "");
   const [birth, setBirth] = useState<string>(md.birth_date || "");
+  const [city, setCity] = useState<string | null>(null);
   const [bot, setBot] = useState<string>(md.bot_name || "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -38,7 +40,7 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
     } });
     if (error) { setBusy(false); setErr("Não consegui salvar. Tente de novo."); return; }
     // O nome também vai pro perfil (é o que aparece nas saudações). Se o perfil ainda não existe, ele nasce com esse nome.
-    await supabase.from("profiles").update({ display_name: full }).eq("user_id", session.user.id);
+    await supabase.from("profiles").update({ display_name: full, ...(city ? { city } : {}) }).eq("user_id", session.user.id);
     setBotName(shown);
     onDone();
   }
@@ -59,6 +61,10 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
           <span id="cad-nasc">Data de nascimento{age != null && <small> ({age} anos)</small>}</span>
           <DateWheel value={birth} onChange={setBirth} label="Data de nascimento" placeholder="Escolher" fromYear={year - 100} toYear={year}
             startAt={`${year - 25}-01-01`} max={new Date().toISOString().slice(0, 10)} />
+        </div>
+
+        <div className="cad-fld"><span>Sua cidade <small>(pra feriados e dicas do mascote)</small></span>
+          <CidadePicker value={city} onPick={setCity} />
         </div>
 
         <div className="cad-bot">

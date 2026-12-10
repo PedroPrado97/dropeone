@@ -5,22 +5,29 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 
 type Ref = { order_nsu: string; transaction_nsu: string; slug: string };
-type Fase = "conferindo" | "form" | "usado" | "naopago" | "semcompra" | "pronto";
+type Fase = "conferindo" | "email" | "codigo" | "senha" | "usado" | "naopago" | "semcompra" | "pronto";
+
+async function chama(body: Record<string, unknown>) {
+  const { data, error } = await supabase.functions.invoke("compra", { body });
+  if (data) return data;
+  try { return (await (error as { context?: Response })?.context?.json()) ?? {}; } catch { return { error: "Não deu certo agora. Tente de novo." }; }
+}
 
 export default function CriarConta() {
   const [ref, setRef] = useState<Ref | null>(null);
   const [fase, setFase] = useState<Fase>("conferindo");
-  const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [pass, setPass] = useState("");
   const [ver, setVer] = useState(false);
   const [msg, setMsg] = useState("");
+  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function conferir(r: Ref) {
     setFase("conferindo"); setMsg("");
-    const { data } = await supabase.functions.invoke("compra", { body: { action: "check", ...r } });
-    setFase(data?.paid ? (data.used ? "usado" : "form") : "naopago");
+    const d = await chama({ action: "check", ...r });
+    setFase(d?.paid ? (d.used ? "usado" : "email") : "naopago");
   }
 
   useEffect(() => {
@@ -30,17 +37,23 @@ export default function CriarConta() {
     setRef(r); conferir(r);
   }, []);
 
-  async function criar(e: React.FormEvent) {
-    e.preventDefault(); if (!ref) return;
-    setBusy(true); setMsg("");
-    const { data, error } = await supabase.functions.invoke("compra", { body: { action: "signup", ...ref, name: nome, email, password: pass } });
-    let erro = data?.error as string | undefined;
-    if (error && !erro) { try { erro = (await (error as { context?: Response }).context?.json())?.error; } catch { /* */ } }
-    if (!data?.ok) { setBusy(false); setMsg(erro ?? "Não deu certo agora. Tente de novo."); return; }
-    setFase("pronto");
-    await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password: pass });
-    setTimeout(() => { window.location.href = "/"; }, 2200);
+  async function passo(e: React.FormEvent | null, body: Record<string, unknown>, next: (d: Record<string, unknown>) => void) {
+    e?.preventDefault(); if (!ref) return;
+    setBusy(true); setMsg(""); setInfo("");
+    const d = await chama({ ...ref, ...body });
+    setBusy(false);
+    if (d?.used) { setFase("usado"); return; }
+    if (!d?.ok) { setMsg(String(d?.error ?? "Não deu certo agora. Tente de novo.")); return; }
+    next(d);
   }
+
+  const pedirCodigo = (e: React.FormEvent | null) => passo(e, { action: "code", email }, () => { setCode(""); setFase("codigo"); if (!e) setInfo("Mandamos um código novo."); });
+  const conferirCodigo = (e: React.FormEvent) => passo(e, { action: "verify", code }, () => setFase("senha"));
+  const criar = (e: React.FormEvent) => passo(e, { action: "signup", password: pass }, async (d) => {
+    setFase("pronto");
+    await supabase.auth.signInWithPassword({ email: String(d.email), password: pass });
+    setTimeout(() => { window.location.href = "/"; }, 1800);
+  });
 
   return (
     <div className="auth cc">
@@ -48,12 +61,33 @@ export default function CriarConta() {
         <img src="/droppex-icon.png" alt="" width={64} height={64} className="cc-logo" />
         {fase === "conferindo" && <><h1>Conferindo seu pagamento…</h1><p>Só um instante.</p></>}
 
-        {fase === "form" && <>
+        {fase === "email" && <>
           <h1>Entre para o Drope One</h1>
-          <p>Pagamento confirmado! Agora crie sua conta.</p>
+          <p>Pagamento confirmado! Qual e-mail você quer usar na sua conta?</p>
+          <form onSubmit={pedirCodigo} className="cc-form">
+            <label className="cc-f"><span>Seu e-mail</span><input type="email" required autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+            <button className="cc-btn" disabled={busy}>{busy ? "Enviando…" : "Receber código"}</button>
+            {msg && <p className="err" role="alert">{msg}</p>}
+          </form>
+        </>}
+
+        {fase === "codigo" && <>
+          <h1>Confira seu e-mail</h1>
+          <p>Mandamos um código de 6 números para <b>{email}</b>. Cole aqui embaixo.</p>
+          <form onSubmit={conferirCodigo} className="cc-form">
+            <label className="cc-f"><span>Código</span><input className="cc-code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}"
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} /></label>
+            <button className="cc-btn" disabled={busy || code.length < 6}>{busy ? "Conferindo…" : "Confirmar"}</button>
+            {msg && <p className="err" role="alert">{msg}</p>}
+            {info && <p className="cc-legal">{info}</p>}
+            <p className="cc-legal">Não chegou? Olhe no spam ou <button type="button" className="cc-lnk" disabled={busy} onClick={() => pedirCodigo(null)}>mande de novo</button> · <button type="button" className="cc-lnk" onClick={() => { setFase("email"); setMsg(""); }}>trocar e-mail</button></p>
+          </form>
+        </>}
+
+        {fase === "senha" && <>
+          <h1>E-mail confirmado ✅</h1>
+          <p>Agora crie uma senha para entrar no Drope One.</p>
           <form onSubmit={criar} className="cc-form">
-            <label className="cc-f"><span>Seu nome</span><input required autoComplete="name" value={nome} onChange={(e) => setNome(e.target.value)} /></label>
-            <label className="cc-f"><span>E-mail</span><input type="email" required autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
             <label className="cc-f"><span>Crie uma senha</span>
               <input type={ver ? "text" : "password"} required minLength={8} autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} />
               <button type="button" className="cc-ver" onClick={() => setVer(!ver)}>{ver ? "Esconder" : "Mostrar"}</button>
@@ -65,7 +99,7 @@ export default function CriarConta() {
           </form>
         </>}
 
-        {fase === "pronto" && <><h1>Conta criada! 🎉</h1><p>Mandamos um e-mail de boas-vindas com seu login para <b>{email}</b>. Entrando…</p></>}
+        {fase === "pronto" && <><h1>Conta criada! 🎉</h1><p>Mandamos um e-mail de boas-vindas pra você. Agora vamos nos conhecer…</p></>}
 
         {fase === "usado" && <><h1>Sua conta já existe</h1><p>Esse pagamento já virou uma conta. É só entrar com seu e-mail e senha.</p><a className="cc-btn" href="/">Fazer login</a></>}
 
