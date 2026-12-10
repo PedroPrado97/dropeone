@@ -2,8 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { Store } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
-import { AGENTS, ORDER, briefing, offlinePlan, offlineReply, type AgentKind } from "@/lib/agentes";
+import { AGENTS, ORDER, ageFrom, briefing, offlinePlan, offlineReply, type AgentKind, type Field } from "@/lib/agentes";
+import { cityLabel } from "@/lib/feriadosLocais";
 import Icon from "./Icon";
+import { DateWheel, TimeWheel } from "./Roda";
+import LugarPicker from "./LugarPicker";
 
 type Msg = { role: "user" | "assistant"; content: string; offline?: boolean };
 type Props = { store: Store; say: (m: string) => void };
@@ -41,6 +44,15 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState<number | null>(null);
   const end = useRef<HTMLDivElement>(null);
+  // Data de nascimento fica na conta (user_metadata.birth_date): o Drope Fit usa a idade sem perguntar de novo.
+  const [birth, setBirth] = useState<string | null | undefined>(undefined);
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setBirth((data.user?.user_metadata?.birth_date as string) || null)).catch(() => setBirth(null)); }, []);
+  const age = ageFrom(birth);
+  async function saveBirth(v: string) {
+    setBirth(v || null);
+    const { error } = await supabase.auth.updateUser({ data: { birth_date: v || null } });
+    if (error) say("Não consegui salvar a data de nascimento agora.");
+  }
 
   useEffect(() => {
     try { const s = localStorage.getItem(key(uid, kind)); setMsgs(s ? JSON.parse(s) : []); } catch { setMsgs([]); }
@@ -61,6 +73,7 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
         headers: { "content-type": "application/json", authorization: `Bearer ${data.session?.access_token ?? ""}` },
         body: JSON.stringify({
           kind, name: store.data.profile?.display_name?.split(" ")[0], persona: store.data.profile?.persona,
+          age: age ?? undefined, city: store.data.profile?.city ? cityLabel(store.data.profile.city) : undefined,
           today: new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
           messages: history.map(({ role, content }) => ({ role, content })),
         }),
@@ -76,6 +89,7 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
     e.preventDefault();
     const miss = ag.fields.find((f) => !f.optional && !form[f.id]?.trim());
     if (miss) { say(`Falta responder: ${miss.label}`); return; }
+    if (form.ida && form.volta && form.volta < form.ida) { say("A volta está antes da ida. Confere as datas?"); return; }
     ask([{ role: "user", content: briefing(kind, form) }], () => offlinePlan(kind, form));
   }
   function send(q: string) {
@@ -101,30 +115,30 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
           <h2><span aria-hidden>{ag.emoji}</span> {ag.name}</h2>
           <p>{ag.sub}</p>
         </div>
-        {msgs.length > 0 && <button className="ghost" onClick={reset}>Começar de novo</button>}
+        <div className="ag-side">
+          {kind === "saude" && (
+            <aside className="ag-aviso" role="note" aria-label="Aviso importante">
+              <span aria-hidden>⚠️</span>
+              <p><b>Não substitui um profissional.</b> A Drope One não tem autoridade para passar treinos profissionais. O Drope Fit sugere só atividades simples, como caminhada e alongamento. Para treinos, dores ou dúvidas de saúde, procure um profissional de educação física ou da saúde.</p>
+            </aside>
+          )}
+          {msgs.length > 0 && <button className="ghost" onClick={reset}>Começar de novo</button>}
+        </div>
       </div>
 
       {msgs.length === 0 ? (
         <form className="box ag-form" onSubmit={start}>
           <h3>Me conta um pouco</h3>
           <div className="ag-fields">
-            {ag.fields.map((f) => (
-              <label key={f.id} className={f.type === "choice" || f.id === "obs" ? "wide" : ""}>
-                <span>{f.label}{f.optional && <small> (opcional)</small>}</span>
-                {f.type === "choice" ? (
-                  <div className="pal">
-                    {f.options!.map((o) => (
-                      <button type="button" key={o} className={`chip ${form[f.id] === o ? "on" : ""}`} aria-pressed={form[f.id] === o} onClick={() => setForm({ ...form, [f.id]: o })}>{o}</button>
-                    ))}
-                  </div>
-                ) : (
-                  <input className="field" type={f.type} inputMode={f.type === "number" ? "numeric" : undefined} placeholder={f.placeholder}
-                    value={form[f.id] ?? ""} onChange={(e) => setForm({ ...form, [f.id]: e.target.value })} />
-                )}
-              </label>
-            ))}
+            {kind === "saude" && birth !== undefined && (
+              <div className="fld" role="group" aria-labelledby="fl-nasc">
+                <span id="fl-nasc">Data de nascimento{age != null && <small> ({age} anos, fica salva no seu perfil)</small>}</span>
+                <DateWheel value={birth ?? ""} onChange={saveBirth} label="Data de nascimento" placeholder="Escolher" fromYear={new Date().getFullYear() - 100} toYear={new Date().getFullYear()} startAt={`${new Date().getFullYear() - 30}-01-01`} max={new Date().toISOString().slice(0, 10)} />
+              </div>
+            )}
+            {ag.fields.map((f) => <FieldInput key={f.id} f={f} value={form[f.id] ?? ""} set={(v) => setForm((p) => ({ ...p, [f.id]: v }))} />)}
           </div>
-          <button className="btn" disabled={busy}>{busy ? "Montando…" : kind === "saude" ? "Montar minha rotina" : kind === "viagens" ? "Montar minha viagem" : "Montar meu plano"}</button>
+          <button className="btn" disabled={busy}>{busy ? "Montando…" : ag.cta}</button>
         </form>
       ) : (
         <div className="box ag-chat">
@@ -154,6 +168,42 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
         </div>
       )}
     </section>
+  );
+}
+
+/** Um campo do formulário inicial: escolha, várias escolhas, data/hora na rodinha, lugar com sugestões ou texto. */
+function FieldInput({ f, value, set }: { f: Field; value: string; set: (v: string) => void }) {
+  const wide = f.type === "choice" || f.type === "multi" || f.id === "obs" || f.id === "dificuldade";
+  const multi = value ? value.split(", ") : [];
+  // Escolhas e rodinhas não são "um campo só": usam grupo em vez de <label> (senão o leitor de tela lê o título no 1º botão).
+  const group = f.type === "choice" || f.type === "multi" || f.type === "date" || f.type === "time";
+  const Wrap = group ? "div" : "label";
+  return (
+    <Wrap className={`fld ${wide ? "wide" : ""}`} {...(group ? { role: "group", "aria-labelledby": `fl-${f.id}` } : {})}>
+      <span id={`fl-${f.id}`}>{f.label}{f.optional && <small> (opcional)</small>}</span>
+      {f.type === "choice" ? (
+        <div className="pal">
+          {f.options!.map((o) => (
+            <button type="button" key={o} className={`chip ${value === o ? "on" : ""}`} aria-pressed={value === o} onClick={() => set(o)}>{o}</button>
+          ))}
+        </div>
+      ) : f.type === "multi" ? (
+        <div className="pal">
+          {f.options!.map((o) => {
+            const on = multi.includes(o);
+            return <button type="button" key={o} className={`chip ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set((on ? multi.filter((x) => x !== o) : [...multi, o]).join(", "))}>{o}</button>;
+          })}
+        </div>
+      ) : f.type === "date" ? (
+        <DateWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher data" />
+      ) : f.type === "time" ? (
+        <TimeWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher horário" />
+      ) : f.type === "place" ? (
+        <LugarPicker value={value} onChange={set} label={f.label} placeholder={f.placeholder} />
+      ) : (
+        <input className="field" type={f.type} inputMode={f.type === "number" ? "numeric" : undefined} placeholder={f.placeholder} value={value} onChange={(e) => set(e.target.value)} />
+      )}
+    </Wrap>
   );
 }
 
@@ -190,6 +240,11 @@ function Rich({ text }: { text: string }) {
   flush();
   return <div className="ag-rich">{out}</div>;
 }
-function inline(t: string) {
-  return t.split(/(\*\*[^*]+\*\*)/).map((s, i) => (s.startsWith("**") && s.endsWith("**") ? <b key={i}>{s.slice(2, -2)}</b> : s.replace(/\*([^*]+)\*/g, "$1")));
+function inline(t: string): React.ReactNode[] {
+  return t.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/).map((s, i) => {
+    if (s.startsWith("**") && s.endsWith("**")) return <b key={i}>{inline(s.slice(2, -2))}</b>;
+    const l = s.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
+    if (l) return <a key={i} href={l[2]} target="_blank" rel="noopener noreferrer">{l[1]}</a>;
+    return s.replace(/\*([^*]+)\*/g, "$1");
+  });
 }

@@ -21,7 +21,7 @@ export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "P.A.R.A."],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
   ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"],
-  ["agentes", "Agentes"], ["saude", "Personal"], ["viagens", "Viagens"], ["estudos", "Estudos"],
+  ["agentes", "Agentes"], ["saude", "Drope Fit"], ["viagens", "Drope Travel"], ["estudos", "Drope Class"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
 /** Telas fora do menu: qual aba do menu fica acesa quando você está nelas. */

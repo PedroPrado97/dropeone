@@ -5,6 +5,7 @@ import type { Persona } from "@/lib/types";
 import { brl, dateLabel, inMonth, parseMoney, ymOf, ymdOf, type Tx } from "@/lib/finance";
 import { defaultStartYm } from "@/lib/plan";
 import Icon from "./Icon";
+import { DateWheel } from "./Roda";
 
 /** Partes de Finanças que mudam conforme o perfil da pessoa (Ajustes > Seu perfil). */
 export const worksForSelf = (p: Persona | null | undefined) => p === "autonomo" || p === "empresario";
@@ -50,7 +51,7 @@ export function AReceber({ fin, say }: { fin: FinStore; say: (m: string) => void
         <input value={f.client} onChange={(e) => setF({ ...f, client: e.target.value })} placeholder="Cliente" aria-label="Cliente" />
         <input value={f.description} onChange={(e) => setF({ ...f, description: e.target.value })} placeholder="O quê (ex.: logo)" aria-label="Descrição" />
         <input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="Valor" aria-label="Valor" />
-        <input type="date" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} aria-label="Vence em" title="Vence em" />
+        <DateWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label="Vence em" placeholder="Vence em" optional />
         <button className="btn" aria-label="Adicionar"><Icon n="plus" /></button>
       </form>
       {done.length > 0 && (

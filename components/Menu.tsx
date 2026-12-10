@@ -36,9 +36,9 @@ export const MENU: MenuGroup[] = [
   {
     title: "Agentes",
     items: [
-      { key: "saude", label: "Personal (saúde)", icon: "heart" },
-      { key: "viagens", label: "Viagens", icon: "plane" },
-      { key: "estudos", label: "Estudos", icon: "cap" },
+      { key: "saude", label: "Drope Fit", icon: "heart" },
+      { key: "viagens", label: "Drope Travel", icon: "plane" },
+      { key: "estudos", label: "Drope Class", icon: "cap" },
     ],
   },
   {

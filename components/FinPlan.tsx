@@ -7,6 +7,7 @@ import {
   type Debt, type DebtKind, type Event, type Recurring,
 } from "@/lib/plan";
 import Icon from "./Icon";
+import { MonthWheel } from "./Roda";
 
 type Say = (m: string) => void;
 const pctS = (x: number) => `${Math.round(x * 100)}%`;
@@ -350,7 +351,7 @@ export function MetasPlan({ fin }: { fin: FinStore }) {
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova meta (ex.: Carro)" aria-label="Nome da meta" />
         <input inputMode="decimal" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Valor" aria-label="Valor da meta" />
-        <input type="month" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} aria-label="Até quando (opcional)" title="Até quando (opcional)" />
+        <MonthWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label="Até quando (opcional)" placeholder="Até quando?" optional />
         <button className="btn" aria-label="Criar meta"><Icon n="plus" /></button>
       </form>
     </div>
