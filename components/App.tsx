@@ -13,6 +13,7 @@ import Boasvindas from "./Boasvindas";
 import Agente, { AgentesHub } from "./Agentes";
 import Aceite, { acceptedTerms } from "./Aceite";
 import Pingo from "./Pingo";
+import Pets from "./Pets";
 import Menu from "./Menu";
 import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./Views";
 
@@ -20,7 +21,7 @@ import { Hoje, Tarefas, Caixa, Para, Notas, Agenda, Revisao, Ajustes } from "./V
 export const VIEWS = [
   ["hoje", "Hoje"], ["caixa", "Caixa"], ["tarefas", "Tarefas"], ["projetos", "P.A.R.A."],
   ["notas", "Notas"], ["calendario", "Calendário"], ["financas", "Finanças"],
-  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"],
+  ["agenda", "Agenda"], ["revisao", "Revisão"], ["ajustes", "Ajustes"], ["admin", "Admin"], ["busca", "Busca"], ["tutorial", "Tutorial"], ["conversar", "Conversar"], ["pingo", "Pingo"], ["pets", "Meus Pets"],
   ["agentes", "Agentes"], ["saude", "Drope Fit"], ["viagens", "Drope Travel"], ["estudos", "Drope Class"],
 ] as const;
 export type ViewKey = (typeof VIEWS)[number][0];
@@ -127,6 +128,7 @@ function Shell({ session }: { session: Session }) {
             {view === "calendario" && <Calendario say={say} city={store.data.profile?.city ?? null} setCity={(c) => store.saveProfile({ city: c })} />}
             {view === "financas" && <Financas say={say} q="" name={firstName} persona={store.data.profile?.persona ?? null} />}
             {view === "pingo" && <Pingo session={session} say={say} />}
+            {view === "pets" && <Pets say={say} name={firstName} />}
             {view === "revisao" && <Revisao {...props} />}
             {view === "ajustes" && <Ajustes {...props} />}
             {view === "agentes" && <AgentesHub />}

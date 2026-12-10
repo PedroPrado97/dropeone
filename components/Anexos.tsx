@@ -7,8 +7,8 @@ import Icon from "./Icon";
  * Picture strip for one item: "Anexar imagem" button (opens the camera on phones),
  * drag and drop, paste with Ctrl+V, thumbnails, full-size view and delete.
  */
-export default function Anexos({ table, id, say, label = "Imagens", hint }: { table: OwnerTable; id: string; say: (m: string) => void; label?: string; hint?: string }) {
-  const { items, busy, upload, remove } = useAttachments(table, id, say);
+export default function Anexos({ table, id, say, label = "Imagens", hint, docs }: { table: OwnerTable; id: string; say: (m: string) => void; label?: string; hint?: string; docs?: boolean }) {
+  const { items, busy, upload, remove } = useAttachments(table, id, say, docs);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [view, setView] = useState<Attachment | null>(null);
@@ -16,12 +16,12 @@ export default function Anexos({ table, id, say, label = "Imagens", hint }: { ta
   // Paste a screenshot straight in while this box is on screen.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/"));
+      const files = [...(e.clipboardData?.files ?? [])].filter((f) => f.type.startsWith("image/") || (docs && f.type === "application/pdf"));
       if (files.length) { e.preventDefault(); upload(files); }
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
-  }, [upload]);
+  }, [upload, docs]);
 
   return (
     <div className={`anexos ${over ? "over" : ""}`}
@@ -30,9 +30,9 @@ export default function Anexos({ table, id, say, label = "Imagens", hint }: { ta
       <div className="anx-h">
         <span><Icon n="clip" /> {label}{items.length > 0 && <small> · {items.length}</small>}</span>
         <button type="button" className="chip" onClick={() => input.current?.click()} disabled={busy}>
-          <Icon n="image" /> {busy ? "Enviando…" : "Anexar imagem"}
+          <Icon n="image" /> {busy ? "Enviando…" : docs ? "Anexar foto ou PDF" : "Anexar imagem"}
         </button>
-        <input ref={input} type="file" accept="image/*" multiple hidden
+        <input ref={input} type="file" accept={docs ? "image/*,application/pdf" : "image/*"} multiple hidden
           onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ""; if (f.length) upload(f); }} />
       </div>
       {items.length === 0 && !busy
@@ -41,9 +41,11 @@ export default function Anexos({ table, id, say, label = "Imagens", hint }: { ta
           <div className="anx-grid">
             {items.map((a) => (
               <figure key={a.id}>
-                <button type="button" className="anx-th" onClick={() => setView(a)} aria-label={`Ver ${a.name}`}>
-                  {a.url ? <img src={a.url} alt={a.name} loading="lazy" /> : <Icon n="image" />}
-                </button>
+                {a.mime === "application/pdf"
+                  ? <a className="anx-th pdf" href={a.url} target="_blank" rel="noreferrer" title={a.name} aria-label={`Abrir ${a.name}`}><b>PDF</b><small>{a.name}</small></a>
+                  : <button type="button" className="anx-th" onClick={() => setView(a)} aria-label={`Ver ${a.name}`}>
+                    {a.url ? <img src={a.url} alt={a.name} loading="lazy" /> : <Icon n="image" />}
+                  </button>}
                 <button type="button" className="anx-x" onClick={() => { if (window.confirm("Apagar esta imagem?")) remove(a); }} aria-label={`Apagar ${a.name}`}><Icon n="x" /></button>
               </figure>
             ))}

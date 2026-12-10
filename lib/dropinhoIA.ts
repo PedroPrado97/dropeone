@@ -3,13 +3,45 @@
 import { brl, ymOf, type Account, type Tx } from "./finance";
 import { monthlyPicture, untilPayday, debtRemaining, boxSaved, boxedFromBalance, type Debt, type PlanGoal, type Recurring } from "./plan";
 import type { CalData } from "./calendar";
+import { agenda, ageLabel, careOf, costLabel, healthOf, hm as petHm, monthlyForecast, repeatLabel, speciesLabel, spend, upcomingHealth, type Health, type Pet, type PetLog, type PetRec, type PetTx, type Routine } from "./pets";
+import { addDays, brYmd } from "./petsched";
 
 type R = Record<string, unknown>;
 export type Rows = {
   profile: R | null; tasks: R[]; events: R[]; projects: R[]; areas: R[]; notes: R[]; inbox: R[];
   accounts: Account[]; txs: Tx[]; recurring: Recurring[]; debts: Debt[]; goals: PlanGoal[];
   boxes: R[]; boxMoves: { box_id: string; amount: number; from_balance: boolean }[]; cal: CalData | null;
+  pets?: { pets: Pet[]; routines: Routine[]; logs: PetLog[]; health: Health[]; txs: PetTx[]; rec: PetRec[] };
 };
+
+/** Meus Pets em texto: cada animal, cuidados de hoje (feitos/pendentes), rotina, saúde e gastos. */
+export function petsSummary(d: NonNullable<Rows["pets"]>, now: Date) {
+  if (!d.pets.length) return "# Meus Pets\nNenhum pet cadastrado.";
+  const today = brYmd(now), name = (id: string | null) => d.pets.find((p) => p.id === id)?.name ?? "todos os pets";
+  const out: string[] = ["# Meus Pets"];
+  for (const p of d.pets) {
+    const rs = d.routines.filter((r) => r.pet_id === p.id);
+    const hl = d.health.filter((h) => h.pet_id === p.id).slice(0, 12);
+    out.push(`## ${p.name} (${speciesLabel(p)}${p.breed ? `, ${p.breed}` : ""}${p.sex ? `, ${p.sex === "femea" ? "fêmea" : "macho"}` : ""}${ageLabel(p, now) ? `, ${ageLabel(p, now)}` : ""}${p.weight ? `, ${p.weight} kg` : ""})` +
+      (p.notes ? `\nObs.: ${cut(p.notes, 160)}` : "") + (p.vet_name || p.vet_phone ? `\nVeterinário: ${[p.vet_name, p.vet_phone].filter(Boolean).join(" ")}` : "") +
+      `\nRotina: ${rs.map((r) => `${r.title} [${careOf(r.category)[1]}] ${repeatLabel(r)}${r.active ? "" : " (pausado)"}${r.notify ? "" : " (sem aviso)"}`).join("; ") || "nenhuma"}` +
+      `\nSaúde: ${hl.map((h) => `${healthOf(h.kind)[1]} ${h.title}${h.date ? ` em ${h.date}` : ""}${h.next_date ? `, próxima ${h.next_date}` : ""}${h.notes ? ` (${cut(h.notes, 60)})` : ""}`).join("; ") || "nada registrado"}`);
+  }
+  const slots = agenda(d.routines, d.logs, today, today, now);
+  out.push(`Cuidados de HOJE: ${slots.map((s) => `${petHm(s.at)} ${s.r.title} (${name(s.r.pet_id)}): ${s.state === "done" ? "feito" : s.state === "skipped" ? "pulado" : s.state === "snoozed" ? "adiado" : s.state === "late" ? "ATRASADO" : "pendente"}`).join("; ") || "nenhum"}.`);
+  const nx = agenda(d.routines, d.logs, addDays(today, 1), addDays(today, 3), now).slice(0, 15);
+  if (nx.length) out.push(`Próximos 3 dias: ${nx.map((s) => `${s.ymd} ${petHm(s.at)} ${s.r.title} (${name(s.r.pet_id)})`).join("; ")}.`);
+  const up = upcomingHealth(d.health, d.routines, now, 120);
+  if (up.length) out.push(`Próximas vacinas/consultas: ${up.slice(0, 10).map((u) => `${u.date} ${u.label} (${name(u.pet_id)})`).join("; ")}.`);
+  const ym = today.slice(0, 7), sp = spend(d.txs, ym, today);
+  out.push(`Gastos com pets em ${ym}: total ${brl(sp.total)}; por pet: ${sp.byPet.map(([id, v]) => `${name(id || null)} ${brl(v)}`).join(", ") || "—"}; por categoria: ${sp.byCat.map(([k, v]) => `${costLabel(k)} ${brl(v)}`).join(", ") || "—"}.`);
+  const prev = spend(d.txs, ymOf(new Date(now.getFullYear(), now.getMonth() - 1, 15)), today);
+  if (prev.total) out.push(`Mês passado: ${brl(prev.total)}.`);
+  if (d.rec.length) out.push(`Previsão fixa por mês: ${brl(monthlyForecast(d.rec))} (${d.rec.map((r) => `${r.name} ${brl(r.amount)} dia ${r.day}`).join("; ")}).`);
+  const last = d.txs.slice(0, 10);
+  if (last.length) out.push(`Últimos gastos com pets: ${last.map((t) => `${t.date} ${brl(t.amount)} ${cut(t.description, 40)}`).join("; ")}.`);
+  return out.join("\n");
+}
 
 const cut = (s: unknown, n: number) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n) + "…" : t; };
 const STATUS: Record<string, string> = { idea: "ideia", active: "ativo", paused: "pausado" };
@@ -79,7 +111,9 @@ export function lifeSummary(d: Rows, now: Date, tz: string): string {
     out.push(`# Planejamento do ano (Calendário)\nPalavra/intenção do ano: ${c.intention || "—"}. Foco do semestre: ${c.semesters?.[s]?.focus || "—"}. Trimestre: ${c.quarters?.[q]?.name || "—"} (palavras: ${(c.quarters?.[q]?.words ?? []).filter(Boolean).join(", ") || "—"}; hábitos: ${(c.quarters?.[q]?.habits ?? []).filter(Boolean).join(", ") || "—"}). Frase do mês: ${c.months?.[now.getMonth()]?.text || "—"}.` +
       (marks.length ? `\nMarcações: ${marks.map((m) => `${m.date} ${cut(m.label, 40)}`).join("; ")}` : ""));
   }
-  return out.join("\n\n").slice(0, 16000);
+  // Pets usam o relógio real (os horários dos cuidados são instantes de verdade, em Brasília).
+  if (d.pets) out.push(petsSummary(d.pets, new Date()));
+  return out.join("\n\n").slice(0, 20000);
 }
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -96,6 +130,10 @@ Regras:
 - Você pode criar coisas com as ferramentas: tarefa, compromisso, nota, lançamento de gasto/receita, ou guardar na Caixa de entrada. Só crie quando a pessoa pedir ou concordar claramente. Depois diga em uma frase o que criou.
 - Dinheiro em reais (R$). Em saúde, dinheiro sério ou leis, dê orientação geral e sugira um profissional quando fizer sentido.
 - Não use a expressão "segundo cérebro".
+- Meus Pets: você pode cadastrar pet, criar cuidados/lembretes (ex.: "alimentar o Thor às 8h e às 20h" = UM cuidado com os dois horários), lançar gastos com pets (vão para Finanças ligados ao animal), registrar vacina/consulta/peso na carteira de saúde e marcar cuidado como feito. Se a pessoa tem mais de um pet e não disse qual, pergunte. Se ela contar uma compra que dura X dias (ex.: ração), lance o gasto e OFEREÇA criar o lembrete de reposição e incluir na previsão mensal; só faça se ela confirmar.
+- Se a pessoa falar de viagem ou de ficar fora e tiver pets, lembre de organizar quem cuida deles (comida, água, remédios) nesses dias.
+- Em saúde animal: nunca sugira remédio, dose ou diagnóstico; registre o que o veterinário passou e sugira procurar o veterinário quando fizer sentido.
+- Nunca diga que fez algo se a ferramenta não confirmou (ok: true).
 
 DADOS DA PESSOA (privados, só para você responder melhor):
 ${summary}`;

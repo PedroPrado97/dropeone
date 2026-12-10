@@ -9,6 +9,7 @@ export const metadata: Metadata = {
   title: "Drope One",
   description,
   openGraph: { title: "Drope One · Sua vida organizada", description, siteName: "Drope One", type: "website", locale: "pt_BR" },
+  appleWebApp: { capable: true, title: "Drope One", statusBarStyle: "default" },
   twitter: { card: "summary_large_image", title: "Drope One · Sua vida organizada", description },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
