@@ -1,0 +1,137 @@
+// Compra do Drope One (pré-venda) → cadastro da própria conta → e-mail de agradecimento.
+// Roda no servidor do Supabase. A chave secreta (service role) e o token do e-mail nunca vão para o navegador.
+//
+// Caminho: landing → one.dropestudio.com.br/comprar (cria um link de pagamento só desse pedido)
+// → InfinitePay → volta para /cadastro?order_nsu=…&transaction_nsu=…&slug=… → a pessoa cria a conta.
+// O pagamento é SEMPRE conferido direto na InfinitePay (payment_check); a volta pelo link sozinha não libera nada.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { emailObrigado } from "./email.ts";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const SUPA = Deno.env.get("SUPABASE_URL")!;
+const db = createClient(SUPA, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const HANDLE = "drope97"; // InfiniteTag do Drope (sem o $)
+const SITE = "https://one.dropestudio.com.br";
+const IP = "https://api.checkout.infinitepay.io";
+/** Pré-venda R$ 19,90 até 30/dez/2026 (horário de Brasília); depois R$ 29,90. */
+export const preco = (now = new Date()) => (now < new Date("2026-12-31T03:00:00Z") ? 1990 : 2990);
+
+type Ref = { order_nsu?: string; transaction_nsu?: string; slug?: string };
+const okRef = (r: Ref) => [r.order_nsu, r.transaction_nsu, r.slug].every((v) => typeof v === "string" && /^[\w.\-]{1,120}$/.test(v!));
+
+/** Pergunta à InfinitePay se esse pagamento caiu mesmo. Guarda o resultado na tabela purchases. */
+async function confere(r: Ref) {
+  if (!okRef(r)) return { paid: false };
+  const { data: row } = await db.from("purchases").select("*").eq("order_nsu", r.order_nsu!).maybeSingle();
+  if (row?.status === "paid" && row.transaction_nsu === r.transaction_nsu) return { paid: true, row };
+  const res = await fetch(`${IP}/payment_check`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handle: HANDLE, order_nsu: r.order_nsu, transaction_nsu: r.transaction_nsu, slug: r.slug }),
+  }).catch(() => null);
+  const j = res ? await res.json().catch(() => ({})) : {};
+  if (!(j?.success && j?.paid)) return { paid: false };
+  const up = {
+    order_nsu: r.order_nsu!, status: "paid", transaction_nsu: r.transaction_nsu!, slug: r.slug!,
+    paid_amount: Number(j.paid_amount) || null, capture_method: j.capture_method ?? null, paid_at: row?.paid_at ?? new Date().toISOString(),
+  };
+  const { data } = await db.from("purchases").upsert(up).select("*").single();
+  return { paid: true, row: data };
+}
+
+/** Manda e-mail pela caixa dropeone@dropestudio.com.br (Mail API da Hostinger). */
+async function mandaEmail(to: string, subject: string, html: string, text: string) {
+  const { data } = await db.from("app_secrets").select("value").eq("name", "mail").maybeSingle();
+  let c: { token?: string; mailbox?: string; from_name?: string } = {};
+  try { c = JSON.parse(data?.value ?? "{}"); } catch { /* sem config */ }
+  if (!c.token || !c.mailbox) return { ok: false, error: "E-mail ainda não configurado." };
+  const r = await fetch(`https://api.mail.hostinger.com/api/v1/mailboxes/${c.mailbox}/send`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${c.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ to: [to], displayName: c.from_name ?? "Drope One", subject, html, text }),
+  }).catch(() => null);
+  if (!r) return { ok: false, error: "Sem conexão com o e-mail." };
+  if (!r.ok) return { ok: false, error: `E-mail recusado (${r.status}): ${(await r.text()).slice(0, 300)}` };
+  return { ok: true };
+}
+
+const firstName = (n: string) => n.trim().split(/\s+/)[0] ?? "";
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const u = new URL(req.url);
+
+  // Aviso da InfinitePay (webhook). Não tem assinatura, então só serve de "lembrete": conferimos no payment_check.
+  if (u.searchParams.get("hook") === "1") {
+    const p = await req.json().catch(() => ({}));
+    await confere({ order_nsu: p.order_nsu, transaction_nsu: p.transaction_nsu, slug: p.invoice_slug ?? p.slug });
+    return json({ ok: true });
+  }
+  if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
+  const b = await req.json().catch(() => ({}));
+
+  switch (b.action) {
+    // Cria um link de pagamento só para este pedido, com volta para o cadastro.
+    case "link": {
+      const order_nsu = crypto.randomUUID();
+      const price = preco();
+      await db.from("purchases").insert({ order_nsu, status: "pending", amount: price });
+      const r = await fetch(`${IP}/links`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          handle: HANDLE, order_nsu,
+          items: [{ quantity: 1, price, description: "Drope One · pré-venda" }],
+          redirect_url: `${SITE}/cadastro`,
+          webhook_url: `${SUPA}/functions/v1/compra?hook=1`,
+        }),
+      }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      const url = j.url ?? j.link ?? j.checkout_url ?? j.data?.url;
+      if (!url) return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502);
+      return json({ url });
+    }
+    // A tela de cadastro pergunta: esse pagamento é válido e ainda não virou conta?
+    case "check": {
+      const c = await confere(b);
+      if (!c.paid) return json({ paid: false });
+      return json({ paid: true, used: !!c.row?.used_at });
+    }
+    // Cria a conta de quem pagou (uma conta por pagamento) e manda o e-mail de agradecimento.
+    case "signup": {
+      const name = String(b.name ?? "").trim().slice(0, 80);
+      const email = String(b.email ?? "").trim().toLowerCase();
+      const password = String(b.password ?? "");
+      if (!name) return json({ error: "Escreva seu nome." }, 400);
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Esse e-mail não parece certo." }, 400);
+      if (password.length < 8) return json({ error: "A senha precisa de pelo menos 8 caracteres." }, 400);
+      const c = await confere(b);
+      if (!c.paid) return json({ error: "Não encontramos esse pagamento. Se você acabou de pagar, espere um minutinho e tente de novo." }, 402);
+      // "Pega" o pagamento de uma vez só: se duas abas tentarem, só uma ganha.
+      const { data: claim } = await db.from("purchases").update({ used_at: new Date().toISOString(), email })
+        .eq("order_nsu", b.order_nsu).eq("status", "paid").is("used_at", null).select("order_nsu").maybeSingle();
+      if (!claim) return json({ error: "Esse pagamento já criou uma conta. É só entrar com seu e-mail e senha.", used: true }, 409);
+      const undo = () => db.from("purchases").update({ used_at: null, email: null, user_id: null }).eq("order_nsu", b.order_nsu);
+      await db.from("signup_allowlist").upsert({ email });
+      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { name, first_name: firstName(name), paid_order: b.order_nsu } });
+      if (error) {
+        await db.from("signup_allowlist").delete().eq("email", email);
+        await undo();
+        return json({ error: /already|registered|exists/i.test(error.message) ? "Esse e-mail já tem conta. Use outro ou entre com sua senha." : error.message }, 400);
+      }
+      await db.from("purchases").update({ user_id: data.user.id }).eq("order_nsu", b.order_nsu);
+      const m = emailObrigado({ nome: firstName(name), email, site: SITE, valor: c.row?.paid_amount ?? c.row?.amount ?? null });
+      const sent = await mandaEmail(email, m.subject, m.html, m.text);
+      await db.from("purchases").update({ email_sent: sent.ok, email_error: sent.ok ? null : sent.error }).eq("order_nsu", b.order_nsu);
+      return json({ ok: true, email_sent: sent.ok });
+    }
+    default:
+      return json({ error: "Pedido inválido." }, 400);
+  }
+});

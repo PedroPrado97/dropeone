@@ -31,6 +31,7 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
         <p className="legal-note">Ao entrar, você concorda com os <a href="/termos" target="_blank">Termos de Uso</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.</p>
+        <p className="legal-note">Ainda não tem conta? <a href="/comprar">Garanta seu acesso</a></p>
       </form>
     </div>
   );

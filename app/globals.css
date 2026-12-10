@@ -877,3 +877,22 @@ form.mini-f .rd-wrap{flex:1 1 120px}form.mini-f .rd-btn{height:40px;font-size:14
 @keyframes nv-hop{0%,80%,100%{transform:none}88%{transform:translateY(-4px)}}
 @media (max-width:640px){.nv{left:16px;right:16px;bottom:16px;max-width:none;flex-wrap:wrap}.nv-act{width:100%}.nv-act button{flex:1}}
 @media (prefers-reduced-motion:reduce){.nv,.nv-bot{animation:none}}
+
+/* ---- Cadastro depois da compra (components/CriarConta.tsx) ---- */
+.cc{color:#fff}
+.cc-box{width:min(440px,100%);display:grid;gap:14px;justify-items:center;text-align:center}
+.cc-logo{object-fit:contain;margin-bottom:4px}
+.cc h1{font-size:clamp(28px,6vw,36px);margin:0;color:#fff;line-height:1.15}
+.cc p{margin:0;color:#a7b3ac}
+.cc-form{width:100%;display:grid;gap:16px;margin-top:14px;text-align:left;background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.cc-f{position:relative;display:block}
+.cc-f span{position:absolute;top:-9px;left:12px;padding:0 6px;font-size:13px;color:#a7b3ac;background:#000;border-radius:4px;z-index:1}
+.cc-f input{height:56px!important;border-radius:14px!important;border:1px solid #2a3530!important;background:#0b120f!important;color:#fff;padding:0 16px!important;font-size:17px!important}
+.cc-f input:focus{border-color:#6dc249!important;outline:none}
+.cc-ver{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:0;color:#6dc249;font-size:14px;padding:8px}
+.cc-dica{color:#8d9a93;margin-top:-10px;padding-left:4px}
+.cc-btn{display:grid;place-items:center;width:100%;height:56px;border:0;border-radius:999px;background:#f6f8f6;color:#000!important;font-size:17px;font-weight:600;text-decoration:none;cursor:pointer;margin-top:4px}
+.cc-btn:disabled{opacity:.6}
+.cc-legal{font-size:13px;text-align:center}
+.cc-alt{font-size:15px;margin-top:8px!important}
+.cc a:not(.cc-btn){color:#c8f560}
