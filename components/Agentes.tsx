@@ -118,8 +118,8 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
         <div className="ag-side">
           {kind === "saude" && (
             <aside className="ag-aviso" role="note" aria-label="Aviso importante">
-              <span aria-hidden>⚠️</span>
-              <p><b>Não substitui um profissional.</b> A Drope One não tem autoridade para passar treinos profissionais. O Drope Fit sugere só atividades simples, como caminhada e alongamento. Para treinos, dores ou dúvidas de saúde, procure um profissional de educação física ou da saúde.</p>
+              <b className="ag-aviso-t"><span className="ag-aviso-i" aria-hidden>!</span>Não substitui um profissional</b>
+              <p>A Drope One não tem autoridade para passar treinos profissionais. O Drope Fit sugere só atividades simples, como caminhada e alongamento. Para treinos, dores ou dúvidas de saúde, procure um profissional de educação física ou da saúde.</p>
             </aside>
           )}
           {msgs.length > 0 && <button className="ghost" onClick={reset}>Começar de novo</button>}
