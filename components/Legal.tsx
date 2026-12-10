@@ -6,7 +6,7 @@ export default function Legal({ title, sections, other }: { title: string; secti
     <main className="legal">
       <a className="brand" href="/" style={{ textDecoration: "none", color: "inherit" }}>
         <img src="/droppex-icon.png" alt="" width={34} height={34} />
-        <span>DROPPEX</span>
+        <span>Drope One</span>
       </a>
       <h1>{title}</h1>
       <p className="date">Última atualização: {UPDATED}</p>
@@ -18,7 +18,7 @@ export default function Legal({ title, sections, other }: { title: string; secti
             : <p key={i}>{x}</p>)}
         </section>
       ))}
-      <p className="legal-foot"><a href={other[0]}>{other[1]}</a> · <a href="/">Voltar ao DROPPEX</a></p>
+      <p className="legal-foot"><a href={other[0]}>{other[1]}</a> · <a href="/">Voltar ao Drope One</a></p>
     </main>
   );
 }

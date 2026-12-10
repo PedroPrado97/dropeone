@@ -24,8 +24,8 @@ export default function Login() {
     <div className="auth">
       <form onSubmit={submit}>
         <img src="/droppex-icon.png" alt="" width={56} height={56} style={{ display: "block", objectFit: "contain" }} />
-        <h1>DROPPEX</h1>
-        <p>{mode === "in" ? "Entre no seu DROPPEX." : "Crie seu acesso. Só você vê seus dados."}</p>
+        <h1>Drope One</h1>
+        <p>{mode === "in" ? "Entre no seu Drope One." : "Crie seu acesso. Só você vê seus dados."}</p>
         <input type={mode === "in" ? "text" : "email"} required autoComplete={mode === "in" ? "username" : "email"} autoCapitalize="none" autoCorrect="off" placeholder={mode === "in" ? "E-mail ou usuário" : "Seu e-mail"} value={email} onChange={(e) => setEmail(e.target.value)} />
         <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Senha" value={pass} onChange={(e) => setPass(e.target.value)} />
         <button className="btn" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
@@ -40,7 +40,7 @@ function traduz(m: string) {
   if (/banned/i.test(m)) return "Seu acesso está pausado. Fale com o Drope.";
   if (/Invalid login/i.test(m)) return "Usuário, e-mail ou senha incorretos.";
   if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
-  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "O DROPPEX é só para convidados.";
+  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "O Drope One é só para convidados.";
   if (/already registered/i.test(m)) return "Esse e-mail já tem conta. Entre com sua senha.";
   if (/rate limit/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
   return m;

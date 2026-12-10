@@ -1,5 +1,5 @@
 /**
- * Termos de Uso e Política de Privacidade do DROPPEX (LGPD, Lei 13.709/2018).
+ * Termos de Uso e Política de Privacidade do Drope One (LGPD, Lei 13.709/2018).
  * Para atualizar o texto: edite aqui e suba TERMS_VERSION. Quem já aceitou
  * a versão antiga vai ver o pedido de aceite de novo no próximo acesso.
  */
@@ -19,27 +19,27 @@ export type Section = { h: string; p: (string | string[])[] };
 const who = () => `${OWNER.name}${OWNER.doc ? ` (${OWNER.doc})` : ""}`;
 
 export const terms = (): Section[] => [
-  { h: "1. O que é o DROPPEX", p: [
-    `O DROPPEX é um site para organizar a sua vida: tarefas, notas, projetos, agenda, calendário do ano e finanças pessoais, com a ajuda do mascote Dropinho. Ele é mantido por ${who()}, aqui chamado de "nós".`,
-    "Ao entrar no DROPPEX e marcar que concorda, você aceita estes Termos e a Política de Privacidade. Se não concordar, não use o serviço.",
+  { h: "1. O que é o Drope One", p: [
+    `O Drope One é um site para organizar a sua vida: tarefas, notas, projetos, agenda, calendário do ano e finanças pessoais, com a ajuda do mascote Dropinho. Ele é mantido por ${who()}, aqui chamado de "nós".`,
+    "Ao entrar no Drope One e marcar que concorda, você aceita estes Termos e a Política de Privacidade. Se não concordar, não use o serviço.",
   ]},
   { h: "2. Quem pode usar", p: [
-    "Por enquanto o DROPPEX está em fase de testes e só para convidados. As contas são criadas por nós. Você precisa ter 18 anos ou mais, ou usar com a autorização de um responsável.",
+    "Por enquanto o Drope One está em fase de testes e só para convidados. As contas são criadas por nós. Você precisa ter 18 anos ou mais, ou usar com a autorização de um responsável.",
     "Seu acesso é pessoal. Guarde sua senha e não a compartilhe. Se achar que alguém entrou na sua conta, fale com a gente.",
   ]},
   { h: "3. Fase de testes", p: [
-    "O DROPPEX é oferecido de graça e \"do jeito que está\". Como está em testes, pode ter erros, ficar fora do ar, mudar telas ou funções e até perder informações. Recomendamos baixar de vez em quando a cópia dos seus dados em Ajustes.",
+    "O Drope One é oferecido de graça e \"do jeito que está\". Como está em testes, pode ter erros, ficar fora do ar, mudar telas ou funções e até perder informações. Recomendamos baixar de vez em quando a cópia dos seus dados em Ajustes.",
   ]},
   { h: "4. O que você guarda é seu", p: [
     "Tudo que você escreve ou envia (textos, valores, datas, imagens) continua sendo seu. Você nos autoriza apenas a guardar e mostrar esse conteúdo para você, que é o que faz o site funcionar.",
-    "Você é responsável pelo que coloca aqui. Não use o DROPPEX para nada ilegal, para guardar conteúdo de outras pessoas sem permissão, nem para tentar invadir, sobrecarregar ou copiar o sistema.",
+    "Você é responsável pelo que coloca aqui. Não use o Drope One para nada ilegal, para guardar conteúdo de outras pessoas sem permissão, nem para tentar invadir, sobrecarregar ou copiar o sistema.",
   ]},
   { h: "5. Finanças e dicas não são conselho profissional", p: [
     "Os cálculos, planos e frases do Dropinho sobre dinheiro, rotina ou qualquer assunto são só uma ajuda para organizar. Eles podem conter erros e não substituem um contador, consultor financeiro, médico ou outro profissional. As decisões são suas.",
   ]},
   { h: "6. Pausar ou encerrar a conta", p: [
     "Você pode parar de usar quando quiser e pedir que a gente apague sua conta e seus dados (veja a Política de Privacidade).",
-    "Podemos pausar ou encerrar uma conta que descumpra estes Termos, ou encerrar o serviço. Se o DROPPEX for encerrado, avisaremos antes, sempre que possível, para você baixar seus dados.",
+    "Podemos pausar ou encerrar uma conta que descumpra estes Termos, ou encerrar o serviço. Se o Drope One for encerrado, avisaremos antes, sempre que possível, para você baixar seus dados.",
   ]},
   { h: "7. Limite de responsabilidade", p: [
     "Na medida permitida pela lei, não respondemos por prejuízos causados por falhas, indisponibilidade, perda de dados ou decisões tomadas com base no que o site mostra. Isso não tira nenhum direito que a lei garante a você.",
@@ -64,7 +64,7 @@ export const privacy = (): Section[] => [
     "Dados técnicos básicos de acesso, como endereço IP, data e hora, que os nossos fornecedores registram por segurança.",
   ]]},
   { h: "3. Para que usamos", p: [
-    "Só para fazer o DROPPEX funcionar para você: guardar suas informações, mostrar seus resumos, fazer os cálculos de finanças e as falas do Dropinho, manter sua conta segura e corrigir erros.",
+    "Só para fazer o Drope One funcionar para você: guardar suas informações, mostrar seus resumos, fazer os cálculos de finanças e as falas do Dropinho, manter sua conta segura e corrigir erros.",
     "Não vendemos seus dados, não mostramos anúncios e não usamos seu conteúdo para treinar inteligência artificial.",
     "Base legal (art. 7º da LGPD): execução do serviço que você pediu (contrato), cumprimento de obrigação legal e legítimo interesse para segurança. Dados de saúde ou outros dados sensíveis que você decidir anotar ficam guardados só para você, com base no seu consentimento, que você pode retirar apagando esse conteúdo.",
   ]},
@@ -75,7 +75,7 @@ export const privacy = (): Section[] => [
       "Vercel: hospedagem do site. Pode registrar dados técnicos de acesso em servidores fora do Brasil (por exemplo, EUA), com as garantias de proteção previstas na LGPD.",
       "Fontshare: entrega a fonte das letras do site (recebe só dados técnicos do navegador).",
       "OpenStreetMap/OSRM: quando você planeja uma viagem, mandamos só as coordenadas das cidades de origem e destino para calcular a distância.",
-      "Microfone: se você usar a voz, o próprio navegador (Google, Apple ou outro) transforma a fala em texto. O DROPPEX recebe só o texto.",
+      "Microfone: se você usar a voz, o próprio navegador (Google, Apple ou outro) transforma a fala em texto. O Drope One recebe só o texto.",
     ],
     "Também podemos compartilhar dados se uma autoridade exigir por lei.",
   ]},
@@ -83,7 +83,7 @@ export const privacy = (): Section[] => [
     "Cada pessoa vê só os próprios dados. O banco tem travas que impedem uma conta de ler a de outra. O administrador consegue criar, pausar e apagar contas de testadores, mas a tela de Admin não mostra o conteúdo que você guardou. Quem administra o banco de dados tecnicamente consegue acessá-lo, e só faz isso quando você pede ajuda, para corrigir um erro grave ou por obrigação legal.",
   ]},
   { h: "6. No seu aparelho", p: [
-    "O DROPPEX guarda algumas coisas no próprio navegador para funcionar: a sessão de login, preferências (como o preço do litro da gasolina e sua cidade), o progresso do jogo Pingo e cópias temporárias enquanto algo é salvo. Não usamos cookies de propaganda nem de rastreamento.",
+    "O Drope One guarda algumas coisas no próprio navegador para funcionar: a sessão de login, preferências (como o preço do litro da gasolina e sua cidade), o progresso do jogo Pingo e cópias temporárias enquanto algo é salvo. Não usamos cookies de propaganda nem de rastreamento.",
   ]},
   { h: "7. Por quanto tempo", p: [
     "Guardamos seus dados enquanto sua conta existir. Se você pedir para apagar a conta, ou se ela for apagada, seus dados e imagens são excluídos. Registros técnicos dos fornecedores são apagados por eles em prazos próprios, e alguns dados podem ser mantidos se a lei mandar.",

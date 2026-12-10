@@ -408,7 +408,7 @@ export function Caixa({ store, say, q }: P) {
   const items = data.inbox.filter((i) => match(q, i.content));
   return (
     <section>
-      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. O DROPPEX lê cada item e sugere o destino: é só confirmar." />
+      <Top title="Caixa de entrada" sub="Tudo o que você capturou e ainda não tem lugar. O Drope One lê cada item e sugere o destino: é só confirmar." />
       {undo && (
         <div className="undo" role="status">
           <span><Icon n="check" /> {undo.text}</span>
@@ -431,7 +431,7 @@ export function Caixa({ store, say, q }: P) {
                 <div className="grow">{i.content}<small>{new Date(i.created_at).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></div>
                 {s ? (
                   <>
-                    <span className="guess" title="Sugestão do DROPPEX">
+                    <span className="guess" title="Sugestão do Drope One">
                       <Icon n={s.icon} /> <b>{s.label}</b>{s.dest === "agenda" ? <> · {whenLabel(s)} <button className="lnk" onClick={() => setOpen(i.id)} aria-label="Mudar a data"><Icon n="edit" /> mudar data</button></> : null}
                       <small>{s.dest === "agenda" ? "vai pra Agenda e Calendário" : `vai pra ${s.dest === "tarefa" ? "Tarefas" : s.dest === "projeto" ? "Projetos" : "Notas"}`}</small>
                     </span>

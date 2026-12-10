@@ -7,7 +7,7 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 h1,h2,h3,.brand{font-family:var(--f-head),sans-serif;font-weight:700;letter-spacing:-.02em}
 header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px max(4vw,16px);position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);z-index:5;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:10px;font-size:18px}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;white-space:nowrap}
 .logo{width:34px;height:34px;border-radius:10px;background:var(--dark);display:grid;place-items:center}
 .logo-icon{width:34px;height:34px;object-fit:contain;display:block}
 .search{display:flex;align-items:center;gap:8px;background:var(--sf);border:1px solid var(--line);border-radius:999px;padding:0 14px;height:44px;width:min(260px,100%)}
@@ -493,7 +493,7 @@ textarea{font:inherit;color:inherit}
 @keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .w-next{align-self:flex-start;border:1.5px dashed var(--acc);background:none;color:var(--acc);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
 .w-next small{font-weight:400;color:var(--mute)}
-/* Barra de rolagem no estilo DROPPEX: fina, arredondada, verde do Dropinho */
+/* Barra de rolagem no estilo Drope One: fina, arredondada, verde do Dropinho */
 @supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:var(--acc) transparent}}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
