@@ -172,6 +172,10 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
   );
 }
 
+/** Datas de viagem/prova: só daqui pra frente, e nunca antes de 2027 (lançamento da Drope One). */
+const FIRST_YEAR = Math.max(2027, new Date().getFullYear());
+const TODAY = new Date().toISOString().slice(0, 10);
+
 /** Um campo do formulário inicial: escolha, várias escolhas, data/hora na rodinha, lugar com sugestões ou texto. */
 function FieldInput({ f, value, set }: { f: Field; value: string; set: (v: string) => void }) {
   const wide = f.type === "choice" || f.type === "multi" || f.id === "obs" || f.id === "dificuldade";
@@ -196,7 +200,7 @@ function FieldInput({ f, value, set }: { f: Field; value: string; set: (v: strin
           })}
         </div>
       ) : f.type === "date" ? (
-        <DateWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher data" />
+        <DateWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher data" fromYear={FIRST_YEAR} toYear={FIRST_YEAR + 5} startAt={TODAY > `${FIRST_YEAR}-01-01` ? TODAY : `${FIRST_YEAR}-01-01`} min={TODAY > `${FIRST_YEAR}-01-01` ? TODAY : `${FIRST_YEAR}-01-01`} />
       ) : f.type === "time" ? (
         <TimeWheel value={value} onChange={set} label={f.label} optional={f.optional} placeholder="Escolher horário" />
       ) : f.type === "money" ? (
