@@ -21,7 +21,7 @@ export function emailObrigado(o: { nome: string; email: string; site: string; va
   </td></tr>
   <tr><td style="padding:36px 28px 8px;${font}color:#0a0f0d;">
     <h1 style="margin:0 0 14px;font-size:30px;line-height:1.2;font-weight:500;">${nome ? `Olá, <strong style="color:${verde};font-weight:700;">${nome}!</strong>` : `Olá! <strong style="color:${verde};font-weight:700;">Bem-vindo(a)!</strong>`}</h1>
-    <p style="margin:0 0 18px;font-size:16px;line-height:1.55;">Obrigado por comprar o <strong>Drope One</strong> na pré-venda. Sua conta já está criada e pronta pra usar. Guarde este e-mail: ele tem seus dados de acesso.</p>
+    <p style="margin:0 0 18px;font-size:16px;line-height:1.55;">Obrigado por comprar o <strong>Drope One</strong>. Sua conta já está criada e pronta pra usar. Guarde este e-mail: ele tem seus dados de acesso.</p>
   </td></tr>
   <tr><td style="padding:0 28px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2f5f2;border-radius:6px;"><tr><td align="center" style="padding:18px;${font}font-size:16px;color:#0a0f0d;line-height:1.7;">
@@ -51,7 +51,7 @@ export function emailObrigado(o: { nome: string; email: string; site: string; va
 </body></html>`;
   const text = `Olá${o.nome ? `, ${o.nome}` : ""}!
 
-Obrigado por comprar o Drope One na pré-venda. Sua conta já está criada.
+Obrigado por comprar o Drope One. Sua conta já está criada.
 
 Seu login: ${o.email}
 Senha: a que você criou no cadastro
