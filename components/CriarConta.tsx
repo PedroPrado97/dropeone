@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { t } from "@/lib/i18n";
+import { landingUrl } from "@/lib/landing";
 import { useLang } from "@/lib/useLang";
 import LangPicker from "./LangPicker";
 
@@ -118,7 +119,7 @@ export default function CriarConta() {
         {fase === "naopago" && <><h1>{t("Ainda não vimos seu pagamento")}</h1><p>{t("Se você acabou de pagar (principalmente no Pix), pode levar um minutinho para cair.")}</p>
           <button className="cc-btn" onClick={() => ref && conferir(ref)}>{t("Conferir de novo")}</button></>}
 
-        {fase === "semcompra" && <><h1>{t("Entre para o Drope One")}</h1><p>{t("Para criar sua conta, primeiro garanta seu acesso na pré-venda.")}</p><a className="cc-btn" href="/comprar">{t("Garantir meu acesso")}</a></>}
+        {fase === "semcompra" && <><h1>{t("Entre para o Drope One")}</h1><p>{t("Para criar sua conta, primeiro garanta seu acesso na pré-venda.")}</p><a className="cc-btn" href={landingUrl()}>{t("Garantir meu acesso")}</a></>}
 
         {fase !== "pronto" && fase !== "renovado" && <p className="cc-alt">{t("Já tem uma conta?")} <a href="/">{t("Faça login")}</a></p>}
       </div>
