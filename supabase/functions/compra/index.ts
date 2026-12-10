@@ -21,10 +21,10 @@ const db = createClient(SUPA, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth
 const HANDLE = "drope97"; // InfiniteTag do Drope (sem o $)
 const SITE = "https://one.dropestudio.com.br";
 const IP = "https://api.checkout.infinitepay.io";
-/** Planos (centavos). Anual: R$ 119,90 na pré-venda (até 30/dez/2026, Brasília), depois R$ 179,90. Mensal: R$ 19,90. */
+/** Planos (centavos). Anual: R$ 119,90 na pré-venda (até 30/dez/2026, Brasília), depois R$ 179,90. Mensal: R$ 24,90. */
 const PRE_ATE = new Date("2026-12-31T03:00:00Z");
 export type Plano = "anual" | "mensal";
-export const preco = (plano: Plano, now = new Date()) => plano === "mensal" ? 1990 : now < PRE_ATE ? 11990 : 17990;
+export const preco = (plano: Plano, now = new Date()) => plano === "mensal" ? 2490 : now < PRE_ATE ? 11990 : 17990;
 const NOME: Record<Plano, string> = { anual: "Drope One · plano anual", mensal: "Drope One · plano mensal" };
 /** O plano vai no começo do número do pedido (ex.: "anual-…"), assim não precisa de coluna nova. */
 const planoDe = (order: string): Plano => (order.startsWith("mensal-") ? "mensal" : "anual");
