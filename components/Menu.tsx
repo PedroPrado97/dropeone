@@ -4,6 +4,7 @@ import { useBotName } from "@/lib/mascote";
 import Icon from "./Icon";
 import { SUPORTE_URL } from "@/lib/suporte";
 import type { ViewKey } from "./App";
+import { t } from "@/lib/i18n";
 
 /**
  * O MENU LATERAL — a lista de tudo que aparece nele.
@@ -79,23 +80,23 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
   return (
     <>
       <div className={`dmenu-veil ${open ? "on" : ""}`} onClick={close} aria-hidden="true" />
-      <aside ref={ref} id="menu-lateral" className={`dmenu ${open ? "on" : ""}`} aria-label="Menu">
+      <aside ref={ref} id="menu-lateral" className={`dmenu ${open ? "on" : ""}`} aria-label={t("Menu")}>
         <div className="dmenu-top">
           <a className="brand" href="#hoje" onClick={close}>
             <img className="logo-icon" src="/droppex-icon.png" alt="" width={34} height={34} />
             <span>{brand}</span>
           </a>
-          <button className="x only-drawer" onClick={close} aria-label="Fechar menu"><Icon n="x" /></button>
+          <button className="x only-drawer" onClick={close} aria-label={t("Fechar menu")}><Icon n="x" /></button>
         </div>
         {search}
-        <nav className="dmenu-nav" aria-label="Seções">
+        <nav className="dmenu-nav" aria-label={t("Seções")}>
           {MENU.map((g) => (
             <div className="dmenu-g" key={g.title}>
-              <p>{g.title === "Dropinho" ? bot : g.title}</p>
+              <p>{g.title === "Dropinho" ? bot : t(g.title)}</p>
               {g.items.map((it) => (
                 <a key={it.key} href={`#${it.key}`} onClick={close} aria-current={it.key === lit ? "page" : undefined}>
-                  <Icon n={it.icon} /><span>{it.label}</span>
-                  {it.key === "caixa" && inboxCount > 0 && <b aria-label={`${inboxCount} itens`}>{inboxCount}</b>}
+                  <Icon n={it.icon} /><span>{t(it.label)}</span>
+                  {it.key === "caixa" && inboxCount > 0 && <b aria-label={t("{n} itens", { n: inboxCount })}>{inboxCount}</b>}
                 </a>
               ))}
             </div>
@@ -103,10 +104,10 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
         </nav>
         <div className="dmenu-bot">
           <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer" onClick={close}>
-            <Icon n="whats" /><span>Suporte no WhatsApp</span>
+            <Icon n="whats" /><span>{t("Suporte no WhatsApp")}</span>
           </a>
           <a href="#ajustes" onClick={close} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}>
-            <Icon n="gear" /><span>{isAdmin ? "Ajustes e Admin" : "Ajustes"}</span>
+            <Icon n="gear" /><span>{isAdmin ? t("Ajustes e Admin") : t("Ajustes")}</span>
           </a>
         </div>
       </aside>

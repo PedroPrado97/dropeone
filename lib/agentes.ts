@@ -3,6 +3,7 @@
  * Sem IA (ou se ela falhar), o plano é montado aqui mesmo com modelos prontos. */
 
 import { parseMoney } from "./finance";
+import { t } from "./i18n";
 
 export type AgentKind = "saude" | "viagens" | "estudos";
 export type Field = {
@@ -375,8 +376,10 @@ export function systemFor(kind: AgentKind, who: { name?: string; persona?: strin
 /** Junta as respostas do formulário numa primeira mensagem para o agente. */
 export function briefing(kind: AgentKind, a: Record<string, string>) {
   const ag = AGENTS[kind];
-  const lines = ag.fields.filter((f) => a[f.id]?.trim()).map((f) => `- ${f.label.replace(/\s*\(.*\)$/, "").replace(/[?…]$/, "")}: ${f.type === "date" ? br(a[f.id]) : a[f.id].trim()}`);
-  const ask = kind === "saude" ? "Quero montar uma rotina de atividade física que caiba na minha vida." : kind === "viagens" ? "Quero planejar minha viagem." : "Quero montar meu plano de estudos.";
+  // Roda no navegador: a primeira mensagem já sai no idioma escolhido.
+  const val = (f: Field, v: string) => (f.type === "date" ? br(v) : f.type === "choice" || f.type === "multi" ? v.split(", ").map((x) => t(x)).join(", ") : v.trim());
+  const lines = ag.fields.filter((f) => a[f.id]?.trim()).map((f) => `- ${t(f.label).replace(/\s*\(.*\)$/, "").replace(/[?…¿]/g, "")}: ${val(f, a[f.id])}`);
+  const ask = t(kind === "saude" ? "Quero montar uma rotina de atividade física que caiba na minha vida." : kind === "viagens" ? "Quero planejar minha viagem." : "Quero montar meu plano de estudos.");
   return `${ask}\n${lines.join("\n")}`;
 }
 

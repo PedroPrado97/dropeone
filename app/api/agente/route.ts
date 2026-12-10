@@ -1,4 +1,4 @@
-import { aiConf, runAI } from "@/lib/ia";
+import { aiConf, langRule, runAI } from "@/lib/ia";
 import { createClient } from "@supabase/supabase-js";
 import { AGENTS, systemFor, type AgentKind } from "@/lib/agentes";
 import { destinoDe, lugaresReais, lugaresTexto } from "@/lib/lugaresReais";
@@ -32,7 +32,13 @@ export async function POST(req: Request) {
   const DAILY = conf.daily;
   const { data: used, error: limErr } = await sb.rpc("ai_bump", { lim: DAILY });
   if (limErr) { console.error("agente limite", limErr.message); return fail("Não consegui falar com o banco agora.", 503); }
-  if (used === -1) return Response.json({ text: `Hoje você já usou as ${DAILY} perguntas do dia. 😅 Amanhã eu volto com tudo! Enquanto isso, dá pra salvar o que conversamos em Notas.`, limit: true, left: 0 });
+  if (used === -1) {
+    const l = u.user.user_metadata?.lang;
+    const text = l === "en" ? `You've already used today's ${DAILY} questions. 😅 I'll be back tomorrow! Meanwhile, you can save our conversation in Notes.`
+      : l === "es" ? `Hoy ya usaste las ${DAILY} preguntas del día. 😅 ¡Mañana vuelvo con todo! Mientras tanto, puedes guardar lo que hablamos en Notas.`
+      : `Hoje você já usou as ${DAILY} perguntas do dia. 😅 Amanhã eu volto com tudo! Enquanto isso, dá pra salvar o que conversamos em Notas.`;
+    return Response.json({ text, limit: true, left: 0 });
+  }
 
   try {
     const instructions = systemFor(kind, {
@@ -50,6 +56,7 @@ export async function POST(req: Request) {
       const real = dest ? await lugaresReais(dest) : null;
       if (real) sys += "\n\n" + lugaresTexto(real);
     }
+    sys += langRule(u.user.user_metadata?.lang);
     const { text } = await runAI(conf, { instructions: sys, messages, maxOutputTokens: 9000, userId: u.user.id, tags: ["agente", kind] });
     return Response.json({ text, left: Math.max(0, DAILY - Number(used)) });
   } catch (e) {

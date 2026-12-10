@@ -1,4 +1,5 @@
 "use client";
+import { t } from "@/lib/i18n";
 import { useMemo, useRef, useState } from "react";
 import { usePets, type PetStore } from "@/lib/usePets";
 import {
@@ -585,7 +586,7 @@ export function PetsToday({ say }: { say: Say }) {
   if (st.loading || st.missing || !st.data.pets.length || !slots.length) return null;
   return (
     <div className="box pet-agenda">
-      <div className="bh"><h3>🐾 Cuidados dos pets hoje</h3><a className="link" href="#pets">abrir Meus Pets</a></div>
+      <div className="bh"><h3>🐾 {t("Cuidados dos pets hoje")}</h3><a className="link" href="#pets">{t("abrir Meus Pets")}</a></div>
       <SlotList slots={slots} st={st} pets={st.data.pets} showPet say={say} />
     </div>
   );

@@ -3,6 +3,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { toLoginEmail } from "@/lib/login";
 import { SUPORTE_URL } from "@/lib/suporte";
+import { t } from "@/lib/i18n";
+import LangPicker from "./LangPicker";
 
 export default function Login() {
   const [mode, setMode] = useState<"in" | "up">("in");
@@ -18,33 +20,34 @@ export default function Login() {
       : await supabase.auth.signUp({ email, password: pass, options: { emailRedirectTo: window.location.origin } });
     setBusy(false);
     if (res.error) { setMsg(traduz(res.error.message)); return; }
-    if (mode === "up" && !res.data.session) setMsg("Conta criada. Confirme pelo link que chegou no seu e-mail e depois entre aqui.");
+    if (mode === "up" && !res.data.session) setMsg(t("Conta criada. Confirme pelo link que chegou no seu e-mail e depois entre aqui."));
   }
 
   return (
     <div className="auth">
       <form onSubmit={submit}>
+        <LangPicker compact />
         <img src="/droppex-icon.png" alt="" width={56} height={56} style={{ display: "block", objectFit: "contain" }} />
         <h1>Drope One</h1>
-        <p>{mode === "in" ? "Entre no seu Drope One." : "Crie seu acesso. Só você vê seus dados."}</p>
-        <input type={mode === "in" ? "text" : "email"} required autoComplete={mode === "in" ? "username" : "email"} autoCapitalize="none" autoCorrect="off" placeholder={mode === "in" ? "E-mail ou usuário" : "Seu e-mail"} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Senha" value={pass} onChange={(e) => setPass(e.target.value)} />
-        <button className="btn" disabled={busy}>{busy ? "Aguarde…" : mode === "in" ? "Entrar" : "Criar conta"}</button>
+        <p>{mode === "in" ? t("Entre no seu Drope One.") : t("Crie seu acesso. Só você vê seus dados.")}</p>
+        <input type={mode === "in" ? "text" : "email"} required autoComplete={mode === "in" ? "username" : "email"} autoCapitalize="none" autoCorrect="off" placeholder={mode === "in" ? t("E-mail ou usuário") : t("Seu e-mail")} value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder={t("Senha")} value={pass} onChange={(e) => setPass(e.target.value)} />
+        <button className="btn" disabled={busy}>{busy ? t("Aguarde…") : mode === "in" ? t("Entrar") : t("Criar conta")}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
-        <p className="legal-note">Ao entrar, você concorda com os <a href="/termos" target="_blank">Termos de Uso</a> e a <a href="/privacidade" target="_blank">Política de Privacidade</a>.</p>
-        <p className="legal-note">Ainda não tem conta? <a href="/comprar">Garanta seu acesso</a></p>
-        <p className="legal-note">Precisa de ajuda? <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer">Fale com o suporte no WhatsApp</a>.</p>
+        <p className="legal-note">{t("Ao entrar, você concorda com os")} <a href="/termos" target="_blank">{t("Termos de Uso")}</a> {t("e a")} <a href="/privacidade" target="_blank">{t("Política de Privacidade")}</a>.</p>
+        <p className="legal-note">{t("Ainda não tem conta?")} <a href="/comprar">{t("Garanta seu acesso")}</a></p>
+        <p className="legal-note">{t("Precisa de ajuda?")} <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer">{t("Fale com o suporte no WhatsApp")}</a>.</p>
       </form>
     </div>
   );
 }
 
 function traduz(m: string) {
-  if (/banned/i.test(m)) return "Seu acesso está pausado. Fale com o Drope.";
-  if (/Invalid login/i.test(m)) return "Usuário, e-mail ou senha incorretos.";
-  if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
-  if (/Cadastro fechado|Database error saving new user/i.test(m)) return "O Drope One é só para convidados.";
-  if (/already registered/i.test(m)) return "Esse e-mail já tem conta. Entre com sua senha.";
-  if (/rate limit/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
+  if (/banned/i.test(m)) return t("Seu acesso está pausado. Fale com o Drope.");
+  if (/Invalid login/i.test(m)) return t("Usuário, e-mail ou senha incorretos.");
+  if (/Email not confirmed/i.test(m)) return t("Confirme seu e-mail pelo link que enviamos antes de entrar.");
+  if (/Cadastro fechado|Database error saving new user/i.test(m)) return t("O Drope One é só para convidados.");
+  if (/already registered/i.test(m)) return t("Esse e-mail já tem conta. Entre com sua senha.");
+  if (/rate limit/i.test(m)) return t("Muitas tentativas. Espere alguns minutos e tente de novo.");
   return m;
 }
