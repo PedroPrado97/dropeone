@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
       }).catch(() => null);
       const j = r ? await r.json().catch(() => ({})) : {};
       const url = j.url ?? j.link ?? j.checkout_url ?? j.data?.url;
-      if (!url) return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502);
+      if (!url) { console.log("infinitepay links falhou", r?.status, JSON.stringify(j).slice(0, 800)); return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502); }
       return json({ url });
     }
     // A tela de cadastro pergunta: esse pagamento é válido e ainda não virou conta?
