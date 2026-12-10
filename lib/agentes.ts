@@ -2,10 +2,12 @@
  * Cada um tem umas perguntas rápidas pra começar, ideias de pergunta e as instruções da IA (texto do Drope).
  * Sem IA (ou se ela falhar), o plano é montado aqui mesmo com modelos prontos. */
 
+import { parseMoney } from "./finance";
+
 export type AgentKind = "saude" | "viagens" | "estudos";
 export type Field = {
   id: string; label: string;
-  type: "text" | "date" | "number" | "time" | "choice" | "multi" | "place";
+  type: "text" | "date" | "number" | "time" | "choice" | "multi" | "place" | "money";
   options?: string[]; placeholder?: string; optional?: boolean;
 };
 export type Agent = {
@@ -328,7 +330,7 @@ export const AGENTS: Record<AgentKind, Agent> = {
       { id: "quem", label: "Com quem?", type: "choice", options: ["Sozinho(a)", "Casal", "Amigos", "Família", "Família com crianças", "Com idosos"] },
       { id: "ritmo", label: "Ritmo da viagem", type: "choice", options: ["Tranquilo", "Equilibrado", "Intenso"] },
       { id: "interesses", label: "O que mais quer fazer? (pode marcar vários)", type: "multi", optional: true, options: ["Turismo", "Gastronomia", "Natureza", "Cultura", "História", "Descanso", "Aventura", "Compras", "Vida noturna"] },
-      { id: "orcamento", label: "Orçamento total (R$)", type: "number", optional: true, placeholder: "Ex.: 3000" },
+      { id: "orcamento", label: "Orçamento total", type: "money", optional: true, placeholder: "R$ 0,00" },
     ],
     ideas: ["Onde é melhor ficar hospedado?", "Tem passeio bom pra dia de chuva?", "Dicas pra economizar na viagem", "O que levar na mala?"],
     instructions: TRAVEL,
@@ -437,7 +439,7 @@ function viagem(a: Record<string, string>) {
   if (n > 30) n = 30;
   const ppl = a.quem?.startsWith("Sozinho") ? 1 : a.quem === "Casal" ? 2 : 3;
   const daily = 450 * (ppl === 1 ? 1 : ppl * 0.8);
-  const total = Number(a.orcamento || 0);
+  const total = parseMoney(a.orcamento || "") ?? 0;
   const out = [
     `## ${dest}: ${n} ${n === 1 ? "dia" : "dias"}${a.ida ? ` (${br(a.ida)}${a.volta ? ` a ${br(a.volta)}` : ""})` : ""}`,
   ];

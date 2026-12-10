@@ -8,6 +8,7 @@ import {
 } from "@/lib/plan";
 import Icon from "./Icon";
 import { MonthWheel } from "./Roda";
+import Dinheiro from "./Dinheiro";
 
 type Say = (m: string) => void;
 const pctS = (x: number) => `${Math.round(x * 100)}%`;
@@ -120,7 +121,7 @@ export function Agenda({ fin, say }: { fin: FinStore; say: Say }) {
               : firstOpen.has(e.key)
                 ? (edit?.key === e.key
                   ? <form className="ag-edit" onSubmit={(x) => { x.preventDefault(); const n = parseMoney(edit.v); if (!n) return; setEdit(null); payEvent(fin, e, say, n); }}>
-                      <input autoFocus inputMode="decimal" aria-label="Valor deste mês" value={edit.v} onChange={(x) => setEdit({ key: e.key, v: x.target.value })} />
+                      <Dinheiro autoFocus aria-label="Valor deste mês" value={edit.v} onChange={(x) => setEdit({ key: e.key, v: x.target.value })} />
                       <button className="chip on" type="submit">ok</button>
                       <button className="link" type="button" onClick={() => setEdit(null)}>cancelar</button>
                     </form>
@@ -201,7 +202,7 @@ export function Fixos({ fin }: { fin: FinStore }) {
           <option value="income">Entrada</option><option value="bill">Conta fixa</option>
         </select>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder={f.kind === "income" ? "Ex.: Salário" : "Ex.: Aluguel"} aria-label="Nome" />
-        <input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="Valor" aria-label="Valor" />
+        <Dinheiro value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} placeholder="Valor" aria-label="Valor" />
         <input inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="Dia" aria-label="Dia do mês" title="Dia do mês" style={{ flex: "0 0 64px" }} />
         <select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value })} aria-label="Categoria">{catsFor(f.kind === "income" ? "income" : "expense").map((c) => <option key={c}>{c}</option>)}</select>
         <ComecaEm day={day} value={f.start ?? (f.kind === "income" ? startAuto : null)} onChange={(v) => setF({ ...f, start: v })} what={f.kind === "income" ? "Primeira entrada: dia" : "Primeiro vencimento: dia"} />
@@ -284,11 +285,11 @@ export function Dividas({ fin }: { fin: FinStore }) {
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Financiamento do carro" aria-label="Nome da dívida" style={{ flexBasis: "100%" }} />
         <select value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as DebtKind })} aria-label="Tipo de dívida"><option value="fatura">Fatura do cartão (todo mês)</option><option value="boleto">Boleto (paga uma vez)</option>{Object.entries(DEBT_KIND).filter(([k]) => k !== "cartao").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-        <input inputMode="decimal" value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} placeholder={f.kind === "boleto" ? "Valor do boleto" : f.kind === "fatura" ? "Valor da fatura" : "Parcela/mês"} aria-label="Valor da parcela" />
+        <Dinheiro value={f.installment} onChange={(e) => setF({ ...f, installment: e.target.value })} placeholder={f.kind === "boleto" ? "Valor do boleto" : f.kind === "fatura" ? "Valor da fatura" : "Parcela/mês"} aria-label="Valor da parcela" />
         {f.kind !== "boleto" && f.kind !== "fatura" && !more && <button type="button" className="link" onClick={() => setMore(true)}>+ parcelas, saldo e juros (opcional)</button>}
         {f.kind !== "boleto" && f.kind !== "fatura" && more && <>
         <input inputMode="numeric" value={f.left} onChange={(e) => setF({ ...f, left: e.target.value.replace(/\D/g, "") })} placeholder="Faltam (parcelas)" aria-label="Parcelas que faltam" />
-        <input inputMode="decimal" value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo devedor (opcional)" aria-label="Saldo devedor" />
+        <Dinheiro value={f.balance} onChange={(e) => setF({ ...f, balance: e.target.value })} placeholder="Saldo devedor (opcional)" aria-label="Saldo devedor" />
         <input inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} placeholder="Juros % a.m. (opcional)" aria-label="Juros ao mês" />
         </>}
         <input inputMode="numeric" value={f.day} onChange={(e) => setF({ ...f, day: e.target.value.replace(/\D/g, "").slice(0, 2) })} placeholder="Dia" aria-label="Dia do vencimento" style={{ flex: "0 0 64px" }} />
@@ -335,7 +336,7 @@ export function MetasPlan({ fin }: { fin: FinStore }) {
             )}
             {adding === g.id ? (
               <form className="add mini-f" onSubmit={(e) => { e.preventDefault(); const n = parseMoney(amt.replace("-", "")); if (n) fin.update("fin_goals", g.id, { saved: Math.max(0, g.saved + (amt.trim().startsWith("-") ? -n : n)) }); setAdding(null); setAmt(""); }}>
-                <input autoFocus inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Quanto guardou? (- para tirar)" aria-label="Valor guardado" />
+                <Dinheiro autoFocus value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="Quanto guardou? (- para tirar)" aria-label="Valor guardado" />
                 <button className="btn">OK</button>
               </form>
             ) : (
@@ -350,7 +351,7 @@ export function MetasPlan({ fin }: { fin: FinStore }) {
       })}
       <form className="add mini-f wrap" onSubmit={add}>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova meta (ex.: Carro)" aria-label="Nome da meta" />
-        <input inputMode="decimal" value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Valor" aria-label="Valor da meta" />
+        <Dinheiro value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Valor" aria-label="Valor da meta" />
         <MonthWheel value={f.due} onChange={(v) => setF({ ...f, due: v })} label="Até quando (opcional)" placeholder="Até quando?" optional />
         <button className="btn" aria-label="Criar meta"><Icon n="plus" /></button>
       </form>
