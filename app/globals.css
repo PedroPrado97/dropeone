@@ -864,3 +864,16 @@ form.mini-f .rd-wrap{flex:1 1 120px}form.mini-f .rd-btn{height:40px;font-size:14
 .cad-chips{display:flex;flex-wrap:wrap;gap:6px}
 .cad-prev{font-size:14px;font-style:italic}
 .cad-prev b{color:var(--acc);font-style:normal}
+/* Aviso "Nova versão disponível" (components/NovaVersao.tsx) */
+.nv{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:12px;max-width:min(460px,calc(100% - 32px));background:var(--sf);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px 12px 12px 14px;box-shadow:0 0 0 1px #6dc24955,0 18px 40px -12px rgb(0 0 0/.35);animation:nv-in .35s cubic-bezier(.2,.8,.2,1)}
+.nv-bot{width:44px;height:44px;object-fit:contain;flex:none;animation:nv-hop 2.4s ease-in-out infinite}
+.nv-txt{flex:1;line-height:1.3}
+.nv-txt strong{display:block;font-family:var(--f-head);font-size:15px}
+.nv-txt span{font-size:13px;color:var(--mute)}
+.nv-act{display:flex;gap:6px;flex:none}
+.nv-act button{border-radius:999px;font-weight:600;font-size:14px;min-height:40px;padding:0 14px;border:1.5px solid var(--line);background:none}
+.nv-act .nv-go{background:var(--fill);border-color:var(--fill);color:#06140c}
+@keyframes nv-in{from{opacity:0;transform:translateY(16px)}}
+@keyframes nv-hop{0%,80%,100%{transform:none}88%{transform:translateY(-4px)}}
+@media (max-width:640px){.nv{left:16px;right:16px;bottom:16px;max-width:none;flex-wrap:wrap}.nv-act{width:100%}.nv-act button{flex:1}}
+@media (prefers-reduced-motion:reduce){.nv,.nv-bot{animation:none}}
