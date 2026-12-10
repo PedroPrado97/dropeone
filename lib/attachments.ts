@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
+import { t } from "./i18n";
 
 /** Things that can hold pictures. Matches the check constraint on public.attachments. */
 export type OwnerTable = "notes" | "projects" | "tasks" | "inbox" | "events" | "fin_transactions" | "fin_goals" | "pets" | "pet_health";
@@ -36,7 +37,7 @@ export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: 
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from("attachments").select("*").eq("owner_table", table).eq("owner_id", ownerId).order("created_at");
-    if (error) { onError("Não consegui abrir os anexos: " + error.message); return; }
+    if (error) { onError(t("Não consegui abrir os anexos: ") + error.message); return; }
     const rows = (data ?? []) as Attachment[];
     if (rows.length) {
       // The bucket is private: each picture gets a link that only works for an hour.
@@ -49,7 +50,7 @@ export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: 
 
   const upload = useCallback(async (files: File[]) => {
     const imgs = files.filter((f) => f.type.startsWith("image/") || (docs && f.type === "application/pdf"));
-    if (imgs.length < files.length) onError(docs ? "Só dá para anexar imagens ou PDF." : "Só dá para anexar imagens.");
+    if (imgs.length < files.length) onError(docs ? t("Só dá para anexar imagens ou PDF.") : t("Só dá para anexar imagens."));
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return;
     setBusy((b) => b + imgs.length);
@@ -60,7 +61,7 @@ export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: 
         const ext = (file.name.match(/\.(\w+)$/)?.[1] ?? file.type.split("/")[1] ?? "img").toLowerCase();
         const path = `${u.user.id}/${table}/${ownerId}/${crypto.randomUUID()}.${ext}`;
         const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
-        if (up.error) { onError("Não consegui enviar a imagem: " + up.error.message); continue; }
+        if (up.error) { onError(t("Não consegui enviar a imagem: ") + up.error.message); continue; }
         const ins = await supabase.from("attachments").insert({ owner_table: table, owner_id: ownerId, path, name: raw.name || "imagem", mime: file.type, size: file.size });
         if (ins.error) { await supabase.storage.from(BUCKET).remove([path]); onError(ins.error.message); }
       } finally { setBusy((b) => b - 1); }
@@ -72,7 +73,7 @@ export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: 
     setItems((l) => l.filter((x) => x.id !== a.id));
     const st = await supabase.storage.from(BUCKET).remove([a.path]);
     const { error } = await supabase.from("attachments").delete().eq("id", a.id);
-    if (error || st.error) { onError("Não consegui apagar a imagem."); load(); }
+    if (error || st.error) { onError(t("Não consegui apagar a imagem.")); load(); }
     changed();
   }, [onError, load]);
 

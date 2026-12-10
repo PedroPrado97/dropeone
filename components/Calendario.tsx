@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { locale, t as tr, tn } from "@/lib/i18n";
 import {
   MON, MONTHS, PALETTE, WEEK, blankYear, calLines, habitRate, holidays, inkFor, iso, marksOn, monthGrid, quarterOf, uid,
   type CalData, type Mark,
@@ -36,29 +37,29 @@ export default function Calendario({ say, city, setCity }: { say: (m: string) =>
   }, [cal.data, year, city, mun]);
   const view = useMemo(() => cal.data && { ...cal.data, marks: [...cal.data.marks, ...local] }, [cal.data, local]);
 
-  if (!cal.data || !view) return <div className="loading">Abrindo seu calendário…</div>;
+  if (!cal.data || !view) return <div className="loading">{tr("Abrindo seu calendário…")}</div>;
   const data = view, up = cal.update;
   const goMonth = (m: number) => { setMonth(m); sheet.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
     <section className="cal">
       <div className="top">
-        <div><h2>Calendário {year}</h2><p>Seu ano em trimestres: um tema, quatro palavras e hábitos novos para cada fase. Clique em qualquer texto para escrever.</p></div>
+        <div><h2>{tr("Calendário")} {year}</h2><p>{tr("Seu ano em trimestres: um tema, quatro palavras e hábitos novos para cada fase. Clique em qualquer texto para escrever.")}</p></div>
         <div className="cal-tools">
-          <span className={`savest ${cal.state}`}>{cal.state === "saving" ? "Salvando…" : cal.state === "saved" ? "Salvo" : cal.state === "error" ? "Não salvou" : ""}</span>
-          <div className="month" role="group" aria-label="Ano">
-            <button className="ghost ico" onClick={() => setYear(year - 1)} aria-label="Ano anterior"><Icon n="left" /></button>
+          <span className={`savest ${cal.state}`}>{cal.state === "saving" ? tr("Salvando…") : cal.state === "saved" ? tr("Salvo") : cal.state === "error" ? tr("Não salvou") : ""}</span>
+          <div className="month" role="group" aria-label={tr("Ano")}>
+            <button className="ghost ico" onClick={() => setYear(year - 1)} aria-label={tr("Ano anterior")}><Icon n="left" /></button>
             <strong>{year}</strong>
-            <button className="ghost ico" onClick={() => setYear(year + 1)} aria-label="Próximo ano"><Icon n="right" /></button>
+            <button className="ghost ico" onClick={() => setYear(year + 1)} aria-label={tr("Próximo ano")}><Icon n="right" /></button>
           </div>
-          <button className="chip" onClick={() => setPrintAsk(true)}><Icon n="print" /> Imprimir ou PDF</button>
-          <button className="chip" onClick={() => setCustom(true)}><Icon n="edit" /> Personalizar</button>
+          <button className="chip" onClick={() => setPrintAsk(true)}><Icon n="print" /> {tr("Imprimir ou PDF")}</button>
+          <button className="chip" onClick={() => setCustom(true)}><Icon n="edit" /> {tr("Personalizar")}</button>
         </div>
       </div>
 
       <Ano data={data} up={up} year={year} goMonth={goMonth} city={city} />
 
-      <div className="mtabs" role="tablist" aria-label="Meses">
+      <div className="mtabs" role="tablist" aria-label={tr("Meses")}>
         {MON.map((m, i) => {
           const c = data.quarters[quarterOf(i)].color;
           return <button key={m} role="tab" aria-selected={i === month} className={i === month ? "on" : ""} style={{ "--q": c, "--qi": inkFor(c) } as React.CSSProperties} onClick={() => setMonth(i)}>{m}</button>;
@@ -81,7 +82,7 @@ export default function Calendario({ say, city, setCity }: { say: (m: string) =>
 function Ano({ data, up, year, goMonth, city }: { data: CalData; up: Up; year: number; goMonth: (m: number) => void; city: string | null }) {
   const lines = useMemo(() => {
     const l = calLines(data, year);
-    if (!city) l.splice(1, 0, "Me conta sua cidade em Personalizar que eu coloco os feriados de lá.");
+    if (!city) l.splice(1, 0, tr("Me conta sua cidade em Personalizar que eu coloco os feriados de lá."));
     return l;
   }, [data, year, city]);
   const [line, setLine] = useState("");
@@ -105,8 +106,8 @@ function Ano({ data, up, year, goMonth, city }: { data: CalData; up: Up; year: n
       </div>
       <div className="ano-main">
         <label className="intent">
-          <small>Palavra do ano</small>
-          <input className="ed big" value={data.intention} placeholder={`Uma palavra para ${year}`} maxLength={40}
+          <small>{tr("Palavra do ano")}</small>
+          <input className="ed big" value={data.intention} placeholder={tr("Uma palavra para {y}", { y: year })} maxLength={40}
             onChange={(e) => up((d) => ({ ...d, intention: e.target.value }))} />
         </label>
         <div className="qs">
@@ -115,20 +116,20 @@ function Ano({ data, up, year, goMonth, city }: { data: CalData; up: Up; year: n
             return (
               <div className="qcard" key={i} style={{ "--q": q.color } as React.CSSProperties}>
                 <div className="qh">
-                  <button className="qlink" onClick={() => goMonth(i * 3)} title="Abrir os meses deste trimestre">{i + 1}º tri · {MON[i * 3]}–{MON[i * 3 + 2]} <Icon n="right" /></button>
+                  <button className="qlink" onClick={() => goMonth(i * 3)} title={tr("Abrir os meses deste trimestre")}>{tr("{n}º tri", { n: i + 1 })} · {MON[i * 3]}–{MON[i * 3 + 2]} <Icon n="right" /></button>
                   {r != null && <span className="qpct">{Math.round(r * 100)}%</span>}
                 </div>
-                <input className="ed h" value={q.name} placeholder="Tema" maxLength={30}
+                <input className="ed h" value={q.name} placeholder={tr("Tema")} maxLength={30}
                   onChange={(e) => up((d) => { d.quarters[i].name = e.target.value; return d; })} />
                 <div className="words">
                   {q.words.map((w, j) => (
-                    <input key={j} className="ed w" value={w} placeholder={`palavra ${j + 1}`} maxLength={24}
+                    <input key={j} className="ed w" value={w} placeholder={tr("palavra {n}", { n: j + 1 })} maxLength={24}
                       onChange={(e) => up((d) => { d.quarters[i].words[j] = e.target.value; return d; })} />
                   ))}
                 </div>
-                <small className="lbl">Hábitos novos</small>
+                <small className="lbl">{tr("Hábitos novos")}</small>
                 {q.habits.map((hb, j) => (
-                  <input key={j} className="ed hb" value={hb} placeholder={`Hábito ${j + 1}`} maxLength={40}
+                  <input key={j} className="ed hb" value={hb} placeholder={tr("Hábito {n}", { n: j + 1 })} maxLength={40}
                     onChange={(e) => up((d) => { d.quarters[i].habits[j] = e.target.value; return d; })} />
                 ))}
                 {r != null && <div className="bar"><i style={{ width: `${Math.round(r * 100)}%`, background: q.color }} /></div>}
@@ -154,23 +155,23 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
       <div className="sheet-in">
         <aside className="mside">
           <div className="mnav">
-            <button className="x" onClick={() => setMonth(Math.max(0, m - 1))} disabled={m === 0} aria-label="Mês anterior"><Icon n="left" /></button>
+            <button className="x" onClick={() => setMonth(Math.max(0, m - 1))} disabled={m === 0} aria-label={tr("Mês anterior")}><Icon n="left" /></button>
             <b className="mname">{MON[m]}</b>
-            <button className="x" onClick={() => setMonth(Math.min(11, m + 1))} disabled={m === 11} aria-label="Próximo mês"><Icon n="right" /></button>
+            <button className="x" onClick={() => setMonth(Math.min(11, m + 1))} disabled={m === 11} aria-label={tr("Próximo mês")}><Icon n="right" /></button>
           </div>
-          <input className="ed theme" value={q.name} placeholder="TEMA" maxLength={30} aria-label="Tema do trimestre"
+          <input className="ed theme" value={q.name} placeholder={tr("TEMA")} maxLength={30} aria-label={tr("Tema do trimestre")}
             onChange={(e) => up((d) => { d.quarters[qi].name = e.target.value; return d; })} />
-          <small className="lbl">Hábitos do trimestre</small>
+          <small className="lbl">{tr("Hábitos do trimestre")}</small>
           <ul className="hlist">
             {q.habits.map((hb, j) => (
-              <li key={j}><input className="ed" value={hb} placeholder={`Hábito ${j + 1}`} maxLength={40}
+              <li key={j}><input className="ed" value={hb} placeholder={tr("Hábito {n}", { n: j + 1 })} maxLength={40}
                 onChange={(e) => up((d) => { d.quarters[qi].habits[j] = e.target.value; return d; })} /></li>
             ))}
           </ul>
-          <textarea className="ed mtext" rows={4} value={md.text} placeholder={`Uma frase para ${MONTHS[m].toLowerCase()}. O que você quer lembrar o mês inteiro?`}
+          <textarea className="ed mtext" rows={4} value={md.text} placeholder={tr("Uma frase para {m}. O que você quer lembrar o mês inteiro?", { m: MONTHS[m].toLowerCase() })}
             onChange={(e) => up((d) => { d.months[m].text = e.target.value; return d; })} />
           <div className="checkin">
-            <b>CHECK-IN</b>
+            <b>{tr("CHECK-IN")}</b>
             {(["energy", "focus"] as const).map((k, ki) => (
               <div key={k} className="ck">
                 <span>{data.checkin[ki]}</span>
@@ -187,7 +188,7 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
 
         <div className="gridwrap">
           <div className="words-top">
-            {(words.length ? words : ["Defina 4 palavras para o trimestre"]).map((w, i) => <span key={i} className={words.length ? "" : "ph"}>· {w.toUpperCase()}</span>)}
+            {(words.length ? words : [tr("Defina 4 palavras para o trimestre")]).map((w, i) => <span key={i} className={words.length ? "" : "ph"}>· {w.toUpperCase()}</span>)}
           </div>
           <div className="wk">{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
           <div className="days" style={{ "--weeks": monthGrid(year, m).length } as React.CSSProperties}>
@@ -197,9 +198,9 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
               const note = data.days[c.date]?.note;
               return (
                 <button key={c.date} className={`day${c.out ? " out" : ""}${c.date === today ? " today" : ""}`} disabled={c.out}
-                  onClick={() => openDay(c.date)} aria-label={`${c.d} de ${MONTHS[m]}${ms.length ? ": " + ms.map((k) => k.label).join(", ") : ""}`}>
+                  onClick={() => openDay(c.date)} aria-label={`${tr("{d} de {m}", { d: c.d, m: MONTHS[m] })}${ms.length ? ": " + ms.map((k) => k.label).join(", ") : ""}`}>
                   <span className="dn">{c.d}</span>
-                  {!c.out && note && <i className="has-note" title="Tem anotação" />}
+                  {!c.out && note && <i className="has-note" title={tr("Tem anotação")} />}
                   {!c.out && nH > 0 && (
                     <span className="hdots" aria-hidden="true">{q.habits.map((_, j) => <i key={j} className={hs.includes(j) ? "on" : ""} />)}</span>
                   )}
@@ -216,8 +217,8 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
         </div>
       </div>
       <label className="notes">
-        <span className="sr">Anotações de {MONTHS[m]}</span>
-        <textarea value={md.notes} placeholder={`Anotações de ${MONTHS[m].toLowerCase()}…`} rows={4}
+        <span className="sr">{tr("Anotações de {m}", { m: MONTHS[m] })}</span>
+        <textarea value={md.notes} placeholder={tr("Anotações de {m}", { m: MONTHS[m].toLowerCase() }) + "…"} rows={4}
           onChange={(e) => up((d) => { d.months[m].notes = e.target.value; return d; })} />
       </label>
     </div>
@@ -233,7 +234,7 @@ function Dia({ data, up, date, close }: { data: CalData; up: Up; date: string; c
   const [label, setLabel] = useState("");
   const [cat, setCat] = useState(data.cats.find((c) => c.id === "aniversario")?.id ?? data.cats[0]?.id ?? "");
   const [repeat, setRepeat] = useState<"" | "month" | "year">("");
-  const wd = new Date(y, mo - 1, d).toLocaleDateString("pt-BR", { weekday: "long" });
+  const wd = new Date(y, mo - 1, d).toLocaleDateString(locale(), { weekday: "long" });
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [close]);
 
   const setDay = (fn: (x: { note?: string; habits?: number[] }) => void) => up((D) => { const x = D.days[date] ?? {}; fn(x); D.days[date] = x; return D; });
@@ -245,11 +246,11 @@ function Dia({ data, up, date, close }: { data: CalData; up: Up; date: string; c
 
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="daym" role="dialog" aria-modal="true" aria-label={`Dia ${d} de ${MONTHS[mo - 1]}`} style={{ "--q": q.color, "--qi": inkFor(q.color) } as React.CSSProperties}>
-        <div className="bh"><h3>{d} de {MONTHS[mo - 1]} <small>{wd}</small></h3><button className="x" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
+      <div className="daym" role="dialog" aria-modal="true" aria-label={tr("{d} de {m}", { d, m: MONTHS[mo - 1] })} style={{ "--q": q.color, "--qi": inkFor(q.color) } as React.CSSProperties}>
+        <div className="bh"><h3>{tr("{d} de {m}", { d, m: MONTHS[mo - 1] })} <small>{wd}</small></h3><button className="x" onClick={close} aria-label={tr("Fechar")}><Icon n="x" /></button></div>
 
         <div>
-          <small className="lbl">Hábitos do trimestre{q.name ? ` · ${q.name}` : ""}</small>
+          <small className="lbl">{tr("Hábitos do trimestre")}{q.name ? ` · ${q.name}` : ""}</small>
           {q.habits.some((h) => h.trim()) ? (
             <div className="hchk">
               {q.habits.map((h, j) => h.trim() && (
@@ -259,11 +260,11 @@ function Dia({ data, up, date, close }: { data: CalData; up: Up; date: string; c
                 </button>
               ))}
             </div>
-          ) : <p className="empty" style={{ padding: "6px 0" }}>Escreva os hábitos do trimestre lá em cima, que eles aparecem aqui pra marcar.</p>}
+          ) : <p className="empty" style={{ padding: "6px 0" }}>{tr("Escreva os hábitos do trimestre lá em cima, que eles aparecem aqui pra marcar.")}</p>}
         </div>
 
         <div>
-          <small className="lbl">Datas e eventos</small>
+          <small className="lbl">{tr("Datas e eventos")}</small>
           {ms.map((k) => {
             const ct = data.cats.find((c) => c.id === k.cat);
             return (
@@ -275,18 +276,18 @@ function Dia({ data, up, date, close }: { data: CalData; up: Up; date: string; c
             );
           })}
           <form className="add mini-f wrap" onSubmit={add}>
-            <input name="t" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Ex.: Aniversário da Ana" maxLength={40} />
-            <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Etiqueta">{data.cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-            <select value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)} aria-label="Repetir">
-              <option value="">Só esse dia</option><option value="month">Todo mês</option><option value="year">Todo ano</option>
+            <input name="t" value={label} onChange={(e) => setLabel(e.target.value)} placeholder={tr("Ex.: Aniversário da Ana")} maxLength={40} />
+            <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label={tr("Etiqueta")}>{data.cats.map((c) => <option key={c.id} value={c.id}>{tr(c.name)}</option>)}</select>
+            <select value={repeat} onChange={(e) => setRepeat(e.target.value as typeof repeat)} aria-label={tr("Repetir")}>
+              <option value="">{tr("Só esse dia")}</option><option value="month">{tr("Todo mês")}</option><option value="year">{tr("Todo ano")}</option>
             </select>
-            <button className="btn" aria-label="Adicionar"><Icon n="plus" /></button>
+            <button className="btn" aria-label={tr("Adicionar")}><Icon n="plus" /></button>
           </form>
         </div>
 
         <label style={{ display: "grid", gap: 6 }}>
-          <small className="lbl">Anotação do dia</small>
-          <textarea className="field" style={{ height: 110, paddingBlock: 10 }} value={dd.note ?? ""} placeholder="Como foi o dia? O que você aprendeu?"
+          <small className="lbl">{tr("Anotação do dia")}</small>
+          <textarea className="field" style={{ height: 110, paddingBlock: 10 }} value={dd.note ?? ""} placeholder={tr("Como foi o dia? O que você aprendeu?")}
             onChange={(e) => setDay((x) => { x.note = e.target.value; })} />
         </label>
       </div>
@@ -301,24 +302,24 @@ function Personalizar({ data, up, year, close, city, setCity, nLocal }: { data: 
   const used = (id: string) => data.marks.filter((k) => k.cat === id).length;
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="custom" role="dialog" aria-modal="true" aria-label="Personalizar calendário">
-        <div className="bh"><h3>Personalizar {year}</h3><button className="x" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
+      <div className="custom" role="dialog" aria-modal="true" aria-label={tr("Personalizar calendário")}>
+        <div className="bh"><h3>Personalizar {year}</h3><button className="x" onClick={close} aria-label={tr("Fechar")}><Icon n="x" /></button></div>
 
         <section>
-          <h4>Cores dos trimestres</h4>
+          <h4>{tr("Cores dos trimestres")}</h4>
           {data.quarters.map((q, i) => (
             <div className="prow" key={i}>
-              <span className="pl">{i + 1}º trimestre{q.name ? ` · ${q.name}` : ""}</span>
+              <span className="pl">{tr("{n}º trimestre", { n: i + 1 })}{q.name ? ` · ${q.name}` : ""}</span>
               <Swatches value={q.color} onPick={(c) => up((d) => { d.quarters[i].color = c; return d; })} />
             </div>
           ))}
         </section>
 
         <section>
-          <h4>Quantos hábitos por trimestre</h4>
+          <h4>{tr("Quantos hábitos por trimestre")}</h4>
           {data.quarters.map((q, i) => (
             <div className="prow" key={i}>
-              <span className="pl">{i + 1}º trimestre</span>
+              <span className="pl">{tr("{n}º trimestre", { n: i + 1 })}</span>
               <div className="steps">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <button key={n} className={`chip${q.habits.length === n ? " on" : ""}`}
@@ -330,22 +331,22 @@ function Personalizar({ data, up, year, close, city, setCity, nLocal }: { data: 
         </section>
 
         <section>
-          <h4>Etiquetas dos dias</h4>
-          <p className="foot" style={{ marginTop: 0 }}>São as faixas coloridas que aparecem embaixo de cada dia.</p>
+          <h4>{tr("Etiquetas dos dias")}</h4>
+          <p className="foot" style={{ marginTop: 0 }}>{tr("São as faixas coloridas que aparecem embaixo de cada dia.")}</p>
           {data.cats.map((c, i) => (
             <div className="prow" key={c.id}>
-              <input className="field" style={{ height: 40, flex: "1 1 140px" }} value={c.name} maxLength={24} aria-label="Nome da etiqueta"
+              <input className="field" style={{ height: 40, flex: "1 1 140px" }} value={c.name} maxLength={24} aria-label={tr("Nome da etiqueta")}
                 onChange={(e) => up((d) => { d.cats[i].name = e.target.value; return d; })} />
               <Swatches value={c.color} onPick={(col) => up((d) => { d.cats[i] = { ...d.cats[i], color: col, ink: inkFor(col) }; return d; })} />
-              <button className="x" disabled={data.cats.length <= 1} title={used(c.id) ? `Apaga também ${used(c.id)} datas com essa etiqueta` : "Apagar"} aria-label={`Apagar etiqueta ${c.name}`}
+              <button className="x" disabled={data.cats.length <= 1} title={used(c.id) ? tr("Apaga também {n} datas com essa etiqueta", { n: used(c.id) }) : tr("Apagar")} aria-label={tr("Apagar etiqueta {x}", { x: c.name })}
                 onClick={() => up((d) => ({ ...d, cats: d.cats.filter((z) => z.id !== c.id), marks: d.marks.filter((k) => k.cat !== c.id) }))}><Icon n="x" /></button>
             </div>
           ))}
-          <button className="ghost" onClick={() => up((d) => ({ ...d, cats: [...d.cats, { id: uid(), name: "Nova etiqueta", color: "#3ecfa0", ink: inkFor("#3ecfa0") }] }))}><Icon n="plus" /> Nova etiqueta</button>
+          <button className="ghost" onClick={() => up((d) => ({ ...d, cats: [...d.cats, { id: uid(), name: "Nova etiqueta", color: "#3ecfa0", ink: inkFor("#3ecfa0") }] }))}><Icon n="plus" /> {tr("Nova etiqueta")}</button>
         </section>
 
         <section>
-          <h4>Nomes do check-in</h4>
+          <h4>{tr("Nomes do check-in")}</h4>
           <div className="prow">
             {data.checkin.map((c, i) => (
               <input key={i} className="field" style={{ height: 40, flex: 1 }} value={c} maxLength={16} aria-label={`Check-in ${i + 1}`}
@@ -355,10 +356,10 @@ function Personalizar({ data, up, year, close, city, setCity, nLocal }: { data: 
         </section>
 
         <section>
-          <h4>Feriados</h4>
+          <h4>{tr("Feriados")}</h4>
           <p className="foot" style={{ marginTop: 0 }}>
-            {city ? <>Os nacionais já vêm marcados. {data.local === false ? `Os de ${cityLabel(city)} estão escondidos.` : nLocal ? `Também aparece${nLocal > 1 ? "m" : ""} ${nLocal} ${nLocal > 1 ? "feriados" : "feriado"} do seu estado e de ${parseCity(city)?.name} (a lista das cidades é pública e pode ter falhas; confira com a prefeitura).` : `Não achei feriados de ${parseCity(city)?.name} na minha lista. Você pode marcar os da sua cidade clicando no dia.`}</>
-              : "Os nacionais já vêm marcados. Escolha sua cidade para ver também os feriados do seu estado e da sua cidade."}
+            {city ? <>{tr("Os nacionais já vêm marcados.")} {data.local === false ? tr("Os de {c} estão escondidos.", { c: cityLabel(city) }) : nLocal ? tn(nLocal, "Também aparece {n} feriado do seu estado e de {c} (a lista das cidades é pública e pode ter falhas; confira com a prefeitura).", "Também aparecem {n} feriados do seu estado e de {c} (a lista das cidades é pública e pode ter falhas; confira com a prefeitura).", { c: parseCity(city)?.name ?? "" }) : tr("Não achei feriados de {c} na minha lista. Você pode marcar os da sua cidade clicando no dia.", { c: parseCity(city)?.name ?? "" })}</>
+              : tr("Os nacionais já vêm marcados. Escolha sua cidade para ver também os feriados do seu estado e da sua cidade.")}
           </p>
           <CidadePicker value={city} onPick={setCity} />
           {city && (
@@ -371,18 +372,18 @@ function Personalizar({ data, up, year, close, city, setCity, nLocal }: { data: 
             <button className="ghost" onClick={() => up((d) => {
               const have = new Set(d.marks.map((k) => k.date + k.label));
               return { ...d, marks: [...d.marks, ...holidays(year).filter((h) => !have.has(h.date + h.label)).map((h) => ({ ...h, id: uid() }))], local: true };
-            })}>Recolocar feriados</button>
-            <button className="ghost" onClick={() => up((d) => ({ ...d, local: false, marks: d.marks.filter((k) => k.cat !== "feriado" && k.cat !== "trimestre") }))}>Tirar todos os feriados</button>
+            })}>{tr("Recolocar feriados")}</button>
+            <button className="ghost" onClick={() => up((d) => ({ ...d, local: false, marks: d.marks.filter((k) => k.cat !== "feriado" && k.cat !== "trimestre") }))}>{tr("Tirar todos os feriados")}</button>
           </div>
         </section>
 
         <section>
-          <h4>Recomeçar {year}</h4>
-          {!reset ? <button className="ghost" onClick={() => setReset(true)}>Zerar o calendário de {year}</button> : (
+          <h4>{tr("Recomeçar {y}", { y: year })}</h4>
+          {!reset ? <button className="ghost" onClick={() => setReset(true)}>{tr("Zerar o calendário de {y}", { y: year })}</button> : (
             <div className="prow">
-              <span className="warn" style={{ margin: 0 }}>Isso apaga tudo que você escreveu em {year}. Tem certeza?</span>
-              <button className="btn" style={{ background: "#d64545", borderColor: "#d64545" }} onClick={() => { up(() => blankYear(year)); setReset(false); close(); }}>Sim, zerar</button>
-              <button className="ghost" onClick={() => setReset(false)}>Cancelar</button>
+              <span className="warn" style={{ margin: 0 }}>{tr("Isso apaga tudo que você escreveu em {y}. Tem certeza?", { y: year })}</span>
+              <button className="btn" style={{ background: "#d64545", borderColor: "#d64545" }} onClick={() => { up(() => blankYear(year)); setReset(false); close(); }}>{tr("Sim, zerar")}</button>
+              <button className="ghost" onClick={() => setReset(false)}>{tr("Cancelar")}</button>
             </div>
           )}
         </section>
@@ -396,12 +397,12 @@ function PrintAsk({ year, month, close, go }: { year: number; month: number; clo
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && close(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [close]);
   return (
     <div className="modal" onClick={(e) => e.target === e.currentTarget && close()}>
-      <div className="custom" role="dialog" aria-modal="true" aria-label="Imprimir calendário">
-        <div className="bh"><h3>Imprimir ou salvar em PDF</h3><button className="x" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
-        <p className="foot" style={{ margin: 0 }}>Sai em folha A4 deitada, com fundo branco pra economizar tinta. Tudo que você escreveu vai junto, e o que está vazio vira linha pra preencher à mão.</p>
+      <div className="custom" role="dialog" aria-modal="true" aria-label={tr("Imprimir calendário")}>
+        <div className="bh"><h3>{tr("Imprimir ou salvar em PDF")}</h3><button className="x" onClick={close} aria-label={tr("Fechar")}><Icon n="x" /></button></div>
+        <p className="foot" style={{ margin: 0 }}>{tr("Sai em folha A4 deitada, com fundo branco pra economizar tinta. Tudo que você escreveu vai junto, e o que está vazio vira linha pra preencher à mão.")}</p>
         <div className="pchoice">
-          <button className="ghost" onClick={() => go({ kind: "month", m: month })}><b>Só {MONTHS[month].toLowerCase()}</b><small>1 folha</small></button>
-          <button className="ghost" onClick={() => go({ kind: "year" })}><b>O ano de {year} inteiro</b><small>13 folhas: a visão do ano e os 12 meses</small></button>
+          <button className="ghost" onClick={() => go({ kind: "month", m: month })}><b>{tr("Só {m}", { m: MONTHS[month].toLowerCase() })}</b><small>{tr("1 folha")}</small></button>
+          <button className="ghost" onClick={() => go({ kind: "year" })}><b>O ano de {year} inteiro</b><small>{tr("13 folhas: a visão do ano e os 12 meses")}</small></button>
         </div>
       </div>
     </div>

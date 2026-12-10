@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { locale, t as tr, tn } from "@/lib/i18n";
 import { createPortal } from "react-dom";
 import { MON, MONTHS, WEEK, inkFor, marksOn, monthGrid, quarterOf, type CalData } from "@/lib/calendar";
 import Icon from "./Icon";
@@ -24,12 +25,12 @@ export default function CalPrint({ data, year, what, done }: { data: CalData; ye
 
   const months = what.kind === "month" ? [what.m] : MONTHS.map((_, i) => i);
   return createPortal(
-    <div className="cal-print" role="dialog" aria-modal="true" aria-label="Prévia para imprimir">
+    <div className="cal-print" role="dialog" aria-modal="true" aria-label={tr("Prévia para imprimir")}>
       <div className="pp-bar">
-        <span><b>Prévia da impressão</b> · {what.kind === "month" ? `${MONTHS[what.m]} de ${year}` : `Ano de ${year}, ${months.length + 1} folhas`}</span>
-        <span className="pp-tip">Na janela que abrir, escolha <b>Salvar como PDF</b> para baixar, ou a sua impressora.</span>
-        <button className="btn" onClick={() => window.print()}><Icon n="print" /> Imprimir ou salvar PDF</button>
-        <button className="ghost" onClick={done}>Fechar</button>
+        <span><b>{tr("Prévia da impressão")}</b> · {what.kind === "month" ? tr("{m} de {y}", { m: MONTHS[what.m], y: year }) : tr("Ano de {y}, {n} folhas", { y: year, n: months.length + 1 })}</span>
+        <span className="pp-tip">{tr("Na janela que abrir, escolha")} <b>{tr("Salvar como PDF")}</b> {tr("para baixar, ou a sua impressora.")}</span>
+        <button className="btn" onClick={() => window.print()}><Icon n="print" /> {tr("Imprimir ou salvar PDF")}</button>
+        <button className="ghost" onClick={done}>{tr("Fechar")}</button>
       </div>
       <div className="pp-pages" style={{ zoom } as React.CSSProperties}>
         {what.kind === "year" && <Capa data={data} year={year} />}
@@ -50,7 +51,7 @@ function Capa({ data, year }: { data: CalData; year: number }) {
       <div className="pp-cap-h">
         <div className="pp-year">{year}</div>
         <div>
-          <small>PALAVRA DO ANO</small>
+          <small>{tr("PALAVRA DO ANO")}</small>
           <b>{data.intention.trim() || <span className="pp-line" />}</b>
         </div>
       </div>
@@ -101,15 +102,15 @@ function Folha({ data, year, m }: { data: CalData; year: number; m: number }) {
       <aside className="pp-side">
         <div className="pp-mname">{MONTHS[m]}<small>{year}</small></div>
         <div className="pp-theme">{q.name.trim() || "TEMA ________"}</div>
-        <small className="pp-lbl">HÁBITOS DO TRIMESTRE</small>
+        <small className="pp-lbl">{tr("HÁBITOS DO TRIMESTRE")}</small>
         <ul className="pp-habits">{q.habits.map((h, j) => <li key={j}><i />{h.trim() || <span className="pp-line" />}</li>)}</ul>
-        <small className="pp-lbl">FRASE DO MÊS</small>
+        <small className="pp-lbl">{tr("FRASE DO MÊS")}</small>
         {md.text.trim() ? <p className="pp-text">{md.text.trim()}</p> : <div className="pp-lines" style={{ height: "16mm" }} />}
-        <small className="pp-lbl">CHECK-IN</small>
+        <small className="pp-lbl">{tr("CHECK-IN")}</small>
         {(["energy", "focus"] as const).map((k, ki) => (
           <div key={k} className="pp-ck"><span>{data.checkin[ki]}</span>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={md[k] >= n ? "on" : ""} />)}</div>
         ))}
-        <small className="pp-lbl">ANOTAÇÕES</small>
+        <small className="pp-lbl">{tr("ANOTAÇÕES")}</small>
         <div className="pp-notes">{notes ? <p>{notes}</p> : null}<div className="pp-lines" /></div>
       </aside>
       <div className="pp-main">

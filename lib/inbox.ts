@@ -1,4 +1,5 @@
 import { holidays } from "./calendar";
+import { locale, t as tr } from "./i18n";
 
 /** Lê o texto de um item da Caixa de entrada e sugere para onde ele deve ir. Sem React aqui (testável com node). */
 
@@ -283,9 +284,9 @@ export function daysBetween(start: Date, end?: Date): string[] {
 /** "20 de dez" / "2 a 5 de jan" / "sex, 12 de dez · 15:00" */
 export function whenLabel(s: Suggestion) {
   if (!s.start) return "";
-  const f = (d: Date) => d.toLocaleDateString("pt-BR", { day: "numeric", month: "short" }).replace(".", "");
-  const y = s.start.getFullYear() !== new Date().getFullYear() ? ` de ${s.start.getFullYear()}` : "";
-  const range = s.end && +s.end !== +s.start ? `${s.start.getDate()}${s.start.getMonth() === s.end.getMonth() ? "" : " de " + s.start.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")} a ${f(s.end)}` : f(s.start);
+  const f = (d: Date) => d.toLocaleDateString(locale(), { day: "numeric", month: "short" }).replace(".", "");
+  const y = s.start.getFullYear() !== new Date().getFullYear() ? ` ${s.start.getFullYear()}` : "";
+  const range = s.end && +s.end !== +s.start ? `${f(s.start)} – ${f(s.end)}` : f(s.start);
   const h = s.hasTime ? ` · ${String(s.start.getHours()).padStart(2, "0")}:${String(s.start.getMinutes()).padStart(2, "0")}` : "";
-  return range + y + (s.yearly ? " (todo ano)" : "") + h;
+  return range + y + (s.yearly ? tr(" (todo ano)") : "") + h;
 }
