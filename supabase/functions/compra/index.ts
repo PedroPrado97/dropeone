@@ -98,16 +98,18 @@ Deno.serve(async (req) => {
       const { data: k } = await db.from("app_secrets").select("value").eq("name", "infinitepay").maybeSingle();
       const apiKey = (k?.value as string | undefined)?.trim();
       await db.from("purchases").insert({ order_nsu, status: "pending", amount: price });
-      const r = await fetch(`${IP}/links`, {
-        method: "POST", headers: { "Content-Type": "application/json", ...(apiKey ? { "X-Api-Key": apiKey } : {}) },
+      const cria = (key?: string) => fetch(`${IP}/links`, {
+        method: "POST", headers: { "Content-Type": "application/json", ...(key ? { "X-Api-Key": key } : {}) },
         body: JSON.stringify({
           handle: HANDLE, order_nsu,
           items: [{ quantity: 1, price, description: NOME[plano] }],
           redirect_url: `${SITE}/cadastro`,
           webhook_url: `${SUPA}/functions/v1/compra?hook=1`,
-          ...(apiKey ? { options: { require_delivery_address: false } } : {}),
+          ...(key ? { options: { require_delivery_address: false } } : {}),
         }),
       }).catch(() => null);
+      let r = await cria(apiKey);
+      if (apiKey && !r?.ok) { console.log("chave da InfinitePay recusada", r?.status); r = await cria(); } // chave errada: cria sem ela
       const j = r ? await r.json().catch(() => ({})) : {};
       const url = j.url ?? j.link ?? j.checkout_url ?? j.data?.url;
       if (!url) { console.log("infinitepay links falhou", r?.status, JSON.stringify(j).slice(0, 800)); return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502); }
