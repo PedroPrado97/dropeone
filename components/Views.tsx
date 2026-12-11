@@ -21,6 +21,7 @@ import { brl, looksLikeTx, parseTx, type Account } from "@/lib/finance";
 import { useVoice } from "@/lib/useVoice";
 import type { ViewKey } from "./App";
 import Anexos, { Clip } from "./Anexos";
+import Rich from "./Rich";
 import { useAttachmentCounts } from "@/lib/attachments";
 import { isRich } from "@/lib/plano";
 import PlanoCard from "./Plano";
@@ -655,6 +656,8 @@ function NoteEditor({ note, store, say, close }: { note: Note; store: Store; say
   const [title, setTitle] = useState(note.title);
   const [body, setBody] = useState(note.body);
   const [source, setSource] = useState(note.source ?? "");
+  // Roteiros dos agentes vêm com ##, **negrito** e links: abrem já formatados, e "Editar texto" mostra o texto puro.
+  const [read, setRead] = useState(() => looksRich(note.body));
   const { data } = store;
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && save(); document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); });
   function save() { store.update("notes", note.id, { title: title.trim() || t("Sem título"), body, source: source || null }); close(); }
@@ -673,8 +676,16 @@ function NoteEditor({ note, store, say, close }: { note: Note; store: Store; say
             <option value="">{t("Sem área")}</option>{data.areas.filter((a) => !a.archived).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("Cole trechos, escreva, destaque o que importa…")} aria-label={t("Conteúdo")} />
-        <Anexos table="notes" id={note.id} say={say} hint={t("Prints, fotos de livro, quadros de reunião… Arraste aqui, cole com Ctrl+V ou toque em Anexar imagem.")} />
+        {read
+          ? <div className="note-read">
+            <div className="note-read-h"><button type="button" className="chip" onClick={() => setRead(false)}><Icon n="edit" /> {t("Editar texto")}</button></div>
+            <Rich text={body} />
+          </div>
+          : <>
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("Cole trechos, escreva, destaque o que importa…")} aria-label={t("Conteúdo")} />
+            {looksRich(body) && <div className="note-read-h"><button type="button" className="chip" onClick={() => setRead(true)}>{t("Ver formatado")}</button></div>}
+          </>}
+        <Anexos table="notes" id={note.id} say={say} label={t("Anexos")} docs hint={t("Prints, fotos de livro, PDFs… Arraste aqui, cole com Ctrl+V ou toque em Anexar foto ou PDF.")} />
         <div className="pal" style={{ justifyContent: "space-between" }}>
           <button className="ghost" onClick={() => { if (confirmDelete()) { store.remove("notes", note.id); close(); } }}>{t("Apagar")}</button>
           <button className="btn" onClick={save}>{t("Salvar")}</button>
@@ -684,6 +695,8 @@ function NoteEditor({ note, store, say, close }: { note: Note; store: Store; say
   );
 }
 const confirmDelete = () => window.confirm(t("Apagar esta nota?"));
+/** Texto com cara de roteiro (títulos ##, **negrito** ou links [x](https://…)). */
+const looksRich = (s: string) => /^\s*#{1,4}\s|\*\*[^*]+\*\*|\]\(https?:\/\//m.test(s);
 
 /* ---------------- Agenda ---------------- */
 export function Agenda({ store, say }: P) {

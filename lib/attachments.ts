@@ -30,6 +30,21 @@ export async function shrink(file: File): Promise<File> {
   } catch { return file; }
 }
 
+/** Attaches one ready file (e.g. a PDF made by the site) to an item, outside the picture box. */
+export async function attachFile(table: OwnerTable, ownerId: string, file: File): Promise<string | null> {
+  const { data: u } = await supabase.auth.getUser();
+  if (!u.user) return t("Entre de novo para salvar.");
+  if (file.size > MAX_BYTES) return t("O arquivo passou de 10 MB.");
+  const ext = (file.name.match(/\.(\w+)$/)?.[1] ?? "pdf").toLowerCase();
+  const path = `${u.user.id}/${table}/${ownerId}/${crypto.randomUUID()}.${ext}`;
+  const up = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) return up.error.message;
+  const ins = await supabase.from("attachments").insert({ owner_table: table, owner_id: ownerId, path, name: file.name, mime: file.type, size: file.size });
+  if (ins.error) { await supabase.storage.from(BUCKET).remove([path]); return ins.error.message; }
+  changed();
+  return null;
+}
+
 /** Pictures attached to one item: list (with temporary private links), upload and delete. */
 export function useAttachments(table: OwnerTable, ownerId: string, onError: (m: string) => void, docs = false) {
   const [items, setItems] = useState<Attachment[]>([]);

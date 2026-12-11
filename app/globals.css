@@ -960,3 +960,8 @@ main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}
 .dmenu-top{padding:4px 6px 2px}
 .dmenu-top .brand{flex:1;font-size:43px;line-height:1;letter-spacing:-.045em;font-weight:700}
 @media(max-width:1000px){.dmenu-top .brand{font-size:36px}}
+/* Nota com roteiro: texto formatado (títulos, negrito, links) em vez de ## e ** crus */
+.note-read{border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;max-height:46vh;overflow:auto;background:var(--sf);font-size:15px;line-height:1.55}
+.note-read .ag-rich p{margin:0 0 6px}
+.note-read-h{display:flex;justify-content:flex-end;margin-bottom:4px}
+.note-read .note-read-h{position:sticky;top:-14px;margin:-6px -8px 4px 0;z-index:1}
