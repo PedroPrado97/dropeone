@@ -95,7 +95,7 @@ function Shell({ session }: { session: Session }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = (e.target as HTMLElement).tagName;
-      if (e.key === "/" && t !== "INPUT" && t !== "TEXTAREA") { e.preventDefault(); searchRef.current?.focus(); }
+      if (e.key === "/" && t !== "INPUT" && t !== "TEXTAREA") { e.preventDefault(); if (searchRef.current) searchRef.current.focus(); else location.hash = "busca"; }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -114,15 +114,7 @@ function Shell({ session }: { session: Session }) {
 
   return (
     <>
-      <Menu lit={lit} view={view} open={menuOpen} close={closeMenu} isAdmin={isAdmin} inboxCount={inboxCount} brand={brand}
-        search={(
-          <label className="search">
-            <Icon n="search" />
-            <input ref={searchRef} value={q} placeholder={t("Buscar em tudo")} aria-label={t("Buscar")}
-              onChange={(e) => { setQ(e.target.value); if (view !== "busca" && e.target.value.trim()) go("busca"); }} />
-            <span className="k">/</span>
-          </label>
-        )} />
+      <Menu lit={lit} view={view} open={menuOpen} close={closeMenu} isAdmin={isAdmin} inboxCount={inboxCount} brand={brand} />
       {/* Barra do topo: só no celular/tablet (no computador o menu lateral faz esse papel). */}
       <header>
         <button className="hbtn" onClick={() => setMenuOpen(true)} aria-label={t("Abrir menu")} aria-expanded={menuOpen} aria-controls="menu-lateral">

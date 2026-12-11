@@ -253,6 +253,7 @@ const ES: Record<string, string> = {
   " e {n} reuniões": " y {n} reuniones",
   "Nenhum projeto parado.": "Ningún proyecto parado.",
   "Conversar com o {b}": "Conversar con {b}",
+  "Conversar com": "Conversar con",
   "pergunte qualquer coisa, agora com IA": "pregunta lo que quieras, ahora con IA",
   "Tudo andando": "Todo en marcha",
   "Nenhum projeto parado. Que tal a revisão semanal?": "Ningún proyecto parado. ¿Qué tal la revisión semanal?",

@@ -949,3 +949,9 @@ main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}
 .chip.on{box-shadow:0 1px 0 var(--glass-hi) inset,0 6px 16px -10px #3b903e66}
 .chip{background:light-dark(rgb(255 255 255/.55),transparent)}
 @media(prefers-reduced-motion:reduce){body::before,main>*,.cards>*,.grid>*,.list>*,.cols>*,.modal,.modal>div,.modal>form{animation:none!important}.dmenu-nav a:hover{transform:none}}
+/* Primeiro botão do menu: conversar com o mascote (pílula de vidro com o Dropinho) */
+.dmenu-chat{display:flex;align-items:center;gap:8px;min-height:50px;padding:6px 12px 6px 7px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;font-size:13.5px;white-space:nowrap;letter-spacing:-.01em;background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--glass-sh),0 0 0 1px #6dc24933;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
+.dmenu-chat span{display:grid;line-height:1.15;overflow:hidden}.dmenu-chat small{font-size:12px;font-weight:500;color:var(--mute)}.dmenu-chat b{font-size:15.5px;overflow:hidden;text-overflow:ellipsis}.dmenu-chat img{width:32px;height:32px;object-fit:contain;flex:none;transition:transform .4s var(--ease)}
+.dmenu-chat:hover{transform:translateY(-1px);box-shadow:var(--glass-sh),0 0 0 1.5px var(--fill),0 10px 24px -12px #3b903e88}
+.dmenu-chat:hover img{transform:rotate(-12deg) scale(1.06)}
+.dmenu-chat[aria-current]{color:var(--acc);box-shadow:var(--glass-sh),0 0 0 1.5px var(--fill)}

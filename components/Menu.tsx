@@ -46,26 +46,21 @@ export const MENU: MenuGroup[] = [
     ],
   },
   {
-    title: "Dropinho",
-    items: [{ key: "conversar", label: "Conversar", icon: "meet" }],
-  },
-  {
     title: "Jogos",
     items: [{ key: "pingo", label: "Pingo", icon: "grid" }],
   },
 ];
 
 /** Todas as telas que estão no menu (as outras ficam acesas pelo "pai" delas, ver PARENT no App). */
-export const MENU_KEYS: ViewKey[] = MENU.flatMap((g) => g.items.map((i) => i.key));
+export const MENU_KEYS: ViewKey[] = [...MENU.flatMap((g) => g.items.map((i) => i.key)), "conversar"];
 
 type Props = {
   lit: ViewKey; view: ViewKey; open: boolean; close: () => void;
   isAdmin: boolean; inboxCount: number; brand: string;
-  search: React.ReactNode;
 };
 
 /** No computador: coluna fixa à esquerda. No celular: gaveta que abre pelo botão ☰. */
-export default function Menu({ lit, view, open, close, isAdmin, inboxCount, brand, search }: Props) {
+export default function Menu({ lit, view, open, close, isAdmin, inboxCount, brand }: Props) {
   const bot = useBotName();
   const ref = useRef<HTMLElement>(null);
   // Gaveta aberta: Esc fecha e o foco vai para dentro dela.
@@ -88,7 +83,11 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
           </a>
           <button className="x only-drawer" onClick={close} aria-label={t("Fechar menu")}><Icon n="x" /></button>
         </div>
-        {search}
+        {/* Primeiro botão: conversar com o mascote (pedido do Drope, estilo "Pergunte ao Agente"). */}
+        <a className="dmenu-chat" href="#conversar" onClick={close} aria-current={lit === "conversar" ? "page" : undefined}>
+          <img src="/droppex-icon.png" alt="" width={30} height={30} />
+          <span aria-label={t("Conversar com o {b}", { b: bot })}><small aria-hidden="true">{t("Conversar com")}</small><b aria-hidden="true">{bot}</b></span>
+        </a>
         <nav className="dmenu-nav" aria-label={t("Seções")}>
           {MENU.map((g) => (
             <div className="dmenu-g" key={g.title}>
@@ -103,6 +102,9 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
           ))}
         </nav>
         <div className="dmenu-bot">
+          <a href="#busca" onClick={close} aria-current={view === "busca" ? "page" : undefined}>
+            <Icon n="search" /><span>{t("Buscar em tudo")}</span>
+          </a>
           <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer" onClick={close}>
             <Icon n="whats" /><span>{t("Suporte no WhatsApp")}</span>
           </a>
