@@ -955,3 +955,8 @@ main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}
 .dmenu-chat:hover{transform:translateY(-1px);box-shadow:var(--glass-sh),0 0 0 1.5px var(--fill),0 10px 24px -12px #3b903e88}
 .dmenu-chat:hover img{transform:rotate(-12deg) scale(1.06)}
 .dmenu-chat[aria-current]{color:var(--acc);box-shadow:var(--glass-sh),0 0 0 1.5px var(--fill)}
+/* Topo do menu: só o nome "Drope One", grande, na largura dos botões (o mascote já está no botão de conversar) */
+.dmenu-top .logo-icon{display:none}
+.dmenu-top{padding:4px 6px 2px}
+.dmenu-top .brand{flex:1;font-size:43px;line-height:1;letter-spacing:-.045em;font-weight:700}
+@media(max-width:1000px){.dmenu-top .brand{font-size:36px}}
