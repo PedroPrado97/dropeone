@@ -9,6 +9,9 @@ import { DateWheel, TimeWheel } from "./Roda";
 import LugarPicker from "./LugarPicker";
 import Dinheiro from "./Dinheiro";
 import { locale, t, tn } from "@/lib/i18n";
+import Rich from "./Rich";
+import { attachFile } from "@/lib/attachments";
+import { baixar, roteiroPdf } from "@/lib/roteiroPdf";
 
 type Msg = { role: "user" | "assistant"; content: string; offline?: boolean };
 type Props = { store: Store; say: (m: string) => void };
@@ -99,10 +102,27 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
     setText("");
     ask([...msgs, { role: "user", content: q }], () => offlineReply(kind, q));
   }
-  async function toNote(m: Msg) {
-    const title = `${ag.emoji} ${t(ag.title)}: ${firstHeading(m.content) || new Date().toLocaleDateString(locale())}`;
-    const n = await store.create("notes", { title: title.slice(0, 120), body: m.content, source: ag.name });
-    if (n) say(t("Salvo em Notas ✔"));
+  const [pdfBusy, setPdfBusy] = useState<number | null>(null);
+  const pdfInfo = (m: Msg) => ({ agent: ag.name, title: docTitle(kind, msgs, m.content), text: m.content });
+  /** Gera o PDF do roteiro e guarda numa nota nova (o texto fica junto, para a busca achar). */
+  async function toNote(m: Msg, i: number) {
+    if (pdfBusy !== null) return;
+    setPdfBusy(i);
+    try {
+      const info = pdfInfo(m);
+      const n = await store.create("notes", { title: `${ag.emoji} ${info.title}`.slice(0, 120), body: m.content, source: ag.name });
+      if (!n) return;
+      try {
+        const file = await roteiroPdf(info);
+        const err = await attachFile("notes", (n as { id: string }).id, file);
+        say(err ? t("Salvei a nota, mas o PDF não foi junto: {e}", { e: err }) : t("Salvo em Notas com o PDF ✔"));
+      } catch { say(t("Salvei a nota, mas não consegui criar o PDF agora.")); }
+    } finally { setPdfBusy(null); }
+  }
+  async function download(m: Msg, i: number) {
+    if (pdfBusy !== null) return;
+    setPdfBusy(i);
+    try { baixar(await roteiroPdf(pdfInfo(m))); } catch { say(t("Não consegui criar o PDF agora.")); } finally { setPdfBusy(null); }
   }
   function reset() {
     try { localStorage.removeItem(key(uid, kind)); } catch {}
@@ -150,7 +170,8 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
                 {m.role === "user" ? <p>{m.content.split("\n")[0]}{m.content.includes("\n") && <small> ({t("com as suas respostas")})</small>}</p> : <Rich text={m.content} />}
                 {m.role === "assistant" && (
                   <div className="ag-tools">
-                    <button className="chip" onClick={() => toNote(m)}><Icon n="book" /> {t("Salvar em Notas")}</button>
+                    <button className="chip" disabled={pdfBusy !== null} onClick={() => toNote(m, i)}><Icon n="book" /> {pdfBusy === i ? t("Criando PDF…") : t("Salvar em Notas (PDF)")}</button>
+                    <button className="chip" disabled={pdfBusy !== null} onClick={() => download(m, i)}><Icon n="down" /> {t("Baixar PDF")}</button>
                     {m.offline && <small>{t("Plano básico (a IA não respondeu agora)")}</small>}
                   </div>
                 )}
@@ -215,44 +236,18 @@ function FieldInput({ f, value, set }: { f: Field; value: string; set: (v: strin
   );
 }
 
+const DOC: Record<AgentKind, [string, string | null]> = { viagens: ["Roteiro de viagem", "destino"], estudos: ["Plano de estudos", "materia"], saude: ["Rotina de movimento", null] };
+/** Título do PDF/nota: "Roteiro de viagem: Salvador", "Plano de estudos: espanhol"… (tirado das respostas do formulário). */
+function docTitle(kind: AgentKind, msgs: Msg[], content: string) {
+  const [name, fid] = DOC[kind];
+  const f = fid ? AGENTS[kind].fields.find((x) => x.id === fid) : undefined;
+  const brief = msgs.find((x) => x.role === "user")?.content ?? "";
+  const label = f ? t(f.label).replace(/\s*\(.*\)$/, "").replace(/[?…¿]/g, "") : "";
+  const v = label ? brief.split("\n").find((l) => l.startsWith(`- ${label}: `))?.slice(label.length + 4).trim() : "";
+  const what = v || (fid ? firstHeading(content) : "");
+  return what ? `${t(name)}: ${what}` : t(name);
+}
 function firstHeading(txt: string) {
   const h = txt.split("\n").find((l) => /^#{1,3}\s/.test(l));
   return h?.replace(/^#+\s*/, "").replace(/\*\*/g, "").trim();
-}
-
-/** Mostra a resposta: títulos (##), listas (- ou 1.) e **negrito**. */
-function Rich({ text }: { text: string }) {
-  const out: React.ReactNode[] = [];
-  let list: { ordered: boolean; items: string[] } | null = null;
-  const flush = () => {
-    if (!list) return;
-    const L = list.ordered ? "ol" : "ul";
-    out.push(<L key={out.length}>{list.items.map((x, i) => <li key={i}>{inline(x)}</li>)}</L>);
-    list = null;
-  };
-  for (const raw of text.split("\n")) {
-    const l = raw.trimEnd();
-    const bullet = l.match(/^\s*[-*•]\s+(.*)/); const num = l.match(/^\s*\d+[.)]\s+(.*)/);
-    if (bullet || num) {
-      const ordered = !!num;
-      if (!list || list.ordered !== ordered) { flush(); list = { ordered, items: [] }; }
-      list.items.push((bullet ?? num)![1]); continue;
-    }
-    flush();
-    if (!l.trim()) continue;
-    const h = l.match(/^#{1,4}\s+(.*)/);
-    if (h) out.push(<h4 key={out.length}>{inline(h[1])}</h4>);
-    else if (/^-{3,}$/.test(l.trim())) continue;
-    else out.push(<p key={out.length}>{inline(l)}</p>);
-  }
-  flush();
-  return <div className="ag-rich">{out}</div>;
-}
-function inline(txt: string): React.ReactNode[] {
-  return txt.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https:\/\/[^)\s]+\))/).map((s, i) => {
-    if (s.startsWith("**") && s.endsWith("**")) return <b key={i}>{inline(s.slice(2, -2))}</b>;
-    const l = s.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
-    if (l) return <a key={i} href={l[2]} target="_blank" rel="noopener noreferrer">{l[1]}</a>;
-    return s.replace(/\*([^*]+)\*/g, "$1");
-  });
 }

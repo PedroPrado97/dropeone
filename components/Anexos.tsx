@@ -47,7 +47,7 @@ export default function Anexos({ table, id, say, label, hint, docs }: { table: O
                   : <button type="button" className="anx-th" onClick={() => setView(a)} aria-label={`Ver ${a.name}`}>
                     {a.url ? <img src={a.url} alt={a.name} loading="lazy" /> : <Icon n="image" />}
                   </button>}
-                <button type="button" className="anx-x" onClick={() => { if (window.confirm(tr("Apagar esta imagem?"))) remove(a); }} aria-label={tr("Apagar {x}", { x: a.name })}><Icon n="x" /></button>
+                <button type="button" className="anx-x" onClick={() => { if (window.confirm(a.mime === "application/pdf" ? tr("Apagar este PDF?") : tr("Apagar esta imagem?"))) remove(a); }} aria-label={tr("Apagar {x}", { x: a.name })}><Icon n="x" /></button>
               </figure>
             ))}
             {busy && <figure><span className="anx-th load" aria-label={tr("Enviando")} /></figure>}
