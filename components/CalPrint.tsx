@@ -91,55 +91,56 @@ function Capa({ data, year }: { data: CalData; year: number }) {
   );
 }
 
+/** Folha do mês no padrão do calendário de papel do Drope (2026): fundo escuro, dias em cartões brancos,
+ * etiquetas como faixas no pé do dia, "Meu mês" com quadradinhos de 1 a 5 e linhas de anotação embaixo. */
 function Folha({ data, year, m }: { data: CalData; year: number; m: number }) {
   const q = data.quarters[quarterOf(m)], md = data.months[m];
   const cats = Object.fromEntries(data.cats.map((c) => [c.id, c]));
   const words = q.words.filter((w) => w.trim());
   const weeks = monthGrid(year, m);
   const notes = md.notes.trim();
+  const habits = q.habits.filter((h) => h.trim());
+  const avg = monthAvg(md);
   return (
-    <section className="pp-page pp-mes" style={{ "--q": q.color, "--qt": inkOn(q.color), "--weeks": weeks.length } as React.CSSProperties}>
-      <aside className="pp-side">
-        <div className="pp-mname">{MONTHS[m]}<small>{year}</small></div>
-        <div className="pp-theme">{q.name.trim() || "TEMA ________"}</div>
-        <small className="pp-lbl">{tr("HÁBITOS DO TRIMESTRE")}</small>
-        <ul className="pp-habits">{q.habits.map((h, j) => <li key={j}><i />{h.trim() || <span className="pp-line" />}</li>)}</ul>
-        <small className="pp-lbl">{tr("FRASE DO MÊS")}</small>
-        {md.text.trim() ? <p className="pp-text">{md.text.trim()}</p> : <div className="pp-lines" style={{ height: "16mm" }} />}
-        <small className="pp-lbl">{tr("MEU MÊS")} <span className="pp-scale">(0–5)</span></small>
-        {AREAS.map((a, j) => {
-          const v = md.rate[j];
-          return <div key={a.key} className="pp-ck"><span>{tr(a.name)}</span>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={v != null && v >= n ? "on" : ""} />)}<b>{v == null ? "__" : v}/5</b></div>;
-        })}
-        <div className="pp-ck pp-avg"><span>{tr("Média")}</span><b>{monthAvg(md) == null ? "____" : monthAvg(md)!.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5</b></div>
-        <small className="pp-lbl">{tr("ANOTAÇÕES")}</small>
-        <div className="pp-notes">{notes ? <p>{notes}</p> : null}<div className="pp-lines" /></div>
-      </aside>
-      <div className="pp-main">
-        <div className="pp-wtop">{(words.length ? words : ["", "", "", ""]).map((w, i) => <span key={i}>· {w ? w.toUpperCase() : "________"}</span>)}</div>
-        <div className="pp-wk">{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
-        <div className="pp-days">
-          {weeks.flat().map((c) => {
-            if (c.out) return <div key={c.date} className="pp-day out"><span className="dn">{c.d}</span></div>;
-            const ms = marksOn(data.marks, c.date).filter((k) => k.cat !== "trimestre");
-            const dd = data.days[c.date], hs = dd?.habits ?? [];
-            const nH = q.habits.filter((h) => h.trim()).length;
-            const hol = ms.some((k) => k.cat === "feriado");
-            return (
-              <div key={c.date} className={`pp-day${hol ? " hol" : ""}${new Date(year, m, c.d).getDay() === 0 ? " sun" : ""}`}>
-                <div className="pp-dh">
+    <section className="pp-page pp-mes pp-classic" style={{ "--q": q.color, "--weeks": weeks.length } as React.CSSProperties}>
+      <div className="pc-top">
+        <aside className="pc-side">
+          <div className="pc-mname">{MON[m]}</div>
+          <div className="pc-theme">{q.name.trim() || "________"}</div>
+          <b className="pc-lbl">{tr("HÁBITOS DO TRIMESTRE")}:</b>
+          <ul className="pc-habits">{(habits.length ? habits : ["", "", ""]).map((h, j) => <li key={j}>· {h || <span className="pc-line" />}</li>)}</ul>
+          <p className="pc-text">{md.text.trim()}</p>
+          <div className="pc-meu">
+            <b className="pc-big">{tr("MEU MÊS")}</b>
+            {AREAS.map((a, j) => {
+              const v = md.rate[j];
+              return <div key={a.key} className="pc-ck"><span>{tr(a.name)}</span>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={v != null && v >= n ? "on" : ""} />)}</div>;
+            })}
+            <div className="pc-ck pc-avg"><span>{tr("Média")}</span><b>{avg == null ? "____" : avg.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</b><small>/ 5</small></div>
+          </div>
+        </aside>
+        <div className="pc-main">
+          <div className="pc-wtop">{(words.length ? words : ["", "", "", ""]).map((w, i) => <span key={i}>· {w ? w.toUpperCase() : "________"}</span>)}</div>
+          <div className="pc-wk">{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
+          <div className="pc-days">
+            {weeks.flat().map((c) => {
+              if (c.out) return <div key={c.date} className="pc-day out"><span className="dn">{c.d}</span></div>;
+              const ms = marksOn(data.marks, c.date);
+              const note = data.days[c.date]?.note?.trim();
+              return (
+                <div key={c.date} className="pc-day">
                   <span className="dn">{c.d}</span>
-                  {nH > 0 && <span className="pp-hd">{q.habits.map((h, j) => h.trim() && <i key={j} className={hs.includes(j) ? "on" : ""} />)}</span>}
+                  {note && <p className="pc-note">{note}</p>}
+                  <div className="pc-tags">
+                    {ms.slice(0, 3).map((k) => { const ct = cats[k.cat] ?? data.cats[0]; return <span key={k.id + c.date} style={{ background: ct?.color, color: ct?.ink }}>{k.label}</span>; })}
+                  </div>
                 </div>
-                <div className="pp-tags">
-                  {ms.map((k) => { const ct = cats[k.cat] ?? data.cats[0]; return <span key={k.id + c.date} style={{ background: ct?.color, color: ct?.ink }}>{k.label}</span>; })}
-                </div>
-                {dd?.note?.trim() && <p className="pp-note">{dd.note.trim()}</p>}
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </div>
+      <div className="pc-notes">{notes ? <p>{notes}</p> : null}</div>
     </section>
   );
 }
