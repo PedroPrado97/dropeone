@@ -12,6 +12,7 @@ import { locale, t, tn } from "@/lib/i18n";
 import Rich from "./Rich";
 import { attachFile } from "@/lib/attachments";
 import { baixar, roteiroPdf } from "@/lib/roteiroPdf";
+import Duo from "./Duo";
 
 type Msg = { role: "user" | "assistant"; content: string; offline?: boolean };
 type Props = { store: Store; say: (m: string) => void };
@@ -26,7 +27,7 @@ export function AgentesHub() {
           const a = AGENTS[k];
           return (
             <a key={k} className="ag-card" href={`#${k}`}>
-              <span className="ag-emoji" aria-hidden>{a.emoji}</span>
+              <Duo e={a.emoji} box className="ag-emoji" size={28} />
               <span><b>{a.name}</b><small>{t(a.sub)}</small></span>
               <Icon n="right" />
             </a>
@@ -110,7 +111,7 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
     setPdfBusy(i);
     try {
       const info = pdfInfo(m);
-      const n = await store.create("notes", { title: `${ag.emoji} ${info.title}`.slice(0, 120), body: m.content, source: ag.name });
+      const n = await store.create("notes", { title: `${info.title}`.slice(0, 120), body: m.content, source: ag.name });
       if (!n) return;
       try {
         const file = await roteiroPdf(info);
@@ -134,7 +135,7 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
       <div className="top">
         <div>
           <a className="ag-back" href="#agentes"><Icon n="left" /> {t("Agentes")}</a>
-          <h2><span aria-hidden>{ag.emoji}</span> {ag.name}</h2>
+          <h2 className="ag-h2"><Duo e={ag.emoji} box className="ag-tit" size={30} /> {ag.name}</h2>
           <p>{t(ag.sub)}</p>
         </div>
         <div className="ag-side">

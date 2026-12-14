@@ -100,9 +100,9 @@ export const hm = (d: Date) => d.toLocaleTimeString("pt-BR", { timeZone: "Americ
 export function upcomingHealth(health: Health[], rs: Routine[], now = new Date(), days = 60) {
   const today = brYmd(now), lim = addDays(today, days);
   const a = health.filter((h) => h.next_date && h.next_date >= today && h.next_date <= lim)
-    .map((h) => ({ pet_id: h.pet_id, date: h.next_date!, label: `${healthOf(h.kind)[2]} ${h.title}`, from: "saude" as const }));
+    .map((h) => ({ pet_id: h.pet_id, date: h.next_date!, label: h.title, icon: healthOf(h.kind)[2], from: "saude" as const }));
   const b = occurrences(rs.filter((r) => ["vacina", "consulta", "vermifugo", "antipulgas"].includes(r.category)), today, lim)
-    .map(({ r, ymd }) => ({ pet_id: r.pet_id, date: ymd, label: `${careOf(r.category)[2]} ${r.title}`, from: "rotina" as const }));
+    .map(({ r, ymd }) => ({ pet_id: r.pet_id, date: ymd, label: r.title, icon: careOf(r.category)[2], from: "rotina" as const }));
   const seen = new Set<string>();
   return [...a, ...b].sort((x, y) => x.date.localeCompare(y.date)).filter((x) => { const k = `${x.pet_id}|${x.date}|${x.label}`; if (seen.has(k)) return false; seen.add(k); return true; });
 }

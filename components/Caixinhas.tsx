@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FinStore } from "@/lib/useFinance";
 import { brl, dateLabel, parseMoney } from "@/lib/finance";
 import { boxSaved, boxedFromBalance } from "@/lib/plan";
 import Icon from "./Icon";
 import Dinheiro from "./Dinheiro";
+import Duo from "./Duo";
 
 type Say = (m: string) => void;
 const EMOJIS = ["🐷", "🛟", "✈️", "🏠", "🚗", "🎁", "🎓", "💍", "🩺", "🎮", "📱", "🐶"];
@@ -16,6 +17,7 @@ export default function Caixinhas({ fin, say }: { fin: FinStore; say: Say }) {
   const total = boxes.reduce((s, b) => s + boxSaved(b.id, boxMoves), 0);
   const fromBal = boxedFromBalance(boxMoves);
   const [f, setF] = useState({ emoji: "🐷", name: "", target: "", initial: "" });
+  const pick = useRef<HTMLDetailsElement>(null);
   const [act, setAct] = useState<{ id: string; dir: 1 | -1; v: string } | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -50,7 +52,7 @@ export default function Caixinhas({ fin, say }: { fin: FinStore; say: Say }) {
       {boxes.length === 0 && (
         <div className="cx-ideias">
           <small>Ideias para começar:</small>
-          {IDEIAS.map(([em, n]) => <button key={n} type="button" className="chip" onClick={() => setF({ ...f, emoji: em, name: n })}>{em} {n}</button>)}
+          {IDEIAS.map(([em, n]) => <button key={n} type="button" className="chip" onClick={() => setF({ ...f, emoji: em, name: n })}><Duo e={em} size={16} /> {n}</button>)}
         </div>
       )}
 
@@ -61,11 +63,11 @@ export default function Caixinhas({ fin, say }: { fin: FinStore; say: Say }) {
           const hist = boxMoves.filter((m) => m.box_id === b.id);
           return (
             <div key={b.id} className="cx">
-              <div className="cx-h"><span className="cx-e" aria-hidden>{b.emoji ?? "🐷"}</span><span className="cx-n">{b.name}</span></div>
+              <div className="cx-h"><Duo e={b.emoji ?? "🐷"} box className="cx-e" size={22} /><span className="cx-n">{b.name}</span></div>
               <strong className="cx-v">{brl(saved)}</strong>
               {pct != null && <>
                 <div className="bar"><i style={{ width: `${pct * 100}%` }} /></div>
-                <small>{pct >= 1 ? "meta batida! 🎉" : `${Math.round(pct * 100)}% de ${brl(b.target!)} · faltam ${brl(b.target! - saved)}`}</small>
+                <small>{pct >= 1 ? <span className="duo-in">meta batida! <Duo e="🎉" size={16} /></span> : `${Math.round(pct * 100)}% de ${brl(b.target!)} · faltam ${brl(b.target! - saved)}`}</small>
               </>}
               {act?.id === b.id ? (
                 <form className="add mini-f" onSubmit={move}>
@@ -93,7 +95,10 @@ export default function Caixinhas({ fin, say }: { fin: FinStore; say: Say }) {
       </div>
 
       <form className="add mini-f wrap" onSubmit={add}>
-        <select value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} aria-label="Ícone da caixinha" style={{ flex: "0 0 64px" }}>{EMOJIS.map((x) => <option key={x}>{x}</option>)}</select>
+        <details className="cx-pick" ref={pick}>
+          <summary aria-label="Ícone da caixinha" title="Escolher ícone"><Duo e={f.emoji} size={22} /></summary>
+          <div className="cx-pick-g">{EMOJIS.map((x) => <button key={x} type="button" className={x === f.emoji ? "on" : ""} aria-pressed={x === f.emoji} onClick={() => { setF({ ...f, emoji: x }); pick.current?.removeAttribute("open"); }}><Duo e={x} size={22} /></button>)}</div>
+        </details>
         <input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Nova caixinha (ex.: Viagem)" aria-label="Nome da caixinha" />
         <Dinheiro value={f.target} onChange={(e) => setF({ ...f, target: e.target.value })} placeholder="Meta (opcional)" aria-label="Meta da caixinha" />
         <Dinheiro value={f.initial} onChange={(e) => setF({ ...f, initial: e.target.value })} placeholder="Já tem guardado? (opcional)" aria-label="Quanto já tem guardado" title="Dinheiro que você já tinha separado antes. Não sai do saldo de novo." />

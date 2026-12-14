@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import Duo from "./Duo";
 
 type Info = { has_key: boolean; hint: string | null; model: string | null; daily: number; on: boolean; search: boolean; models: string[]; key_error: string | null; usage: { total: number; byUser: Record<string, number> } };
 
@@ -95,7 +96,7 @@ export default function AdminIA({ say, onUsage }: { say: (m: string) => void; on
                 <button type="button" className="chip" disabled={busy === "test"} onClick={doTest}>{busy === "test" ? "Testando…" : "Testar agora"}</button>
                 <button type="button" className="chip" disabled={busy === "clear"} onClick={clear} style={{ color: "var(--warn)" }}>Tirar chave</button>
               </div>
-              {test && <p style={{ margin: 0 }}>✅ Respondeu em <b>{(test.ms / 1000).toFixed(1).replace(".", ",")} s</b>: “{test.text}”</p>}
+              {test && <p className="duo-in" style={{ margin: 0 }}><Duo e="✅" size={18} /> Respondeu em <b>{(test.ms / 1000).toFixed(1).replace(".", ",")} s</b>: “{test.text}”</p>}
             </>
           )}
 

@@ -10,6 +10,7 @@ import Dropinho from "./Dropinho";
 import { useBotName, withBot } from "@/lib/mascote";
 import Icon from "./Icon";
 import { lang, t, tn } from "@/lib/i18n";
+import Duo, { leadingDuo } from "./Duo";
 
 type Msg = { from: "bot" | "me"; text: string };
 type Step = "espera" | "nome" | "perfil" | "areas" | "tour" | "duvidas";
@@ -76,7 +77,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
   }
   async function choosePersona(id: Persona) {
     const pz = PERSONAS.find((x) => x.id === id)!;
-    setPersona(id); setStep("espera"); me(`${pz.emoji} ${t(pz.label)}`); store.saveProfile({ persona: id });
+    setPersona(id); setStep("espera"); me(t(pz.label)); store.saveProfile({ persona: id });
     const have = new Set(store.data.areas.map((a) => a.name.toLowerCase()));
     const s = STARTER[id];
     const fresh = [...s.areas, ...s.resources].filter((x) => !have.has(t(x).toLowerCase()));
@@ -185,7 +186,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
               <div className="w-opts">
                 {PERSONAS.map((x) => (
                   <button key={x.id} className="w-opt" onClick={() => choosePersona(x.id)}>
-                    <span>{x.emoji}</span><span>{t(x.label)}<small>{t(x.hint)}</small></span>
+                    <Duo e={x.emoji} box size={22} /><span>{t(x.label)}<small>{t(x.hint)}</small></span>
                   </button>
                 ))}
               </div>
@@ -222,6 +223,8 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
 
 /** **negrito** simples nas falas. */
 function rich(txt: string) {
+  const lead = leadingDuo(txt);
+  if (lead) return <span className="duo-lead"><Duo e={lead[0]} box size={18} /><span>{rich(lead[1])}</span></span>;
   const bold = (l: string) => l.split(/(\*\*[^*]+\*\*)/).map((s, i) => (s.startsWith("**") && s.length > 4 ? <b key={i}>{s.slice(2, -2)}</b> : s));
   if (!txt.includes("\n")) return bold(txt);
   return txt.split("\n").map((l, i) => {
