@@ -24,15 +24,15 @@ const EN: LegalPack = {
       [
         `In US dollars: ${PRICES.usdAnnual} per year or ${PRICES.usdMonthly} per month, arranged with us on WhatsApp.`,
         `In euros: ${PRICES.eurAnnual} per year or ${PRICES.eurMonthly} per month, arranged with us on WhatsApp.`,
-        `In Brazil (Brazilian reais): ${PRICES.annual} per year (${PRICES.presale} during the pre-sale, ${PRICES.presaleWhen.en}), paid once through InfinitePay (Pix or card), or ${PRICES.monthly} per month as a card subscription that charges again every month until you cancel.`,
+        `In Brazil (Brazilian reais): ${PRICES.annual} per year (${PRICES.presale} during the pre-sale, ${PRICES.presaleWhen.en}), paid once through InfinitePay (Pix or card), or ${PRICES.monthly} per month as a card subscription charged on the 1st of each month for 12 months. After the 12th charge nothing more is billed; to continue, just contact us.`,
       ],
       "The annual plan is a single payment. The price shown before you pay is the price that applies. If prices change later, the period you already paid for does not change.",
       "Purchases made before the official launch: access is unlocked right away, and the paid period (1 year or 1 month) only starts counting on January 1, 2027. Until then, it's a bonus.",
       "Plans include everything on the platform. Artificial intelligence features have a daily usage limit, which may change to keep the service running well for everyone.",
     ]},
     { h: "4. Renewal and cancellation", p: [
-      "Annual plan: no automatic renewal. We do not store your card; your plan simply ends on the last day of the paid period.",
-      `Monthly plan (subscription): InfinitePay charges your card every month on the same date until you cancel. You can cancel anytime, with no fee, on WhatsApp +55 ${OWNER.whatsapp} or by email at ${OWNER.email}; after that no new charges are made and access lasts until the end of the month already paid.`,
+      "Annual plan: paid once and valid for 12 months. No automatic renewal; we do not store your card and the plan simply ends after the 12 months. To continue, just contact us.",
+      `Monthly plan (subscription): InfinitePay charges your card on the 1st of each month for 12 months. At the end of the 12th month the subscription ends on its own with no new charge; it only continues if you contact us. You can also cancel earlier anytime, with no fee, on WhatsApp +55 ${OWNER.whatsapp} or by email at ${OWNER.email}; after that no new charges are made and access lasts until the end of the month already paid.`,
       "For the annual plan, about 5 days before it ends, we send you a reminder by email. If you do not renew, access is paused, but nothing is deleted: your data stays saved and comes back as soon as you renew. If you renew early, the new time is added from the date your plan would end.",
     ]},
     { h: "5. Right to cancel and refunds", p: [
@@ -162,7 +162,7 @@ const EN: LegalPack = {
       "After the refund, access ends. Before asking, you can download a copy of everything in Settings > Your data. If you want, we also delete everything for good.",
     ]},
     { h: "After the cancellation period", p: [
-      "The period already paid is not refunded, but you keep all your consumer rights, for example if the platform does not work as promised. Remember: the annual plan does not renew on its own. The monthly plan is a subscription, and you can cancel it anytime, with no fee, so there are no new charges.",
+      "The period already paid is not refunded, but you keep all your consumer rights, for example if the platform does not work as promised. Remember: the annual plan does not renew on its own. The monthly plan is charged on the 1st of each month for 12 months and ends on its own after that; you can cancel earlier, with no fee, so there are no new charges.",
     ]},
   ],
 };
