@@ -336,7 +336,13 @@ form.mini-f input,form.mini-f select{width:0;min-width:0}
 .checkin{margin-top:auto;padding:12px 0 0;display:grid;gap:2px;justify-items:start;background:none;border:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .checkin b{font-family:var(--f-head);font-size:28px;color:var(--q);letter-spacing:-.02em}
 .ck-avg{display:flex;align-items:baseline;gap:6px}.ck-avg strong{font-family:var(--f-head);font-size:34px;line-height:1;letter-spacing:-.02em}.ck-avg small{color:#ffffff99;font-size:15px}
-.ck-go{font-size:13px;color:#ffffffb3;border-bottom:1px solid #ffffff40}.checkin:hover .ck-go{color:#fff;border-color:var(--q)}
+.ck-go{font-size:13px;color:#ffffffb3;border:0;border-bottom:1px solid #ffffff40;background:none;padding:0;margin-top:4px;cursor:pointer}.ck-go:hover{color:#fff;border-color:var(--q)}
+.checkin{cursor:default}.checkin b{margin-bottom:4px}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px}.ck span{min-width:74px}
+.ck div{display:flex;gap:4px}
+.ck button{width:20px;height:20px;border:0;border-radius:4px;background:#ffffffd9;padding:0;cursor:pointer;transition:transform .15s,background .2s}
+.ck button.on{background:var(--q)}.ck button:hover{transform:scale(1.15)}
+.ck-avg{margin-top:6px}.ck-avg>small:first-child{font-size:14px;color:#fff;min-width:74px}
 .mm-seta{font-size:13px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap;align-self:center}
 .mm-seta.up{background:color-mix(in srgb,#6dc249 20%,transparent);color:light-dark(#2f7a32,#8fdc6c)}
 .mm-seta.down{background:color-mix(in srgb,#e5484d 16%,transparent);color:light-dark(#c0362c,#ff8a80)}

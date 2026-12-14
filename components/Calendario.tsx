@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { locale, t as tr, tn } from "@/lib/i18n";
 import {
-  MON, MONTHS, PALETTE, WEEK, blankYear, calLines, delta, habitRate, holidays, inkFor, iso, marksOn, monthAvg, monthGrid, normalize, quarterOf, uid,
+  MON, MONTHS, PALETTE, WEEK, blankYear, calLines, AREAS, delta, habitRate, holidays, inkFor, iso, marksOn, monthAvg, monthGrid, normalize, quarterOf, uid,
   type CalData, type Mark,
 } from "@/lib/calendar";
 import { useCalendar } from "@/lib/useCalendar";
@@ -189,14 +189,29 @@ function Mes({ data, up, year, m, openDay, setMonth, prevDec, goMeu }: { data: C
             const avg = monthAvg(md), prev = m > 0 ? monthAvg(data.months[m - 1]) : prevDec ? monthAvg({ rate: prevDec }) : null;
             const r1 = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
             return (
-              <button className="checkin" onClick={goMeu} aria-label={tr("Meu mês: dar notas de 0 a 5")}>
+              <div className="checkin">
                 <b>{tr("MEU MÊS")}</b>
+                {AREAS.map((a, j) => {
+                  const v = md.rate[j];
+                  return (
+                    <div key={a.key} className="ck" title={tr(a.desc)}>
+                      <span>{tr(a.name)}</span>
+                      <div role="radiogroup" aria-label={tr(a.name)}>
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <button key={n} role="radio" aria-checked={v === n} aria-label={tr("{n} de 5", { n })} className={v != null && v >= n ? "on" : ""}
+                            onClick={() => up((d) => { const r = d.months[m].rate; r[j] = r[j] === n ? 0 : n; return d; })} />
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
                 <span className="ck-avg">
+                  <small>{tr("Média")}</small>
                   <strong>{avg == null ? "–" : avg.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><small>/5</small>
                   <Seta d={delta(r1(avg), r1(prev))} vs={m > 0 ? MONTHS[m - 1].toLowerCase() : ""} />
                 </span>
-                <span className="ck-go">{avg == null ? tr("Dar notas do mês") : tr("Ver ou mudar notas")} →</span>
-              </button>
+                <button className="ck-go" onClick={goMeu}>{tr("Ver evolução")} →</button>
+              </div>
             );
           })()}
         </aside>
