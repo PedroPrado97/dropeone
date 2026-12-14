@@ -1,5 +1,5 @@
 "use client";
-// Vencimento do plano. Contas de compra têm user_metadata.paid_until (AAAA-MM-DD). Testadores/admin não têm: nunca vencem.
+// Vencimento do plano. Contas de compra têm app_metadata.paid_until (só o servidor muda) (AAAA-MM-DD). Testadores/admin não têm: nunca vencem.
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
@@ -7,7 +7,7 @@ import { supabase } from "@/lib/supabase";
 const hoje = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 /** Venceu? (o último dia pago ainda vale inteiro) */
 export const vencido = (s: Session) => {
-  const d = s.user.user_metadata?.paid_until as string | undefined;
+  const d = s.user.app_metadata?.paid_until as string | undefined;
   return !!d && s.user.app_metadata?.role !== "admin" && d < hoje();
 };
 /** Pediu pra renovar pelo link do e-mail (?renovar=1)? */
@@ -15,7 +15,7 @@ export const querRenovar = () => typeof window !== "undefined" && new URLSearchP
 const br = (d: string) => d.split("-").reverse().join("/");
 
 export default function Renovar({ session, onClose }: { session: Session; onClose?: () => void }) {
-  const md = session.user.user_metadata ?? {};
+  const md = session.user.app_metadata ?? {};
   const venceu = vencido(session);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
@@ -38,6 +38,7 @@ export default function Renovar({ session, onClose }: { session: Session; onClos
           <button className="cc-btn cc-btn2" disabled={!!busy} onClick={() => ir("mensal")}>{busy === "mensal" ? "Abrindo…" : "Mensal · R$ 24,90 por mês"}</button>
           {msg && <p className="err" role="alert">{msg}</p>}
         </div>
+        <p className="cc-alt" style={{ fontSize: 13, lineHeight: 1.5 }}>Pagamento único, <b>sem renovação automática</b>: o plano vence sozinho no fim do período e avisamos por e-mail uns 5 dias antes. Desistiu? Você tem <a href="/reembolso">7 dias para pedir o dinheiro de volta</a>.</p>
         {!venceu && onClose && <p className="cc-alt"><button className="cc-lnk" onClick={onClose}>Agora não</button></p>}
         <p className="cc-alt"><button className="cc-lnk" onClick={() => supabase.auth.signOut()}>Sair da conta</button></p>
       </div>
