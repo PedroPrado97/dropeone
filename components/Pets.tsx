@@ -13,6 +13,7 @@ import Anexos from "./Anexos";
 import Lembretes from "./Lembretes";
 import Icon from "./Icon";
 import Dinheiro from "./Dinheiro";
+import Duo from "./Duo";
 
 type Say = (m: string) => void;
 const fmtDay = (ymd: string, today: string) => {
@@ -36,7 +37,7 @@ export default function Pets({ say, name }: { say: Say; name: string }) {
   if (st.missing) return (
     <section>
       <Top title="Meus Pets" sub="Quase pronto!" />
-      <div className="box"><h3>🐾 Falta só um passo</h3><p>O banco de dados ainda não tem o espaço dos pets. Assim que o arquivo de configuração for colado no Supabase, esta tela funciona.</p></div>
+      <div className="box"><h3 className="duo-h"><Duo e="🐾" /> Falta só um passo</h3><p>O banco de dados ainda não tem o espaço dos pets. Assim que o arquivo de configuração for colado no Supabase, esta tela funciona.</p></div>
     </section>
   );
 
@@ -79,8 +80,8 @@ function Top({ title, sub, action }: { title: string; sub: string; action?: Reac
 
 function Avatar({ pet, size = 48 }: { pet: Pet; size?: number }) {
   return (
-    <span className="pet-av" style={{ width: size, height: size, fontSize: size * 0.5 }}>
-      {pet.photo_url ? <img src={pet.photo_url} alt="" /> : <span aria-hidden>{speciesEmoji(pet.species)}</span>}
+    <span className="pet-av" style={{ width: size, height: size, fontSize: size * 0.56 }}>
+      {pet.photo_url ? <img src={pet.photo_url} alt="" /> : <Duo e={speciesEmoji(pet.species)} size="1em" />}
     </span>
   );
 }
@@ -88,7 +89,7 @@ function Avatar({ pet, size = 48 }: { pet: Pet; size?: number }) {
 function Empty({ add }: { add: () => void }) {
   return (
     <div className="box pet-empty">
-      <div className="pet-empty-e" aria-hidden>🐶🐱🐦🐟🐢</div>
+      <div className="pet-empty-e" aria-hidden>{["🐶", "🐱", "🐦", "🐟", "🐢"].map((x) => <Duo key={x} e={x} box size={30} />)}</div>
       <h3>Seu primeiro pet mora aqui</h3>
       <p>Cadastre seu bichinho para lembrar da ração, do passeio e do remédio na hora certa, guardar a carteira de vacinação e saber quanto ele custa por mês.</p>
       <button className="btn" onClick={add}><Icon n="plus" /> Cadastrar meu pet</button>
@@ -111,7 +112,7 @@ function Painel({ st, open, say, gastos }: { st: PetStore; open: (id: string) =>
   return (
     <div className="pet-dash">
       <div className="box pet-today">
-        <div className="bh"><h3>Cuidados de hoje</h3>{slots.length > 0 && <span className={`tag ${pending ? "" : "ok"}`}>{pending ? `${pending} ${pending === 1 ? "pendente" : "pendentes"}` : "tudo feito 🎉"}</span>}</div>
+        <div className="bh"><h3>Cuidados de hoje</h3>{slots.length > 0 && <span className={`tag ${pending ? "" : "ok"}`}>{pending ? `${pending} ${pending === 1 ? "pendente" : "pendentes"}` : "tudo feito"}</span>}</div>
         {slots.length === 0
           ? <p className="empty sm">Nenhum cuidado marcado para hoje. Abra um pet e crie a rotina dele (ração, água, passeio…).</p>
           : <SlotList slots={slots} st={st} pets={pets} showPet say={say} />}
@@ -119,13 +120,13 @@ function Painel({ st, open, say, gastos }: { st: PetStore; open: (id: string) =>
       <div className="box">
         <h3>Próximos cuidados</h3>
         {next.length === 0 ? <p className="empty sm">Nada nos próximos 7 dias.</p> : (
-          <ul className="pet-ul">{next.map((s) => <li key={s.key}><span>{careOf(s.r.category)[2]} {s.r.title} · <b>{petName(s.r.pet_id)}</b></span><small>{fmtDay(s.ymd, today)} {hm(s.at)}</small></li>)}</ul>
+          <ul className="pet-ul">{next.map((s) => <li key={s.key}><span className="duo-in"><Duo e={careOf(s.r.category)[2]} size={18} /> {s.r.title} · <b>{petName(s.r.pet_id)}</b></span><small>{fmtDay(s.ymd, today)} {hm(s.at)}</small></li>)}</ul>
         )}
       </div>
       <div className="box">
         <h3>Vacinas e consultas</h3>
         {health60.length === 0 ? <p className="empty sm">Nenhuma vacina, dose ou consulta marcada para os próximos 60 dias.</p> : (
-          <ul className="pet-ul">{health60.slice(0, 8).map((h, i) => <li key={i}><button className="link" onClick={() => open(h.pet_id)}>{h.label} · <b>{petName(h.pet_id)}</b></button><small>{fmtDay(h.date, today)}</small></li>)}</ul>
+          <ul className="pet-ul">{health60.slice(0, 8).map((h, i) => <li key={i}><button className="link" onClick={() => open(h.pet_id)}><span className="duo-in"><Duo e={h.icon} size={18} /> {h.label}</span> · <b>{petName(h.pet_id)}</b></button><small>{fmtDay(h.date, today)}</small></li>)}</ul>
         )}
       </div>
       <div className="box">
@@ -150,7 +151,7 @@ function SlotList({ slots, st, pets, showPet, say }: { slots: Slot[]; st: PetSto
           <li key={s.key} className={`pet-slot ${s.state}`}>
             <span className="pet-h">{hm(s.at)}</span>
             <span className="grow">
-              <strong>{careOf(s.r.category)[2]} {s.r.title}</strong>
+              <strong className="duo-in"><Duo e={careOf(s.r.category)[2]} size={18} /> {s.r.title}</strong>
               <small>{showPet && p ? `${p.name} · ` : ""}{s.state === "done" ? "feito ✓" : s.state === "skipped" ? "pulado" : snoozedTo ? `adiado para ${snoozedTo}` : s.state === "late" ? "atrasado" : careOf(s.r.category)[1]}</small>
             </span>
             {s.state === "done" || s.state === "skipped"
@@ -200,7 +201,7 @@ function PetForm({ st, pet, say, close }: { st: PetStore; pet: Pet | null; say: 
     }
     setBusy(false);
     if (!id) return;
-    say(pet ? "Salvo!" : `${row.name} chegou! 🐾`);
+    say(pet ? "Salvo!" : `${row.name} chegou!`);
     close(pet ? undefined : id);
   }
 
@@ -216,14 +217,14 @@ function PetForm({ st, pet, say, close }: { st: PetStore; pet: Pet | null; say: 
         <div className="bh"><h3>{pet ? `Editar ${pet.name}` : "Novo pet"}</h3><button type="button" className="ghost ico" onClick={() => close()} aria-label="Fechar"><Icon n="x" /></button></div>
         <div className="pet-photo">
           <button type="button" className="pet-av big" onClick={() => file.current?.click()} aria-label="Escolher foto">
-            {preview ? <img src={preview} alt="" /> : <span aria-hidden>{speciesEmoji(f.species)}</span>}
+            {preview ? <img src={preview} alt="" /> : <Duo e={speciesEmoji(f.species)} size="1em" />}
           </button>
           <button type="button" className="chip" onClick={() => file.current?.click()}><Icon n="image" /> {preview ? "Trocar foto" : "Pôr foto"}</button>
           <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) { setPhoto(x); setPreview(URL.createObjectURL(x)); } }} />
         </div>
         <label className="fl">Nome<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Thor" autoFocus={!pet} required /></label>
         <div className="fl"><span>Espécie</span>
-          <div className="pet-chips">{SPECIES.map(([k, l, em]) => <button type="button" key={k} className={`chip ${f.species === k ? "on" : ""}`} aria-pressed={f.species === k} onClick={() => setF({ ...f, species: k })}>{em} {l}</button>)}</div>
+          <div className="pet-chips">{SPECIES.map(([k, l, em]) => <button type="button" key={k} className={`chip ${f.species === k ? "on" : ""}`} aria-pressed={f.species === k} onClick={() => setF({ ...f, species: k })}><Duo e={em} size={16} /> {l}</button>)}</div>
         </div>
         {f.species === "outro" && <label className="fl">Qual espécie?<input value={f.species_other} onChange={(e) => setF({ ...f, species_other: e.target.value })} placeholder="Ex.: Porquinho-da-índia" /></label>}
         <div className="pet-2">
@@ -265,7 +266,7 @@ function PetProfile({ st, pet, say, back, edit }: { st: PetStore; pet: Pet; say:
       <button className="link pet-back" onClick={back}><Icon n="left" /> Meus Pets</button>
       <div className="pet-head">
         <button className="pet-av big" onClick={() => file.current?.click()} aria-label={pet.photo_url ? "Trocar foto" : "Pôr foto"} title="Trocar foto">
-          {pet.photo_url ? <img src={pet.photo_url} alt={pet.name} /> : <span aria-hidden>{speciesEmoji(pet.species)}</span>}
+          {pet.photo_url ? <img src={pet.photo_url} alt={pet.name} /> : <Duo e={speciesEmoji(pet.species)} size="1em" />}
           <i><Icon n="image" /></i>
         </button>
         <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) { await st.setPhoto(pet, x); say("Foto nova!"); } }} />
@@ -309,7 +310,7 @@ function Rotinas({ st, pet, say }: { st: PetStore; pet: Pet; say: Say }) {
         {mine.length === 0 && (
           <div>
             <p className="empty sm">A rotina é opcional. Comece com o que faz sentido para {pet.name}:</p>
-            <div className="pet-chips">{CARE.slice(0, 6).map(([k, l, em]) => <button key={k} className="chip" onClick={() => setForm({ ...blankRoutine(pet.id, st.today), category: k, title: careOf(k)[3] })}>{em} {l}</button>)}</div>
+            <div className="pet-chips">{CARE.slice(0, 6).map(([k, l, em]) => <button key={k} className="chip" onClick={() => setForm({ ...blankRoutine(pet.id, st.today), category: k, title: careOf(k)[3] })}><Duo e={em} size={16} /> {l}</button>)}</div>
           </div>
         )}
         <ul className="pet-rl">
@@ -317,9 +318,9 @@ function Rotinas({ st, pet, say }: { st: PetStore; pet: Pet; say: Say }) {
             const nx = nextOccurrence(r);
             return (
               <li key={r.id} className={r.active ? "" : "off"}>
-                <span className="pet-e" aria-hidden>{careOf(r.category)[2]}</span>
+                <span className="pet-e"><Duo e={careOf(r.category)[2]} box size={20} /></span>
                 <span className="grow"><strong>{r.title}</strong><small>{repeatLabel(r)}{!r.active ? " · pausado" : nx ? ` · próxima: ${fmtDay(ymdBr(nx), st.today)} ${hm(nx)}` : ""}</small>{r.notes && <small>{r.notes}</small>}</span>
-                <button className={`chip ${r.notify ? "on" : ""}`} aria-pressed={r.notify} title="Avisar no celular" onClick={() => st.update("pet_routines", r.id, { notify: !r.notify })}>{r.notify ? "🔔" : "🔕"}</button>
+                <button className={`chip ${r.notify ? "on" : ""}`} aria-pressed={r.notify} title="Avisar no celular" onClick={() => st.update("pet_routines", r.id, { notify: !r.notify })}><Duo e={r.notify ? "🔔" : "🔕"} size={18} /></button>
                 <button className="link" onClick={() => setForm(r)}>editar</button>
               </li>
             );
@@ -356,7 +357,7 @@ function RoutineForm({ st, pet, r, isNew, say, close }: { st: PetStore; pet: Pet
       notify: f.notify, active: f.active, notes: f.notes.trim() || null,
     };
     const ok = isNew ? !!(await st.create("pet_routines", row)) : await st.update("pet_routines", r.id, row);
-    if (ok) { say(isNew ? `Cuidado criado${row.notify ? ". O celular avisa na hora 🔔" : ""}` : "Salvo!"); close(); }
+    if (ok) { say(isNew ? `Cuidado criado${row.notify ? ". O celular avisa na hora" : ""}` : "Salvo!"); close(); }
   }
   return (
     <div className="modal" onClick={close}>
@@ -364,7 +365,7 @@ function RoutineForm({ st, pet, r, isNew, say, close }: { st: PetStore; pet: Pet
         <div className="bh"><h3>{isNew ? `Novo cuidado · ${pet.name}` : "Editar cuidado"}</h3><button type="button" className="ghost ico" onClick={close} aria-label="Fechar"><Icon n="x" /></button></div>
         <div className="fl"><span>Tipo</span>
           <div className="pet-chips">{CARE.map(([k, l, em, t]) => <button type="button" key={k} className={`chip ${f.category === k ? "on" : ""}`} aria-pressed={f.category === k}
-            onClick={() => setF({ ...f, category: k, title: !f.title.trim() || CARE.some((c) => c[3] === f.title) ? t : f.title })}>{em} {l}</button>)}</div>
+            onClick={() => setF({ ...f, category: k, title: !f.title.trim() || CARE.some((c) => c[3] === f.title) ? t : f.title })}><Duo e={em} size={16} /> {l}</button>)}</div>
         </div>
         <label className="fl">Nome do cuidado<input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Ex.: Ração seca" required /></label>
         <div className="fl"><span>Horários</span>
@@ -434,7 +435,7 @@ function Saude({ st, pet, say }: { st: PetStore; pet: Pet; say: Say }) {
         <p>Vacinas, consultas, remédios, exames e peso. Dá para anexar foto ou PDF da carteira de vacinação, receitas e exames.</p>
         {adding && (
           <form className="pet-hf" onSubmit={add}>
-            <div className="pet-chips">{HEALTH.map(([k, l, em]) => <button type="button" key={k} className={`chip ${f.kind === k ? "on" : ""}`} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}>{em} {l}</button>)}</div>
+            <div className="pet-chips">{HEALTH.map(([k, l, em]) => <button type="button" key={k} className={`chip ${f.kind === k ? "on" : ""}`} aria-pressed={f.kind === k} onClick={() => setF({ ...f, kind: k })}><Duo e={em} size={16} /> {l}</button>)}</div>
             {f.kind === "peso"
               ? <label className="fl">Peso em kg<input inputMode="decimal" value={f.weight} onChange={(e) => setF({ ...f, weight: e.target.value })} placeholder="Ex.: 12,5" autoFocus /></label>
               : <label className="fl">{f.kind === "vacina" ? "Qual vacina?" : f.kind === "medicamento" ? "Qual remédio?" : f.kind === "alergia" ? "Alergia a quê?" : "Descrição"}
@@ -452,7 +453,7 @@ function Saude({ st, pet, say }: { st: PetStore; pet: Pet; say: Say }) {
           {recs.map((h) => (
             <li key={h.id} className="col">
               <div className="pet-rrow">
-                <span className="pet-e" aria-hidden>{healthOf(h.kind)[2]}</span>
+                <span className="pet-e"><Duo e={healthOf(h.kind)[2]} box size={20} /></span>
                 <span className="grow"><strong>{h.title}</strong><small>{healthOf(h.kind)[1]}{h.date ? ` · ${br(h.date)}` : ""}{h.next_date ? ` · próxima: ${br(h.next_date)}` : ""}</small>{h.notes && <small>{h.notes}</small>}</span>
                 <button className="link" onClick={() => setOpen(open === h.id ? null : h.id)}>{open === h.id ? "fechar" : "abrir"}</button>
               </div>
@@ -460,7 +461,7 @@ function Saude({ st, pet, say }: { st: PetStore; pet: Pet; say: Say }) {
                 <div className="pet-hd">
                   <Anexos table="pet_health" id={h.id} say={say} label="Documentos" docs hint="Anexe a foto da carteira de vacinação, a receita ou o exame (imagem ou PDF)." />
                   <div className="pal">
-                    {h.next_date && h.next_date >= st.today && <button className="chip" onClick={async () => { if (await st.remindOn(`${healthOf(h.kind)[2]} ${h.title} ${art} ${pet.name}`, h.next_date!)) say(`Lembrete criado em Compromissos para ${br(h.next_date)} às 9h.`); }}>🔔 Lembrar da próxima ({br(h.next_date)})</button>}
+                    {h.next_date && h.next_date >= st.today && <button className="chip" onClick={async () => { if (await st.remindOn(`${h.title} ${art} ${pet.name}`, h.next_date!)) say(`Lembrete criado em Compromissos para ${br(h.next_date)} às 9h.`); }}><Duo e="🔔" size={16} /> Lembrar da próxima ({br(h.next_date)})</button>}
                     <button className="ghost danger" onClick={async () => { if (window.confirm(`Apagar "${h.title}"? Os documentos anexados também somem.`) && await st.remove("pet_health", h.id)) say("Registro apagado."); }}>Apagar</button>
                   </div>
                 </div>
@@ -481,7 +482,7 @@ function Saude({ st, pet, say }: { st: PetStore; pet: Pet; say: Say }) {
             </div>
           </form>
         </div>
-        {allergies.length > 0 && <div className="box pet-alert"><h3>⚠️ Alergias</h3><p>{allergies.map((a) => a.title).join(", ")}</p></div>}
+        {allergies.length > 0 && <div className="box pet-alert"><h3 className="duo-h"><Duo e="⚠️" /> Alergias</h3><p>{allergies.map((a) => a.title).join(", ")}</p></div>}
         <div className="box">
           <h3>Peso</h3>
           {weights.length === 0 ? <p className="empty sm">Registre o peso de vez em quando para acompanhar.</p> : (
@@ -533,7 +534,7 @@ function Gastos({ st, say, pet }: { st: PetStore; say: Say; pet?: Pet }) {
         <form className="pet-hf" onSubmit={add}>
           {!pet && pets.length > 0 && (
             <div className="pet-chips">
-              {pets.map((p) => <button type="button" key={p.id} className={`chip ${f.pet === p.id ? "on" : ""}`} aria-pressed={f.pet === p.id} onClick={() => setF({ ...f, pet: p.id })}>{speciesEmoji(p.species)} {p.name}</button>)}
+              {pets.map((p) => <button type="button" key={p.id} className={`chip ${f.pet === p.id ? "on" : ""}`} aria-pressed={f.pet === p.id} onClick={() => setF({ ...f, pet: p.id })}><Duo e={speciesEmoji(p.species)} size={16} /> {p.name}</button>)}
               {pets.length > 1 && <button type="button" className={`chip ${f.pet === "" ? "on" : ""}`} aria-pressed={f.pet === ""} onClick={() => setF({ ...f, pet: "" })}>Todos</button>}
             </div>
           )}
@@ -586,7 +587,7 @@ export function PetsToday({ say }: { say: Say }) {
   if (st.loading || st.missing || !st.data.pets.length || !slots.length) return null;
   return (
     <div className="box pet-agenda">
-      <div className="bh"><h3>🐾 {t("Cuidados dos pets hoje")}</h3><a className="link" href="#pets">{t("abrir Meus Pets")}</a></div>
+      <div className="bh"><h3 className="duo-h"><Duo e="🐾" /> {t("Cuidados dos pets hoje")}</h3><a className="link" href="#pets">{t("abrir Meus Pets")}</a></div>
       <SlotList slots={slots} st={st} pets={st.data.pets} showPet say={say} />
     </div>
   );

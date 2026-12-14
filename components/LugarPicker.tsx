@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { locale, t as tr, tn } from "@/lib/i18n";
 import { parseCities, type City } from "@/lib/plano";
 import { buscarLugares, type Lugar } from "@/lib/lugares";
+import Duo from "./Duo";
 
 let citiesP: Promise<City[]> | null = null;
 const loadCities = () => (citiesP ??= fetch("/cidades.txt").then((r) => r.text()).then(parseCities).catch(() => { citiesP = null; return []; }));
@@ -35,7 +36,7 @@ export default function LugarPicker({ value, onChange, label, placeholder }: { v
           {hits.map((l, i) => (
             <li key={l.label} role="option" aria-selected={i === hi}>
               <button type="button" className={i === hi ? "hi" : ""} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(l)}>
-                <span aria-hidden>{l.kind === "pais" ? "🌎" : l.kind === "estado" ? "🗺️" : "📍"}</span> {l.label} <small>{l.sub}</small>
+                <Duo e={l.kind === "pais" ? "🌎" : l.kind === "estado" ? "🗺️" : "📍"} size={18} /> {l.label} <small>{l.sub}</small>
               </button>
             </li>
           ))}

@@ -11,6 +11,7 @@ import { ymd } from "@/lib/dates";
 import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
 import Dinheiro from "./Dinheiro";
+import Duo from "./Duo";
 
 /* Lista de cidades do IBGE (com latitude/longitude), baixada só quando precisa. */
 let citiesP: Promise<City[]> | null = null;
@@ -154,7 +155,7 @@ export default function PlanoCard({ item, store, say, finish, single }: {
   return (
     <div className="plano">
       <div className="pl-top">
-        <div className="grow"><b>{tr("✨ Mensagem completa. Separei em partes:")}</b><small>{tr("Confira e confirme tudo de uma vez ou um por um.")}</small></div>
+        <div className="grow"><b className="duo-in"><Duo e="✨" size={18} /> {tr("Mensagem completa. Separei em partes:")}</b><small>{tr("Confira e confirme tudo de uma vez ou um por um.")}</small></div>
       </div>
       <details className="pl-orig"><summary>{tr("ver mensagem original")}</summary><p>{item.content}</p></details>
 

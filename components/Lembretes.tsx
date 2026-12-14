@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useBotName } from "@/lib/mascote";
 import { t } from "@/lib/i18n";
 import { disablePush, enablePush, getMinutes, pushState, setMinutes, testPush, type PushState } from "@/lib/push";
+import Duo from "./Duo";
 
 const OPTS: [number, string][] = [[0, "Na hora"], [10, "10 minutos antes"], [30, "30 minutos antes"], [60, "1 hora antes"], [120, "2 horas antes"], [1440, "1 dia antes"]];
 
@@ -31,7 +32,7 @@ export default function Lembretes({ say, compact, intro }: { say: (s: string) =>
 
   return (
     <div className={compact ? "box lemb compact" : "box lemb"}>
-      <h3>🔔 {t("Lembretes no celular")}</h3>
+      <h3 className="duo-h"><Duo e="🔔" /> {t("Lembretes no celular")}</h3>
       {st === "on" && <>
         <p>{t("Ativado neste aparelho. Aniversários e compromissos de dia inteiro avisam às 8h do dia. Cuidados dos pets avisam na hora marcada.")}</p>
         <div style={{ display: "grid", gap: 8 }}>

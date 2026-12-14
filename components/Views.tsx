@@ -33,6 +33,7 @@ import ApagarConta from "./ApagarConta";
 import { companyLine } from "@/lib/owner";
 const lq = () => (lang() === "pt" ? "" : `?lang=${lang()}`);
 import LangPicker from "./LangPicker";
+import Duo from "./Duo";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
 
@@ -106,7 +107,7 @@ export function Hoje({ store, go, say }: P) {
           <span>{stale.length ? tn(stale.length, "Um projeto está parado há mais de {d} dias.", "{n} projetos estão parados há mais de {d} dias.", { d: STALE }) : t("Nenhum projeto parado.")}</span>
         </p>
         <Capture store={store} say={say} />
-        <a className="chat-cta" href="#conversar">💬 {t("Conversar com o {b}", { b: bot })} <small>{t("pergunte qualquer coisa, agora com IA")}</small></a>
+        <a className="chat-cta" href="#conversar"><Duo e="💬" size={20} /> {t("Conversar com o {b}", { b: bot })} <small>{t("pergunte qualquer coisa, agora com IA")}</small></a>
         <button className="alert" onClick={() => go(stale.length ? "projetos" : "revisao")}>
           {stale.length
             ? <><strong>{t("Parados")}</strong><span>{tn(stale.length, "{n} projeto. O mais antigo está há {d} dias sem movimento.", "{n} projetos. O mais antigo está há {d} dias sem movimento.", { d: oldest })}</span></>
@@ -848,7 +849,7 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           <h3>{t("Seu perfil")}</h3><p>{p?.persona ? personaLabel(p.persona) : t("Ainda não escolhido.")} {t("Muda as dicas e o que aparece em Finanças.")}</p>
           <select className="field" value={p?.persona ?? ""} onChange={(e) => { store.saveProfile({ persona: (e.target.value || null) as Persona | null }); say(t("Perfil salvo")); }} aria-label={t("Seu perfil")}>
             <option value="">{t("Escolher…")}</option>
-            {PERSONAS.map((x) => <option key={x.id} value={x.id}>{x.emoji} {t(x.label)}</option>)}
+            {PERSONAS.map((x) => <option key={x.id} value={x.id}>{t(x.label)}</option>)}
           </select>
           <h3 style={{ marginTop: 18 }}>{t("Sua cidade")}</h3><p>{t("O Calendário mostra os feriados do seu estado e da sua cidade.")}</p>
           <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? t("Cidade salva") : t("Cidade tirada")); }} />

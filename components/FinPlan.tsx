@@ -9,6 +9,7 @@ import {
 import Icon from "./Icon";
 import { MonthWheel } from "./Roda";
 import Dinheiro from "./Dinheiro";
+import Duo from "./Duo";
 
 type Say = (m: string) => void;
 const pctS = (x: number) => `${Math.round(x * 100)}%`;
@@ -274,7 +275,7 @@ export function Dividas({ fin }: { fin: FinStore }) {
               {d.rate ? ` · juros ${String(d.rate).replace(".", ",")}% a.m.` : ""}
               {i.interest ? ` · ${brl(i.interest)} só de juros` : ""}
               {i.months == null && i.remaining > 0 ? " · parcela não cobre os juros!" : ""}
-              {i.remaining <= 0 && " · quitada 🎉"}</small>
+              {i.remaining <= 0 && <> · quitada <Duo e="🎉" size={14} /></>}</small>
             <div className="acts">
               <button className="link" onClick={() => { const v = window.prompt(`Saldo devedor atual de ${d.name}`, String(i.remaining).replace(".", ",")); const n = v && parseMoney(v); if (n) fin.update("fin_debts", d.id, { balance: n }); }}>atualizar saldo</button>
               <button className="link" onClick={() => fin.remove("fin_debts", d.id)}>remover</button>
@@ -322,7 +323,7 @@ export function MetasPlan({ fin }: { fin: FinStore }) {
           <div key={g.id} className="goal big">
             <div className="bl"><span><Icon n="target" /> {g.name}</span><span>{pctS(a.pct)}</span></div>
             <div className="bar"><i style={{ width: `${a.pct * 100}%` }} /></div>
-            <small>{brl(g.saved)} de {brl(g.target)} · {a.left ? <>faltam <b>{pctS(a.missingPct)}</b> ({brl(a.left)})</> : "meta batida! 🎉"}</small>
+            <small>{brl(g.saved)} de {brl(g.target)} · {a.left ? <>faltam <b>{pctS(a.missingPct)}</b> ({brl(a.left)})</> : <>meta batida! <Duo e="🎉" size={14} /></>}</small>
             {a.left > 0 && (
               <p className={`advice ${a.fits === false ? "bad" : ""}`}>
                 {a.needed != null

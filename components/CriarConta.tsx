@@ -7,6 +7,7 @@ import { t } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { useLang } from "@/lib/useLang";
 import LangPicker from "./LangPicker";
+import Duo from "./Duo";
 
 type Ref = { order_nsu: string; transaction_nsu: string; slug: string };
 type Fase = "conferindo" | "email" | "codigo" | "senha" | "usado" | "naopago" | "semcompra" | "pronto" | "renovado";
@@ -96,7 +97,7 @@ export default function CriarConta() {
         </>}
 
         {fase === "senha" && <>
-          <h1>{t("E-mail confirmado ✅")}</h1>
+          <h1 className="duo-h">{t("E-mail confirmado")} <Duo e="✅" size="0.9em" /></h1>
           <p>{t("Agora crie uma senha para entrar no Drope One.")}</p>
           <form onSubmit={criar} className="cc-form">
             <label className="cc-f"><span>{t("Crie uma senha")}</span>
@@ -110,9 +111,9 @@ export default function CriarConta() {
           </form>
         </>}
 
-        {fase === "pronto" && <><h1>{t("Conta criada! 🎉")}</h1><p>{t("Mandamos um e-mail de boas-vindas pra você. Agora vamos nos conhecer…")}</p></>}
+        {fase === "pronto" && <><h1 className="duo-h">{t("Conta criada!")} <Duo e="🎉" size="0.9em" /></h1><p>{t("Mandamos um e-mail de boas-vindas pra você. Agora vamos nos conhecer…")}</p></>}
 
-        {fase === "renovado" && <><h1>{t("Plano renovado! 🎉")}</h1><p>{t("Obrigado por continuar com a gente. Voltando pro seu Drope One…")}</p></>}
+        {fase === "renovado" && <><h1 className="duo-h">{t("Plano renovado!")} <Duo e="🎉" size="0.9em" /></h1><p>{t("Obrigado por continuar com a gente. Voltando pro seu Drope One…")}</p></>}
 
         {fase === "usado" && <><h1>{t("Sua conta já existe")}</h1><p>{t("Esse pagamento já virou uma conta. É só entrar com seu e-mail e senha.")}</p><a className="cc-btn" href="/">{t("Fazer login")}</a></>}
 
