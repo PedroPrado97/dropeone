@@ -23,16 +23,17 @@ const PT: LegalPack = {
       "O acesso é pago. Os planos são:",
       [
         `Anual: ${PRICES.annual} por ano. Na pré-venda (${PRICES.presaleWhen.pt}), ${PRICES.presale} por ano.`,
-        `Mensal: ${PRICES.monthly} por mês.`,
+        `Mensal: ${PRICES.monthly} por mês, em forma de assinatura no cartão: a cobrança se repete todo mês sozinha até você cancelar.`,
         `Fora do Brasil, em inglês: ${PRICES.usdAnnual} por ano ou ${PRICES.usdMonthly} por mês. Em espanhol: ${PRICES.eurAnnual} por ano ou ${PRICES.eurMonthly} por mês. Essas compras são combinadas pelo WhatsApp.`,
       ],
-      "O pagamento é feito de uma vez, pela InfinitePay, no Pix ou no cartão. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
+      "O pagamento é feito pela InfinitePay. O plano anual é pago de uma vez, no Pix ou no cartão. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
       "Compras feitas antes do lançamento oficial: o acesso é liberado na hora, e o período pago (1 ano ou 1 mês) só começa a contar em 1º de janeiro de 2027. Até lá, é bônus.",
       "Os planos incluem tudo que existe na plataforma. As funções de inteligência artificial têm um limite de uso por dia, que pode mudar para manter o serviço funcionando para todos.",
     ]},
-    { h: "4. Sem renovação automática", p: [
-      "Nós não guardamos seu cartão e nunca cobramos nada sozinhos. O plano simplesmente vence no último dia do período pago.",
-      "Uns 5 dias antes, mandamos um aviso por e-mail. Se você não renovar, o acesso fica pausado, mas nada é apagado: seus dados continuam guardados e voltam na hora quando você renovar. Renovando antes do vencimento, o tempo novo é somado a partir da data em que o plano venceria.",
+    { h: "4. Renovação e cancelamento", p: [
+      "Plano anual: não tem renovação automática. Nós não guardamos seu cartão; o plano simplesmente vence no último dia do período pago.",
+      `Plano mensal (assinatura): a InfinitePay cobra ${PRICES.monthly} no seu cartão todo mês, na mesma data, até você cancelar. Você cancela quando quiser, sem multa, pelo WhatsApp ${OWNER.whatsapp} ou pelo e-mail ${OWNER.email}; a partir daí nenhuma cobrança nova é feita e o acesso vai até o fim do mês já pago.`,
+      "No plano anual, uns 5 dias antes do vencimento mandamos um aviso por e-mail. Se você não renovar, o acesso fica pausado, mas nada é apagado: seus dados continuam guardados e voltam na hora quando você renovar. Renovando antes do vencimento, o tempo novo é somado a partir da data em que o plano venceria.",
     ]},
     { h: "5. Direito de arrependimento e reembolso", p: [
       "Você pode desistir da compra em até 7 dias corridos depois do pagamento e recebe 100% do valor de volta, sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49). Quem mora na União Europeia ou no Reino Unido tem 14 dias.",
@@ -161,7 +162,7 @@ const PT: LegalPack = {
       "Depois do reembolso o acesso é encerrado. Antes de pedir, você pode baixar uma cópia de tudo em Ajustes > Seus dados. Se quiser, também apagamos tudo de vez.",
     ]},
     { h: "Depois dos 7 dias", p: [
-      "O período já pago não é devolvido, mas você continua com todos os seus direitos de consumidor, por exemplo se a plataforma não funcionar como prometido. Lembre que não existe cobrança automática: o plano vence sozinho no fim do período e só renova se você pagar de novo.",
+      "O período já pago não é devolvido, mas você continua com todos os seus direitos de consumidor, por exemplo se a plataforma não funcionar como prometido. Lembre: o plano anual não renova sozinho. O mensal é uma assinatura, e você pode cancelar quando quiser, sem multa, para que não haja novas cobranças.",
     ]},
   ],
 };

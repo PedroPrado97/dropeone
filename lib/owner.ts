@@ -2,7 +2,7 @@
 import { SUPORTE_TEL, SUPORTE_NUM } from "./suporte";
 
 /** Versão dos Termos/Privacidade. Subir pede o aceite de novo a todo mundo. */
-export const TERMS_VERSION = "2026-12-14";
+export const TERMS_VERSION = "2026-12-14b";
 
 /** Quem responde pelos dados e pelas vendas (o "controlador" / fornecedor). Aparece nos rodapés e nos textos legais. */
 export const OWNER = {
