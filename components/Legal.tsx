@@ -29,7 +29,7 @@ export default function Legal({ kind, lang }: { kind: Kind; lang?: string }) {
       <h1>{title(kind)}</h1>
       <p className="date">{pack.titles.updated}: {pack.updated}</p>
       {kind === "refund" && (
-        <p><a className="btn" href={`${OWNER.whatsappUrl}?text=${encodeURIComponent(l === "en" ? "Hi! I want to cancel my Drope One purchase and get a refund. My account email is: " : l === "es" ? "¡Hola! Quiero desistir de mi compra de Drope One y pedir el reembolso. El correo de mi cuenta es: " : "Olá! Quero desistir da compra do Drope One e pedir o reembolso. O e-mail da minha conta é: ")}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "inline-block", color: "#fff" }}>{pack.titles.askRefund}</a></p>
+        <p><a className="btn" href={`${OWNER.whatsappUrl}?text=${encodeURIComponent(l === "en" ? "Hi! I want to cancel my Drope One purchase and get a refund. My account email is: " : l === "es" ? "¡Hola! Quiero desistir de mi compra de Drope One y pedir el reembolso. El correo de mi cuenta es: " : "Olá! Quero desistir da compra do Drope One e pedir o reembolso. O e-mail da minha conta é: ")}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", lineHeight: 1.2, padding: "14px 24px", color: "#fff" }}>{pack.titles.askRefund}</a></p>
       )}
       {sections.map((s) => kind === "faq" ? (
         <details key={s.h} className="faq-item">
