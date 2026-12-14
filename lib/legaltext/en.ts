@@ -22,9 +22,9 @@ const EN: LegalPack = {
     { h: "3. Plans and prices", p: [
       "Access is paid. The plans are:",
       [
-        `In English: ${PRICES.usdAnnual} per year or ${PRICES.usdMonthly} per month, arranged with us on WhatsApp.`,
-        `In Spanish: ${PRICES.eurAnnual} per year or ${PRICES.eurMonthly} per month, arranged with us on WhatsApp.`,
-        `In Brazil (Portuguese): ${PRICES.annual} per year (${PRICES.presale} during the pre-sale, ${PRICES.presaleWhen.en}), paid once through InfinitePay (Pix or card), or ${PRICES.monthly} per month as a card subscription that charges again every month until you cancel.`,
+        `In US dollars: ${PRICES.usdAnnual} per year or ${PRICES.usdMonthly} per month, arranged with us on WhatsApp.`,
+        `In euros: ${PRICES.eurAnnual} per year or ${PRICES.eurMonthly} per month, arranged with us on WhatsApp.`,
+        `In Brazil (Brazilian reais): ${PRICES.annual} per year (${PRICES.presale} during the pre-sale, ${PRICES.presaleWhen.en}), paid once through InfinitePay (Pix or card), or ${PRICES.monthly} per month as a card subscription that charges again every month until you cancel.`,
       ],
       "The annual plan is a single payment. The price shown before you pay is the price that applies. If prices change later, the period you already paid for does not change.",
       "Purchases made before the official launch: access is unlocked right away, and the paid period (1 year or 1 month) only starts counting on January 1, 2027. Until then, it's a bonus.",
