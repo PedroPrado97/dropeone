@@ -965,3 +965,10 @@ main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}
 .note-read .ag-rich p{margin:0 0 6px}
 .note-read-h{display:flex;justify-content:flex-end;margin-bottom:4px}
 .note-read .note-read-h{position:sticky;top:-14px;margin:-6px -8px 4px 0;z-index:1}
+
+/* Textos legais: troca de idioma e bloco da empresa (dez/2026) */
+.legal-langs{display:flex;gap:12px;font-size:14px}
+.legal-langs b{font-weight:700}
+.legal-company{margin-top:36px;padding:16px 18px;border:1px solid var(--line,rgb(0 0 0/.1));border-radius:14px}
+.legal-company h2{margin-top:0!important}
+.company-line{font-size:12px;line-height:1.5;color:var(--mute);text-align:center;margin:18px auto 0;max-width:520px}

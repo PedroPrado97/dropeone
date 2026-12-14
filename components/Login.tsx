@@ -3,7 +3,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { toLoginEmail } from "@/lib/login";
 import { SUPORTE_URL } from "@/lib/suporte";
-import { t } from "@/lib/i18n";
+import { t, lang } from "@/lib/i18n";
+import { companyLine } from "@/lib/owner";
 import { landingUrl } from "@/lib/landing";
 import LangPicker from "./LangPicker";
 
@@ -35,13 +36,16 @@ export default function Login() {
         <input type="password" required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder={t("Senha")} value={pass} onChange={(e) => setPass(e.target.value)} />
         <button className="btn" disabled={busy}>{busy ? t("Aguarde…") : mode === "in" ? t("Entrar") : t("Criar conta")}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
-        <p className="legal-note">{t("Ao entrar, você concorda com os")} <a href="/termos" target="_blank">{t("Termos de Uso")}</a> {t("e a")} <a href="/privacidade" target="_blank">{t("Política de Privacidade")}</a>.</p>
+        <p className="legal-note">{t("Ao entrar, você concorda com os")} <a href={`/termos${lq()}`} target="_blank">{t("Termos de Uso")}</a> {t("e a")} <a href={`/privacidade${lq()}`} target="_blank">{t("Política de Privacidade")}</a>.</p>
         <p className="legal-note">{t("Ainda não tem conta?")} <a href={landingUrl()}>{t("Garanta seu acesso")}</a></p>
         <p className="legal-note">{t("Precisa de ajuda?")} <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer">{t("Fale com o suporte no WhatsApp")}</a>.</p>
+        <p className="company-line">{companyLine()}</p>
       </form>
     </div>
   );
 }
+
+const lq = () => (lang() === "pt" ? "" : `?lang=${lang()}`);
 
 function traduz(m: string) {
   if (/banned/i.test(m)) return t("Seu acesso está pausado. Fale com o Drope.");

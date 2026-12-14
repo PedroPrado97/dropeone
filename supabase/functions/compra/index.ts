@@ -191,7 +191,8 @@ Deno.serve(async (req) => {
         .eq("order_nsu", b.order_nsu).eq("status", "paid").is("used_at", null).select("order_nsu").maybeSingle();
       if (!claim) return json({ error: "Esse pagamento já criou uma conta. É só entrar com seu e-mail e senha.", used: true }, 409);
       await db.from("signup_allowlist").upsert({ email });
-      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { paid_order: b.order_nsu, plan: planoDe(String(b.order_nsu)), paid_until: ate(planoDe(String(b.order_nsu))) } });
+      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { paid_order: b.order_nsu, plan: planoDe(String(b.order_nsu)), paid_until: ate(planoDe(String(b.order_nsu))) } });
+      // Plano e vencimento ficam em app_metadata: só o servidor muda. (user_metadata a própria pessoa conseguiria editar.)
       if (error) {
         await db.from("signup_allowlist").delete().eq("email", email);
         await db.from("purchases").update({ used_at: null, email: null }).eq("order_nsu", b.order_nsu);
@@ -213,9 +214,9 @@ Deno.serve(async (req) => {
       const { data: u } = await db.auth.admin.getUserById(claim.user_id);
       if (!u?.user) return json({ error: "Conta não encontrada." }, 404);
       const plano = planoDe(String(b.order_nsu));
-      const md = u.user.user_metadata ?? {};
-      const paid_until = ate(plano, md.paid_until);
-      await db.auth.admin.updateUserById(u.user.id, { user_metadata: { ...md, plan: plano, paid_until, reminded_for: null } });
+      const am = u.user.app_metadata ?? {};
+      const paid_until = ate(plano, am.paid_until);
+      await db.auth.admin.updateUserById(u.user.id, { app_metadata: { ...am, plan: plano, paid_until, reminded_for: null } });
       return json({ ok: true, paid_until, plan: plano });
     }
     // Rodado 1x por dia (pg_cron): avisa por e-mail quem vence nos próximos dias. Cada vencimento só recebe 1 aviso.
@@ -225,14 +226,14 @@ Deno.serve(async (req) => {
         const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
         if (error || !data.users.length) break;
         for (const u of data.users) {
-          const md = u.user_metadata ?? {};
+          const md = u.app_metadata ?? {};
           const dia = md.paid_until as string | undefined;
-          if (!dia || !u.email || md.reminded_for === dia || u.app_metadata?.role === "admin") continue;
+          if (!dia || !u.email || md.reminded_for === dia || md.role === "admin") continue;
           const dias = diasAte(dia);
           if (dias < 0 || dias > AVISO_DIAS) continue;
           const m = emailAviso({ dias, dia, plano: md.plan === "mensal" ? "mensal" : "anual", site: SITE });
           const s = await mandaEmail(u.email, m.subject, m.html, m.text);
-          if (s.ok) { enviados++; await db.auth.admin.updateUserById(u.id, { user_metadata: { ...md, reminded_for: dia } }); }
+          if (s.ok) { enviados++; await db.auth.admin.updateUserById(u.id, { app_metadata: { ...md, reminded_for: dia } }); }
         }
         if (data.users.length < 1000) break;
         page++;

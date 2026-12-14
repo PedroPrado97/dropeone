@@ -2,8 +2,8 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { TERMS_VERSION } from "@/lib/legal";
-import { t } from "@/lib/i18n";
+import { TERMS_VERSION } from "@/lib/owner";
+import { t, lang } from "@/lib/i18n";
 
 /** A pessoa já aceitou a versão atual dos termos? (fica guardado na própria conta) */
 export const acceptedTerms = (s: Session) => s.user.user_metadata?.terms_version === TERMS_VERSION;
@@ -16,8 +16,10 @@ export default function Aceite({ again, onDone }: { again: boolean; onDone: () =
   async function accept() {
     setBusy(true); setErr("");
     const { error } = await supabase.auth.updateUser({ data: { terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() } });
+    if (error) { setBusy(false); setErr(t("Não consegui salvar. Tente de novo.")); return; }
+    // Prova do consentimento (LGPD/GDPR): uma linha por aceite, com versão, data e navegador. A pessoa não consegue editar nem apagar.
+    await supabase.from("consents").insert({ kind: "terms", version: TERMS_VERSION, lang: lang(), user_agent: navigator.userAgent.slice(0, 300) }).then(() => null, () => null);
     setBusy(false);
-    if (error) { setErr(t("Não consegui salvar. Tente de novo.")); return; }
     onDone();
   }
   return (
@@ -29,8 +31,8 @@ export default function Aceite({ again, onDone }: { again: boolean; onDone: () =
           ? t("Mudamos algumas regras de uso e de privacidade. Dê uma olhada e confirme para continuar.")
           : t("Seus dados são só seus. Leia como cuidamos deles e confirme para entrar.")}</p>
         <p style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <a href="/termos" target="_blank">{t("Ler os Termos de Uso")}</a>
-          <a href="/privacidade" target="_blank">{t("Ler a Política de Privacidade")}</a>
+          <a href={`/termos${lang() === "pt" ? "" : `?lang=${lang()}`}`} target="_blank">{t("Ler os Termos de Uso")}</a>
+          <a href={`/privacidade${lang() === "pt" ? "" : `?lang=${lang()}`}`} target="_blank">{t("Ler a Política de Privacidade")}</a>
         </p>
         <label className="check">
           <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} />

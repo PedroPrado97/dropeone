@@ -45,6 +45,8 @@ const ES: Record<string, string> = {
   "Abrir menu": "Abrir menú",
   "Ajustes e Admin": "Ajustes y Admin",
   "Ajustes": "Ajustes",
+  "Reembolso (7 dias)": "Reembolso (7 días)",
+  "Para apagar sua conta e todos os seus dados, ou desistir da compra em até 7 dias com o dinheiro de volta, fale com a gente no WhatsApp {tel}.": "Para borrar tu cuenta y todos tus datos, o desistir de la compra en un plazo de 7 días con reembolso, escríbenos por WhatsApp al +55 {tel}.",
   "Termos de Uso": "Términos de Uso",
   "Privacidade": "Privacidad",
   "Calendário": "Calendario",

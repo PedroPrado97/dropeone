@@ -28,7 +28,9 @@ import PlanoCard from "./Plano";
 import { DateWheel, TimeWheel } from "./Roda";
 import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName, useBotName } from "@/lib/mascote";
 import { SUPORTE_URL, SUPORTE_TEL } from "@/lib/suporte";
-import { locale, t, tn } from "@/lib/i18n";
+import { locale, t, tn, lang } from "@/lib/i18n";
+import { companyLine } from "@/lib/owner";
+const lq = () => (lang() === "pt" ? "" : `?lang=${lang()}`);
 import LangPicker from "./LangPicker";
 
 type P = { store: Store; say: (m: string) => void; go: (v: ViewKey) => void; q: string; setQ: (q: string) => void; session: Session; isAdmin: boolean };
@@ -865,7 +867,9 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
         <div className="box">
           <h3>{t("Conta")}</h3><p>{loginLabel(session.user.email ?? "")}</p>
           <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> {t("Sair")}</span></button>
-          <p style={{ marginTop: 12, fontSize: 14 }}><a href="/termos">{t("Termos de Uso")}</a> · <a href="/privacidade">{t("Privacidade")}</a> · {t("Para apagar sua conta, peça pelo contato da")} <a href="/privacidade">{t("Política de Privacidade")}</a>.</p>
+          <p style={{ marginTop: 12, fontSize: 14 }}><a href={`/termos${lq()}`}>{t("Termos de Uso")}</a> · <a href={`/privacidade${lq()}`}>{t("Privacidade")}</a> · <a href={`/reembolso${lq()}`}>{t("Reembolso (7 dias)")}</a></p>
+          <p style={{ fontSize: 14 }}>{t("Para apagar sua conta e todos os seus dados, ou desistir da compra em até 7 dias com o dinheiro de volta, fale com a gente no WhatsApp {tel}.", { tel: SUPORTE_TEL })}</p>
+          <p className="company-line" style={{ textAlign: "left", margin: "10px 0 0" }}>{companyLine()}</p>
         </div>
         {isAdmin && (
           <div className="box">
