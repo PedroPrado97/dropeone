@@ -909,5 +909,15 @@ const ES: Record<string, string> = {
   "Plano de estudos": "Plan de estudios",
   "Rotina de movimento": "Rutina de movimiento",
   "Apagar este PDF?": "¿Borrar este PDF?",
+  "Quer desistir da compra em até 7 dias com o dinheiro de volta? Fale com a gente no WhatsApp {tel}.": "¿Quieres desistir de la compra en un plazo de 7 días con reembolso? Escríbenos por WhatsApp al +55 {tel}.",
+  "Apagar minha conta": "Borrar mi cuenta",
+  "Isto apaga tudo, para sempre.": "Esto borra todo, para siempre.",
+  "Sua conta, tarefas, notas, projetos, agenda, calendário, finanças, pets, imagens e conversas são apagados na hora e não dá para desfazer.": "Tu cuenta, tareas, notas, proyectos, citas, calendario, finanzas, mascotas, imágenes y conversaciones se borran al instante y no se puede deshacer.",
+  "Só guardamos o registro do pagamento, que a lei obriga (sem os seus dados da plataforma). Apagar a conta não cancela sozinho uma assinatura no cartão: para isso, fale com a gente no WhatsApp.": "Solo guardamos el registro del pago, como exige la ley (sin tus datos de la plataforma). Borrar la cuenta no cancela por sí solo una suscripción en tarjeta: para eso, escríbenos por WhatsApp.",
+  "Baixar uma cópia antes": "Descargar una copia antes",
+  "Para confirmar, digite APAGAR:": "Para confirmar, escribe APAGAR:",
+  "Apagando…": "Borrando…",
+  "Apagar tudo para sempre": "Borrar todo para siempre",
+  "Não consegui apagar agora. Tente de novo.": "No pude borrarla ahora. Inténtalo de nuevo.",
 };
 export default ES;

@@ -51,7 +51,7 @@ const PT: LegalPack = {
       "Fazemos o possível para a plataforma ficar no ar e funcionar bem, mas ela pode ter falhas, ficar fora do ar para manutenção e ganhar ou mudar telas e funções com o tempo. Recomendamos baixar de vez em quando uma cópia dos seus dados em Ajustes.",
     ]},
     { h: "9. Encerrar a conta", p: [
-      `Você pode parar de usar quando quiser e pedir que a gente apague sua conta e todos os seus dados pelo ${contato()}.`,
+      `Você mesmo pode apagar sua conta quando quiser, em Ajustes > Conta > Apagar minha conta. Na hora, apagamos a conta e tudo o que você guardou (tarefas, notas, projetos, agenda, calendário, finanças, pets, imagens e conversas), sem precisar pedir para ninguém. Se preferir, também pode pedir pelo ${contato()}.`,
       "Podemos pausar ou encerrar uma conta que descumpra estes Termos. Se o Drope One for encerrado, avisaremos com antecedência para você baixar seus dados e devolveremos a parte proporcional do período pago que ainda não foi usada.",
     ]},
     { h: "10. Limite de responsabilidade", p: [
@@ -118,7 +118,7 @@ const PT: LegalPack = {
     ]},
     { h: "9. Por quanto tempo", p: [[
       "Seus dados ficam guardados enquanto sua conta existir. Se o plano vencer, eles continuam guardados para você voltar quando quiser, até você pedir para apagar.",
-      "Se você pedir para apagar a conta, apagamos seus dados e arquivos em até 15 dias. Cópias de segurança automáticas dos fornecedores são substituídas em poucos dias.",
+      "Quando você apaga a conta em Ajustes, seus dados e arquivos são apagados na hora. Se pedir pelo nosso contato, apagamos em até 15 dias. Cópias de segurança automáticas dos fornecedores são substituídas em poucos dias.",
       "Registros de compra ficam guardados por 5 anos, por causa das leis fiscais e do consumidor. Registros de acesso ficam por 6 meses, como pede o Marco Civil da Internet.",
     ]]},
     { h: "10. Seus direitos", p: [
