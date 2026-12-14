@@ -972,3 +972,18 @@ main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}
 .legal-company{margin-top:36px;padding:16px 18px;border:1px solid var(--line,rgb(0 0 0/.1));border-radius:14px}
 .legal-company h2{margin-top:0!important}
 .company-line{font-size:12px;line-height:1.5;color:var(--mute);text-align:center;margin:18px auto 0;max-width:520px}
+
+/* Perguntas e respostas (/perguntas) */
+.legal .faq-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 0 16px; margin: 10px 0; background: #fff; }
+.legal .faq-item summary { cursor: pointer; font-weight: 600; padding: 14px 0; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.legal .faq-item summary::-webkit-details-marker { display: none; }
+.legal .faq-item summary::after { content: "+"; color: #16a34a; font-weight: 700; }
+.legal .faq-item[open] summary::after { content: "–"; }
+.legal .faq-item > p, .legal .faq-item > ul { margin-top: 0; }
+
+/* Aviso de cookies */
+.cookie-bar { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 9999; max-width: 720px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 14px; background: #111; color: #fff; box-shadow: 0 8px 30px rgba(0,0,0,.25); font-size: 14px; }
+.cookie-bar p { margin: 0; flex: 1; line-height: 1.45; }
+.cookie-bar a { color: #4ade80; }
+.cookie-bar button { flex: none; background: #16a34a; color: #fff; border: 0; border-radius: 10px; padding: 9px 16px; font-weight: 600; cursor: pointer; }
+@media (max-width: 560px) { .cookie-bar { flex-direction: column; align-items: stretch; text-align: left; } }

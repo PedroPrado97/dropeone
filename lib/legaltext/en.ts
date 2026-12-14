@@ -114,7 +114,7 @@ const EN: LegalPack = {
       "Each person sees only their own data. The database has locks that stop one account from reading another, and files are kept in a private folder. The admin screen shows only account data (email, name, plan, expiry date), never the content you stored. Whoever technically manages the database can access it, and only does so when you ask for help, to fix a serious error, or when required by law.",
     ]},
     { h: "8. Cookies and what stays on your device", p: [
-      "We only use what is needed for the platform to work: your sign-in session, language, preferences (such as the fuel price) and your progress in the Pingo game, stored in your browser. We do not use advertising, analytics or tracking cookies, so we do not need to ask for cookie consent.",
+      "We only use what is needed for the platform to work: your sign-in session, language, preferences (such as the fuel price) and your progress in the Pingo game, stored in your browser. We do not use advertising, analytics or tracking cookies, so we only show an informative notice instead of asking for consent.",
     ]},
     { h: "9. How long we keep it", p: [[
       "Your data is kept for as long as your account exists. If your plan expires, it stays saved so you can come back whenever you want, until you ask us to delete it.",

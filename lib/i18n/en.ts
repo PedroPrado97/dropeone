@@ -919,5 +919,6 @@ const EN: Record<string, string> = {
   "Apagando…": "Deleting…",
   "Apagar tudo para sempre": "Delete everything forever",
   "Não consegui apagar agora. Tente de novo.": "I couldn't delete it now. Please try again.",
+  "Perguntas e respostas": "Questions and answers",
 };
 export default EN;

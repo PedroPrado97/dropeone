@@ -114,7 +114,7 @@ const PT: LegalPack = {
       "Cada pessoa vê só os próprios dados. O banco tem travas que impedem uma conta de ler a de outra, e os arquivos ficam em pasta privada. A tela de administração mostra só dados da conta (e-mail, nome, plano, vencimento), nunca o conteúdo que você guardou. Quem administra o banco tecnicamente consegue acessá-lo, e só faz isso quando você pede ajuda, para corrigir um erro grave ou por obrigação legal.",
     ]},
     { h: "8. Cookies e o que fica no seu aparelho", p: [
-      "Usamos só o que é necessário para funcionar: a sessão de login, o idioma, preferências (como o preço do litro da gasolina) e o progresso do jogo Pingo, guardados no seu navegador. Não usamos cookies de propaganda, de estatística nem de rastreamento. Por isso não pedimos permissão de cookies.",
+      "Usamos só o que é necessário para funcionar: a sessão de login, o idioma, preferências (como o preço do litro da gasolina) e o progresso do jogo Pingo, guardados no seu navegador. Não usamos cookies de propaganda, de estatística nem de rastreamento. Por isso só mostramos um aviso informativo, sem pedir permissão.",
     ]},
     { h: "9. Por quanto tempo", p: [[
       "Seus dados ficam guardados enquanto sua conta existir. Se o plano vencer, eles continuam guardados para você voltar quando quiser, até você pedir para apagar.",
