@@ -114,7 +114,7 @@ const ES: LegalPack = {
       "Cada persona ve solo sus propios datos. La base de datos tiene bloqueos que impiden que una cuenta lea la de otra, y los archivos están en una carpeta privada. La pantalla de administración muestra solo datos de la cuenta (correo, nombre, plan, vencimiento), nunca el contenido que guardaste. Quien administra técnicamente la base de datos puede acceder a ella, y solo lo hace cuando pides ayuda, para corregir un error grave o por obligación legal.",
     ]},
     { h: "8. Cookies y lo que queda en tu dispositivo", p: [
-      "Solo usamos lo necesario para que funcione: la sesión iniciada, el idioma, preferencias (como el precio del combustible) y tu progreso en el juego Pingo, guardados en tu navegador. No usamos cookies publicitarias, de estadística ni de rastreo, por eso no pedimos consentimiento de cookies.",
+      "Solo usamos lo necesario para que funcione: la sesión iniciada, el idioma, preferencias (como el precio del combustible) y tu progreso en el juego Pingo, guardados en tu navegador. No usamos cookies publicitarias, de estadística ni de rastreo, por eso solo mostramos un aviso informativo, sin pedir consentimiento.",
     ]},
     { h: "9. Durante cuánto tiempo", p: [[
       "Tus datos se guardan mientras exista tu cuenta. Si el plan vence, siguen guardados para que vuelvas cuando quieras, hasta que pidas borrarlos.",

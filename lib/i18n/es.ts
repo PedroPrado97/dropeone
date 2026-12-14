@@ -919,5 +919,6 @@ const ES: Record<string, string> = {
   "Apagando…": "Borrando…",
   "Apagar tudo para sempre": "Borrar todo para siempre",
   "Não consegui apagar agora. Tente de novo.": "No pude borrarla ahora. Inténtalo de nuevo.",
+  "Perguntas e respostas": "Preguntas y respuestas",
 };
 export default ES;
