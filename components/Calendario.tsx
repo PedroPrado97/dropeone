@@ -2,12 +2,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { locale, t as tr, tn } from "@/lib/i18n";
 import {
-  MON, MONTHS, PALETTE, WEEK, blankYear, calLines, habitRate, holidays, inkFor, iso, marksOn, monthGrid, quarterOf, uid,
+  MON, MONTHS, PALETTE, WEEK, blankYear, calLines, delta, habitRate, holidays, inkFor, iso, marksOn, monthAvg, monthGrid, normalize, quarterOf, uid,
   type CalData, type Mark,
 } from "@/lib/calendar";
 import { useCalendar } from "@/lib/useCalendar";
 import { cityLabel, loadMunicipal, localHolidays, parseCity, type LocalMark } from "@/lib/feriadosLocais";
+import { supabase } from "@/lib/supabase";
 import CidadePicker from "./CidadePicker";
+import MeuMes, { Seta } from "./MeuMes";
 import CalPrint, { type PrintWhat } from "./CalPrint";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
@@ -27,6 +29,16 @@ export default function Calendario({ say, city, setCity }: { say: (m: string) =>
   const [printing, setPrinting] = useState<PrintWhat | null>(null);
   const [mun, setMun] = useState<Awaited<ReturnType<typeof loadMunicipal>> | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
+  const meu = useRef<HTMLDivElement>(null);
+  // Notas de dezembro do ano anterior: para janeiro também ter com quem comparar.
+  const [prevDec, setPrevDec] = useState<(number | null)[] | null>(null);
+  useEffect(() => {
+    let live = true; setPrevDec(null);
+    supabase.from("cal_years").select("data").eq("year", year - 1).maybeSingle().then(({ data: row }) => {
+      if (live && row?.data) setPrevDec(normalize(row.data as CalData, year - 1).months[11].rate);
+    });
+    return () => { live = false; };
+  }, [year]);
   useEffect(() => { setMonth(new Date().getFullYear() === year ? new Date().getMonth() : 0); }, [year]);
   useEffect(() => { if (city && !mun) loadMunicipal().then(setMun); }, [city, mun]);
   // Feriados do estado e da cidade: calculados na hora (mudou a cidade, muda o calendário), nunca salvos.
@@ -67,8 +79,11 @@ export default function Calendario({ say, city, setCity }: { say: (m: string) =>
       </div>
 
       <div ref={sheet} style={{ scrollMarginTop: 90 }}>
-        <Mes data={data} up={up} year={year} m={month} openDay={setDay} setMonth={setMonth} />
+        <Mes data={data} up={up} year={year} m={month} openDay={setDay} setMonth={setMonth} prevDec={prevDec}
+          goMeu={() => meu.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />
       </div>
+
+      <MeuMes ref={meu} data={data} up={up} year={year} m={month} setMonth={setMonth} prevDec={prevDec} />
 
       {day && <Dia data={data} up={up} date={day} close={() => setDay(null)} />}
       {custom && <Personalizar data={cal.data} up={up} year={year} close={() => setCustom(false)} city={city} setCity={setCity} nLocal={local.length} />}
@@ -143,7 +158,7 @@ function Ano({ data, up, year, goMonth, city }: { data: CalData; up: Up; year: n
 }
 
 /* ---------- Folha do mês (igual ao calendário de papel) ---------- */
-function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; year: number; m: number; openDay: (d: string) => void; setMonth: (m: number) => void }) {
+function Mes({ data, up, year, m, openDay, setMonth, prevDec, goMeu }: { data: CalData; up: Up; year: number; m: number; openDay: (d: string) => void; setMonth: (m: number) => void; prevDec: (number | null)[] | null; goMeu: () => void }) {
   const qi = quarterOf(m), q = data.quarters[qi], md = data.months[m];
   const now = new Date(), today = iso(now.getFullYear(), now.getMonth(), now.getDate());
   const cats = Object.fromEntries(data.cats.map((c) => [c.id, c]));
@@ -170,20 +185,20 @@ function Mes({ data, up, year, m, openDay, setMonth }: { data: CalData; up: Up; 
           </ul>
           <textarea className="ed mtext" rows={4} value={md.text} placeholder={tr("Uma frase para {m}. O que você quer lembrar o mês inteiro?", { m: MONTHS[m].toLowerCase() })}
             onChange={(e) => up((d) => { d.months[m].text = e.target.value; return d; })} />
-          <div className="checkin">
-            <b>{tr("CHECK-IN")}</b>
-            {(["energy", "focus"] as const).map((k, ki) => (
-              <div key={k} className="ck">
-                <span>{data.checkin[ki]}</span>
-                <div role="radiogroup" aria-label={data.checkin[ki]}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} role="radio" aria-checked={md[k] === n} aria-label={`${n} de 5`} className={md[k] >= n ? "on" : ""}
-                      onClick={() => up((d) => { d.months[m][k] = d.months[m][k] === n ? 0 : n; return d; })} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          {(() => {
+            const avg = monthAvg(md), prev = m > 0 ? monthAvg(data.months[m - 1]) : prevDec ? monthAvg({ rate: prevDec }) : null;
+            const r1 = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
+            return (
+              <button className="checkin" onClick={goMeu} aria-label={tr("Meu mês: dar notas de 0 a 5")}>
+                <b>{tr("MEU MÊS")}</b>
+                <span className="ck-avg">
+                  <strong>{avg == null ? "–" : avg.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><small>/5</small>
+                  <Seta d={delta(r1(avg), r1(prev))} vs={m > 0 ? MONTHS[m - 1].toLowerCase() : ""} />
+                </span>
+                <span className="ck-go">{avg == null ? tr("Dar notas do mês") : tr("Ver ou mudar notas")} →</span>
+              </button>
+            );
+          })()}
         </aside>
 
         <div className="gridwrap">
@@ -345,15 +360,6 @@ function Personalizar({ data, up, year, close, city, setCity, nLocal }: { data: 
           <button className="ghost" onClick={() => up((d) => ({ ...d, cats: [...d.cats, { id: uid(), name: "Nova etiqueta", color: "#3ecfa0", ink: inkFor("#3ecfa0") }] }))}><Icon n="plus" /> {tr("Nova etiqueta")}</button>
         </section>
 
-        <section>
-          <h4>{tr("Nomes do check-in")}</h4>
-          <div className="prow">
-            {data.checkin.map((c, i) => (
-              <input key={i} className="field" style={{ height: 40, flex: 1 }} value={c} maxLength={16} aria-label={`Check-in ${i + 1}`}
-                onChange={(e) => up((d) => { d.checkin[i] = e.target.value; return d; })} />
-            ))}
-          </div>
-        </section>
 
         <section>
           <h4>{tr("Feriados")}</h4>
