@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { locale, t as tr, tn } from "@/lib/i18n";
 import { createPortal } from "react-dom";
-import { MON, MONTHS, WEEK, inkFor, marksOn, monthGrid, quarterOf, type CalData } from "@/lib/calendar";
+import { AREAS, MON, MONTHS, WEEK, inkFor, marksOn, monthAvg, monthGrid, quarterOf, type CalData } from "@/lib/calendar";
 import Icon from "./Icon";
 
 export type PrintWhat = { kind: "month"; m: number } | { kind: "year" };
@@ -106,10 +106,12 @@ function Folha({ data, year, m }: { data: CalData; year: number; m: number }) {
         <ul className="pp-habits">{q.habits.map((h, j) => <li key={j}><i />{h.trim() || <span className="pp-line" />}</li>)}</ul>
         <small className="pp-lbl">{tr("FRASE DO MÊS")}</small>
         {md.text.trim() ? <p className="pp-text">{md.text.trim()}</p> : <div className="pp-lines" style={{ height: "16mm" }} />}
-        <small className="pp-lbl">{tr("CHECK-IN")}</small>
-        {(["energy", "focus"] as const).map((k, ki) => (
-          <div key={k} className="pp-ck"><span>{data.checkin[ki]}</span>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={md[k] >= n ? "on" : ""} />)}</div>
-        ))}
+        <small className="pp-lbl">{tr("MEU MÊS")} <span className="pp-scale">(0–5)</span></small>
+        {AREAS.map((a, j) => {
+          const v = md.rate[j];
+          return <div key={a.key} className="pp-ck"><span>{tr(a.name)}</span>{[1, 2, 3, 4, 5].map((n) => <i key={n} className={v != null && v >= n ? "on" : ""} />)}<b>{v == null ? "__" : v}/5</b></div>;
+        })}
+        <div className="pp-ck pp-avg"><span>{tr("Média")}</span><b>{monthAvg(md) == null ? "____" : monthAvg(md)!.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })} / 5</b></div>
         <small className="pp-lbl">{tr("ANOTAÇÕES")}</small>
         <div className="pp-notes">{notes ? <p>{notes}</p> : null}<div className="pp-lines" /></div>
       </aside>

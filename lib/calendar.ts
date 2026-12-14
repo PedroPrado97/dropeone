@@ -4,7 +4,8 @@ import { locale, subscribeLang, t } from "./i18n";
 export type Cat = { id: string; name: string; color: string; ink: string };
 export type Mark = { id: string; date: string; label: string; cat: string; repeat?: "month" | "year" };
 export type Quarter = { name: string; color: string; words: string[]; habits: string[] };
-export type MonthData = { text: string; notes: string; energy: number; focus: number };
+/** energy/focus = check-in antigo (até dez/2026). Fica guardado para não perder nada; a tela nova usa `rate`. */
+export type MonthData = { text: string; notes: string; energy: number; focus: number; rate: (number | null)[] };
 export type DayData = { note?: string; habits?: number[] };
 export type Semester = { focus: string; why: string };
 export type CalData = {
@@ -97,7 +98,7 @@ export function blankYear(y: number): CalData {
     intention: "",
     semesters: [{ focus: "", why: "" }, { focus: "", why: "" }],
     quarters: qc.map((color) => ({ name: "", color, words: ["", "", "", ""], habits: ["", "", ""] })),
-    months: MONTHS.map(() => ({ text: "", notes: "", energy: 0, focus: 0 })),
+    months: MONTHS.map(() => ({ text: "", notes: "", energy: 0, focus: 0, rate: AREAS.map(() => null) })),
     marks: holidays(y).map((h) => ({ ...h, id: uid() })),
     days: {},
     cats: DEFAULT_CATS.map((c) => ({ ...c })),
@@ -113,11 +114,32 @@ export function normalize(raw: Partial<CalData> | null | undefined, y: number): 
     ...b, ...raw,
     semesters: b.semesters.map((s, i) => ({ ...s, ...raw.semesters?.[i] })),
     quarters: b.quarters.map((q, i) => ({ ...q, ...raw.quarters?.[i] })),
-    months: b.months.map((m, i) => ({ ...m, ...raw.months?.[i] })),
+    months: b.months.map((m, i) => {
+      const x = { ...m, ...raw.months?.[i] };
+      return { ...x, rate: AREAS.map((_, j) => { const v = x.rate?.[j]; return typeof v === "number" && v >= 0 && v <= 5 ? v : null; }) };
+    }),
     marks: raw.marks ?? b.marks, days: raw.days ?? {}, cats: raw.cats?.length ? raw.cats : b.cats,
     checkin: raw.checkin?.length === 2 ? raw.checkin : b.checkin,
   };
 }
+
+/** "Meu mês": 5 áreas da vida com nota de 0 a 5 em cada mês. A ordem é fixa (é a posição em MonthData.rate). */
+export const AREAS = [
+  { key: "corpo", name: "Corpo", desc: "Movimento, disposição e cuidado físico." },
+  { key: "mente", name: "Mente", desc: "Clareza, equilíbrio e saúde mental." },
+  { key: "prazer", name: "Prazer", desc: "Alegria, hobbies e satisfação com a vida." },
+  { key: "conexao", name: "Conexão", desc: "Relações, presença e conexão consigo mesmo." },
+  { key: "evolucao", name: "Evolução", desc: "Disciplina, aprendizados e experiências novas." },
+] as const;
+
+/** Média das áreas que receberam nota (0 conta). null = nenhuma nota no mês. */
+export function monthAvg(md: Pick<MonthData, "rate"> | undefined | null): number | null {
+  const v = (md?.rate ?? []).filter((x): x is number => typeof x === "number");
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+/** Diferença entre dois valores (null se faltar algum). */
+export const delta = (now: number | null | undefined, before: number | null | undefined) =>
+  now == null || before == null ? null : Math.round((now - before) * 10) / 10;
 
 /** Marcações de um dia, incluindo as que se repetem todo mês ou todo ano. */
 export function marksOn(marks: Mark[], date: string): Mark[] {
@@ -186,6 +208,12 @@ export function calLines(data: CalData, y: number, now = new Date()): string[] {
     if (d.getFullYear() !== y) break;
     const ms = marksOn(data.marks, isoOf(d)).filter((k) => k.cat !== "trimestre");
     if (ms.length) { out.push(i === 0 ? t("Hoje é dia de {x}!", { x: ms[0].label }) : t(i === 1 ? "Daqui a {n} dia: {x}." : "Daqui a {n} dias: {x}.", { n: i, x: ms[0].label })); break; }
+  }
+  if (ny === y) {
+    const m = now.getMonth(), a = monthAvg(data.months[m]), b = m > 0 ? monthAvg(data.months[m - 1]) : null, dd = delta(a, b);
+    if (a == null) { if (now.getDate() >= 20) out.push(t("Como foi seu mês? Dá uma nota de 0 a 5 pra cada área em Meu mês.")); }
+    else if (dd != null && dd > 0) out.push(t("Seu mês está {d} ponto(s) acima do mês passado. Bom ritmo!", { d: dd.toLocaleString(locale()) }));
+    else if (dd != null && dd < 0) out.push(t("Seu mês caiu um pouco em relação ao anterior. Tudo bem: é só um sinal pra cuidar."));
   }
   out.push(t("Clica num dia pra marcar hábitos e datas."), t("Um ano bom é feito de dias comuns bem vividos."), t("Tudo aqui é seu: muda nomes, cores e etiquetas."), t("Nada precisa ser perfeito. Só precisa aparecer."));
   return out;
