@@ -954,5 +954,6 @@ const ES: Record<string, string> = {
   "Como foi seu mês? Dá uma nota de 0 a 5 pra cada área em Meu mês.": "¿Cómo fue tu mes? Califica cada área de 0 a 5 en Mi mes.",
   "Seu mês está {d} ponto(s) acima do mês passado. Bom ritmo!": "Tu mes está {d} punto(s) por encima del mes pasado. ¡Buen ritmo!",
   "Seu mês caiu um pouco em relação ao anterior. Tudo bem: é só um sinal pra cuidar.": "Tu mes bajó un poco respecto al anterior. Está bien: es solo una señal para cuidarte.",
+  "Ver evolução": "Ver evolución",
 };
 export default ES;
