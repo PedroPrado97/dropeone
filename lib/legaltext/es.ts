@@ -22,9 +22,9 @@ const ES: LegalPack = {
     { h: "3. Planes y precios", p: [
       "El acceso es de pago. Los planes son:",
       [
-        `En español: ${PRICES.eurAnnual} al año o ${PRICES.eurMonthly} al mes, acordados con nosotros por WhatsApp.`,
-        `En inglés: ${PRICES.usdAnnual} al año o ${PRICES.usdMonthly} al mes, acordados por WhatsApp.`,
-        `En Brasil (portugués): ${PRICES.annual} al año (${PRICES.presale} en la preventa, ${PRICES.presaleWhen.es}), en un solo pago por InfinitePay (Pix o tarjeta), o ${PRICES.monthly} al mes como suscripción en tarjeta que se cobra cada mes hasta que la canceles.`,
+        `En euros: ${PRICES.eurAnnual} al año o ${PRICES.eurMonthly} al mes, acordados con nosotros por WhatsApp.`,
+        `En dólares: ${PRICES.usdAnnual} al año o ${PRICES.usdMonthly} al mes, acordados por WhatsApp.`,
+        `En Brasil (reales): ${PRICES.annual} al año (${PRICES.presale} en la preventa, ${PRICES.presaleWhen.es}), en un solo pago por InfinitePay (Pix o tarjeta), o ${PRICES.monthly} al mes como suscripción en tarjeta que se cobra cada mes hasta que la canceles.`,
       ],
       "El plan anual es un pago único. Vale el precio que aparece antes de pagar. Si el precio cambia más adelante, el periodo que ya pagaste no cambia.",
       "Compras hechas antes del lanzamiento oficial: el acceso se libera al momento y el periodo pagado (1 año o 1 mes) empieza a contar el 1 de enero de 2027. Hasta entonces, es un regalo.",

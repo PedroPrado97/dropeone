@@ -24,7 +24,7 @@ const PT: LegalPack = {
       [
         `Anual: ${PRICES.annual} por ano. Na pré-venda (${PRICES.presaleWhen.pt}), ${PRICES.presale} por ano.`,
         `Mensal: ${PRICES.monthly} por mês, em forma de assinatura no cartão: a cobrança se repete todo mês sozinha até você cancelar.`,
-        `Fora do Brasil, em inglês: ${PRICES.usdAnnual} por ano ou ${PRICES.usdMonthly} por mês. Em espanhol: ${PRICES.eurAnnual} por ano ou ${PRICES.eurMonthly} por mês. Essas compras são combinadas pelo WhatsApp.`,
+        `Fora do Brasil, em dólar: ${PRICES.usdAnnual} por ano ou ${PRICES.usdMonthly} por mês. Em euro: ${PRICES.eurAnnual} por ano ou ${PRICES.eurMonthly} por mês. Essas compras são combinadas pelo WhatsApp.`,
       ],
       "O pagamento é feito pela InfinitePay. O plano anual é pago de uma vez, no Pix ou no cartão. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
       "Compras feitas antes do lançamento oficial: o acesso é liberado na hora, e o período pago (1 ano ou 1 mês) só começa a contar em 1º de janeiro de 2027. Até lá, é bônus.",
