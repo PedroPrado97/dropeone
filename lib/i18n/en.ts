@@ -909,5 +909,15 @@ const EN: Record<string, string> = {
   "Plano de estudos": "Study plan",
   "Rotina de movimento": "Movement routine",
   "Apagar este PDF?": "Delete this PDF?",
+  "Quer desistir da compra em até 7 dias com o dinheiro de volta? Fale com a gente no WhatsApp {tel}.": "Want to cancel your purchase within 7 days and get your money back? Message us on WhatsApp +55 {tel}.",
+  "Apagar minha conta": "Delete my account",
+  "Isto apaga tudo, para sempre.": "This deletes everything, forever.",
+  "Sua conta, tarefas, notas, projetos, agenda, calendário, finanças, pets, imagens e conversas são apagados na hora e não dá para desfazer.": "Your account, tasks, notes, projects, appointments, calendar, finances, pets, images and conversations are deleted right away and this cannot be undone.",
+  "Só guardamos o registro do pagamento, que a lei obriga (sem os seus dados da plataforma). Apagar a conta não cancela sozinho uma assinatura no cartão: para isso, fale com a gente no WhatsApp.": "We only keep the payment record, as the law requires (none of your platform data). Deleting your account does not cancel a card subscription by itself: for that, message us on WhatsApp.",
+  "Baixar uma cópia antes": "Download a copy first",
+  "Para confirmar, digite APAGAR:": "To confirm, type APAGAR:",
+  "Apagando…": "Deleting…",
+  "Apagar tudo para sempre": "Delete everything forever",
+  "Não consegui apagar agora. Tente de novo.": "I couldn't delete it now. Please try again.",
 };
 export default EN;

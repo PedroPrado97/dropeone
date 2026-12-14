@@ -51,7 +51,7 @@ const ES: LegalPack = {
       "Hacemos lo posible para que la plataforma esté en línea y funcione bien, pero puede tener fallos, quedar fuera de servicio por mantenimiento y ganar o cambiar pantallas y funciones con el tiempo. Te recomendamos descargar de vez en cuando una copia de tus datos en Ajustes.",
     ]},
     { h: "9. Cerrar la cuenta", p: [
-      `Puedes dejar de usar Drope One cuando quieras y pedirnos que borremos tu cuenta y todos tus datos escribiendo a ${contacto()}.`,
+      `Tú mismo puedes borrar tu cuenta cuando quieras, en Ajustes > Cuenta > Borrar mi cuenta. Al instante borramos la cuenta y todo lo que guardaste (tareas, notas, proyectos, citas, calendario, finanzas, mascotas, imágenes y conversaciones), sin pedírselo a nadie. Si prefieres, también puedes pedirlo escribiendo a ${contacto()}.`,
       "Podemos pausar o cerrar una cuenta que incumpla estos Términos. Si Drope One deja de existir, avisaremos con antelación para que descargues tus datos y devolveremos la parte proporcional del periodo pagado que no se haya usado.",
     ]},
     { h: "10. Límite de responsabilidad", p: [
@@ -118,7 +118,7 @@ const ES: LegalPack = {
     ]},
     { h: "9. Durante cuánto tiempo", p: [[
       "Tus datos se guardan mientras exista tu cuenta. Si el plan vence, siguen guardados para que vuelvas cuando quieras, hasta que pidas borrarlos.",
-      "Si pides borrar la cuenta, eliminamos tus datos y archivos en un plazo de 15 días. Las copias de seguridad automáticas de los proveedores se sustituyen en pocos días.",
+      "Cuando borras la cuenta en Ajustes, tus datos y archivos se eliminan al instante. Si lo pides por nuestro contacto, los eliminamos en un plazo de 15 días. Las copias de seguridad automáticas de los proveedores se sustituyen en pocos días.",
       "Los registros de compra se guardan 5 años por las leyes fiscales y de consumo. Los registros de acceso se guardan 6 meses, como exige el Marco Civil de Internet de Brasil.",
     ]]},
     { h: "10. Tus derechos", p: [

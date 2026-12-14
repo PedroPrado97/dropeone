@@ -73,6 +73,22 @@ function rankModel(a: string, b: string) {
   return score(a) - score(b) || a.localeCompare(b);
 }
 
+/** Apaga todas as imagens de uma pessoa (pasta <id>/ no bucket "anexos"). */
+async function removeFiles(uid: string) {
+  const bucket = admin.storage.from("anexos");
+  const walk = async (dir: string): Promise<string[]> => {
+    const { data } = await bucket.list(dir, { limit: 1000 });
+    const out: string[] = [];
+    for (const f of data ?? []) {
+      const p = `${dir}/${f.name}`;
+      if (f.id) out.push(p); else out.push(...(await walk(p)));
+    }
+    return out;
+  };
+  const files = await walk(uid);
+  for (let i = 0; i < files.length; i += 100) await bucket.remove(files.slice(i, i + 100));
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
@@ -89,10 +105,20 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const { data: me, error: meErr } = await admin.auth.getUser(token);
   if (meErr || !me.user) return json({ error: "Entre de novo para continuar." }, 401);
-  if (me.user.app_metadata?.role !== "admin") return json({ error: "Só o dono do Drope One pode fazer isso." }, 403);
-
-  let body: { action?: string; id?: string; email?: string; password?: string; name?: string; key?: string; model?: string; daily?: number; on?: boolean; search?: boolean };
+  let body: { action?: string; id?: string; email?: string; password?: string; name?: string; key?: string; model?: string; daily?: number; on?: boolean; search?: boolean; confirm?: string };
   try { body = await req.json(); } catch { return json({ error: "Pedido inválido." }, 400); }
+
+  // Qualquer cliente pode apagar a PRÓPRIA conta (Ajustes > Apagar minha conta). Apaga imagens + conta; o banco apaga o resto em cascata.
+  if (body.action === "delete_me") {
+    if (body.confirm !== "APAGAR") return json({ error: "Digite APAGAR para confirmar." }, 400);
+    if (me.user.app_metadata?.role === "admin") return json({ error: "A conta do dono não pode ser apagada por aqui." }, 403);
+    await removeFiles(me.user.id);
+    const { error } = await admin.auth.admin.deleteUser(me.user.id);
+    if (error) return json({ error: error.message }, 500);
+    return json({ ok: true });
+  }
+
+  if (me.user.app_metadata?.role !== "admin") return json({ error: "Só o dono do Drope One pode fazer isso." }, 403);
 
   // Garante que o alvo existe e não é admin (o dono não se desativa nem se apaga por engano).
   const target = async (id?: string) => {
@@ -158,19 +184,7 @@ Deno.serve(async (req) => {
     }
     case "delete": {
       const t = await target(body.id); if (t.err) return t.err;
-      // Apaga as imagens do testador (pasta <id>/ no bucket "anexos"); o resto some junto com a conta.
-      const bucket = admin.storage.from("anexos");
-      const walk = async (dir: string): Promise<string[]> => {
-        const { data } = await bucket.list(dir, { limit: 1000 });
-        const out: string[] = [];
-        for (const f of data ?? []) {
-          const p = `${dir}/${f.name}`;
-          if (f.id) out.push(p); else out.push(...(await walk(p)));
-        }
-        return out;
-      };
-      const files = await walk(t.user.id);
-      for (let i = 0; i < files.length; i += 100) await bucket.remove(files.slice(i, i + 100));
+      await removeFiles(t.user.id); // imagens; o resto some junto com a conta
       const { error } = await admin.auth.admin.deleteUser(t.user.id);
       if (error) return json({ error: error.message }, 500);
       return json({ ok: true });

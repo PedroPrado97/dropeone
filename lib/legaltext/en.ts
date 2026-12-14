@@ -51,7 +51,7 @@ const EN: LegalPack = {
       "We do our best to keep the platform online and working well, but it may have bugs, go offline for maintenance, and gain or change screens and features over time. We recommend downloading a copy of your data from Settings every now and then.",
     ]},
     { h: "9. Closing your account", p: [
-      `You can stop using Drope One whenever you want and ask us to delete your account and all your data by ${contact()}.`,
+      `You can delete your account yourself at any time, in Settings > Account > Delete my account. Your account and everything you saved (tasks, notes, projects, appointments, calendar, finances, pets, images and conversations) are deleted right away, without asking anyone. If you prefer, you can also ask us by ${contact()}.`,
       "We may pause or close an account that breaks these Terms. If Drope One shuts down, we will warn you in advance so you can download your data, and we will refund the unused part of your paid period.",
     ]},
     { h: "10. Limitation of liability", p: [
@@ -118,7 +118,7 @@ const EN: LegalPack = {
     ]},
     { h: "9. How long we keep it", p: [[
       "Your data is kept for as long as your account exists. If your plan expires, it stays saved so you can come back whenever you want, until you ask us to delete it.",
-      "If you ask us to delete your account, we erase your data and files within 15 days. Providers' automatic backups are overwritten within a few days.",
+      "When you delete your account in Settings, your data and files are erased right away. If you ask us through our contact, we erase them within 15 days. Providers' automatic backups are overwritten within a few days.",
       "Purchase records are kept for 5 years because of tax and consumer laws. Access logs are kept for 6 months, as required by Brazil's Internet Civil Framework.",
     ]]},
     { h: "10. Your rights", p: [
