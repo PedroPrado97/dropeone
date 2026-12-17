@@ -12,7 +12,7 @@ import LangPicker from "./LangPicker";
 /** Já fez o cadastro? (fica guardado na própria conta, como o aceite dos termos) */
 export const signedUp = (s: Session) => s.user.user_metadata?.signup_done === true;
 
-const IDEIAS = ["Dropinho", "Bip", "Nino", "Lumi", "Tico", "Zuzu"];
+const IDEIAS = ["Dropinho", "Tita", "Gugu", "Bip", "Nino", "Lumi", "Tico", "Zuzu"];
 
 /** Cadastro do primeiro acesso: nome, sobrenome, data de nascimento e o nome do mascote. Sem CPF. */
 export default function Cadastro({ session, onDone }: { session: Session; onDone: () => void }) {
@@ -84,6 +84,7 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
           ))}
         </div>
         <p className="cad-prev">“{t("Oi")}{first.trim() ? `, ${first.trim().split(" ")[0]}` : ""}! {t("Eu sou o")} <b>{shown}</b>, {t("seu parceiro de organização.")}”</p>
+        <p className="cad-prev2">{t("Nas Finanças, ele vira o {b} Financeiro.", { b: shown })}</p>
 
         <button className="btn" disabled={busy}>{busy ? t("Salvando…") : t("Começar")}</button>
         {err && <p className="err" role="alert">{err}</p>}
