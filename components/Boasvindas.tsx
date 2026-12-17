@@ -8,7 +8,7 @@ import { answer } from "@/lib/ajuda";
 import { isRich } from "@/lib/plano";
 import { supabase } from "@/lib/supabase";
 import Dropinho from "./Dropinho";
-import { useBotName, withBot } from "@/lib/mascote";
+import { useBot, withBot } from "@/lib/mascote";
 import Icon from "./Icon";
 import { lang, t, tn } from "@/lib/i18n";
 import Duo, { leadingDuo } from "./Duo";
@@ -19,7 +19,7 @@ type Step = "espera" | "nome" | "perfil" | "areas" | "tour" | "duvidas";
 /** Conversa com o Dropinho: boas-vindas (nome e perfil), áreas prontas e o tutorial. Pode pular a qualquer hora. */
 export default function Boasvindas({ store, onlyTour, chat, close }: { store: Store; onlyTour?: boolean; chat?: boolean; close: () => void }) {
   const p = store.data.profile;
-  const botName = useBotName();
+  const { name: botName, fx } = useBot();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [step, setStep] = useState<Step>(chat ? "duvidas" : onlyTour ? "tour" : "espera");
   const [typing, setTyping] = useState(false);
@@ -62,7 +62,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
     if (onlyTour) { bot([t("Oi") + (first ? `, ${first}` : "") + t("! Bora relembrar como tudo funciona? Toque em mim ou em Próximo pra ver cada parte.")], startTour); return; }
     const known = p?.display_name?.split(" ")[0];
     bot([
-      t("Oi") + (known ? `, ${known}` : "") + t("! Que bom ter você aqui no Drope One! 🎉 Eu sou o {b}, seu parceiro de organização.", { b: botName }),
+      t("Oi") + (known ? `, ${known}` : "") + fx(t("! Que bom ter você aqui no Drope One! 🎉 Eu sou o {b}, seu parceiro de organização.", { b: botName })),
       t("Preparei um tutorial rapidinho pra você começar. É só tocar em mim (ou no botão Próximo) que eu vou mandando as mensagens. Se preferir, dá pra pular a qualquer hora lá em cima."),
       t("A ideia é simples: você me conta o que passa pela cabeça e eu ajudo a guardar cada coisa no lugar certo. Sua cabeça fica leve. 😌"),
       known ? t("Primeiro, me conta: o que melhor descreve você hoje?") : t("Primeiro: como posso te chamar?"),
@@ -139,7 +139,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
       });
       const j = await r.json().catch(() => ({}));
       made = j.made ?? [];
-      if (j.limit) reply = t("Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:") + `\n\n${withBot(answer(q, first))}`;
+      if (j.limit) reply = fx(t("Hoje você já usou todas as perguntas com IA do dia. 😅 Amanhã eu volto turbinado! Até lá, respondo do meu jeitinho simples:")) + `\n\n${withBot(answer(q, first))}`;
       else if (r.ok && j.text) reply = j.text;
     } catch { /* sem internet: cai nas respostas prontas */ }
     if (made.length) store.reload();
@@ -162,17 +162,17 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
 
   const inTour = step === "tour" || step === "duvidas";
   return (
-    <div className="welcome" role="dialog" aria-label={t("Boas-vindas do {b}", { b: botName })}>
+    <div className="welcome" role="dialog" aria-label={fx(t("Boas-vindas do {b}", { b: botName }))}>
       <div className="w-box">
         <div className="w-top">
-          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label={t("Próxima mensagem do {b}", { b: botName })}><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
-          <div><strong>{botName}</strong><small>{typing ? t("digitando…") : t("seu parceiro de organização")}</small></div>
+          <button className={`w-robot ${waiting ? "nudge" : ""}`} onClick={poke} aria-label={fx(t("Próxima mensagem do {b}", { b: botName }))}><Dropinho mood={typing ? "listening" : "happy"} lookAt={null} /></button>
+          <div><strong>{botName}</strong><small>{typing ? t("digitando…") : fx(t("seu parceiro de organização"))}</small></div>
           <button className="ghost" onClick={() => (chat ? close() : finish(true))}>{chat || onlyTour ? t("Fechar") : t("Pular introdução")}</button>
         </div>
         <div className="w-chat" aria-live="polite">
           {msgs.map((m, i) => <div key={i} className={`w-msg ${m.from}`}>{rich(m.text)}</div>)}
           {typing && <div className="w-msg bot typing" aria-label={t("{b} digitando", { b: botName })}><i /><i /><i /></div>}
-          {waiting && !typing && <button className="w-next" onClick={poke}>{t("Próximo")} ▸ <small>({t("ou toque no {b}", { b: botName })})</small></button>}
+          {waiting && !typing && <button className="w-next" onClick={poke}>{t("Próximo")} ▸ <small>({fx(t("ou toque no {b}", { b: botName }))})</small></button>}
           <div ref={end} />
         </div>
         {!typing && step !== "espera" && (
@@ -207,7 +207,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
             {inTour && (
               <>
                 <form className="w-in" onSubmit={ask}>
-                  <CapText className="field" value={text} onChange={setText} placeholder={t("Pergunte qualquer coisa…")} aria-label={t("Pergunte ao {b}", { b: botName })} />
+                  <CapText className="field" value={text} onChange={setText} placeholder={t("Pergunte qualquer coisa…")} aria-label={fx(t("Pergunte ao {b}", { b: botName }))} />
                   <button className="btn" aria-label={t("Perguntar")}><Icon n="send" /></button>
                 </form>
                 <div className="pal" style={{ marginTop: 8 }}>

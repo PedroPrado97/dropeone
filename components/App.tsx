@@ -43,7 +43,7 @@ export default function App() {
     return () => data.subscription.unsubscribe();
   }, []);
   // Nome do mascote escolhido no cadastro vale para o site todo.
-  useEffect(() => { setBotName(session?.user.user_metadata?.bot_name); }, [session]);
+  useEffect(() => { setBotName(session?.user.user_metadata?.bot_name, session?.user.user_metadata?.bot_gender); }, [session]);
   // Idioma escolhido em Ajustes (fica na conta) vale em qualquer aparelho.
   useEffect(() => {
     if (!session) return;

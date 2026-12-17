@@ -27,7 +27,8 @@ import { useAttachmentCounts } from "@/lib/attachments";
 import { isRich } from "@/lib/plano";
 import PlanoCard from "./Plano";
 import { DateWheel, TimeWheel } from "./Roda";
-import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName, useBotName } from "@/lib/mascote";
+import { DEFAULT_BOT, ageFrom, cleanBotName, guessGender, isGender, setBotName, useBot, type BotGender } from "@/lib/mascote";
+import MascoteGenero from "./MascoteGenero";
 import { SUPORTE_URL, SUPORTE_TEL } from "@/lib/suporte";
 import { locale, t, tn, lang } from "@/lib/i18n";
 import ApagarConta from "./ApagarConta";
@@ -63,7 +64,7 @@ const upcoming = (events: CalEvent[], days: number) => {
 
 /* ---------------- Hoje ---------------- */
 export function Hoje({ store, go, say }: P) {
-  const bot = useBotName();
+  const { name: bot, fx } = useBot();
   const { data } = store;
   const now = new Date();
   const h = now.getHours();
@@ -108,7 +109,7 @@ export function Hoje({ store, go, say }: P) {
           <span>{stale.length ? tn(stale.length, "Um projeto está parado há mais de {d} dias.", "{n} projetos estão parados há mais de {d} dias.", { d: STALE }) : t("Nenhum projeto parado.")}</span>
         </p>
         <Capture store={store} say={say} />
-        <a className="chat-cta" href="#conversar"><Duo e="💬" size={20} /> {t("Conversar com o {b}", { b: bot })} <small>{t("pergunte qualquer coisa, agora com IA")}</small></a>
+        <a className="chat-cta" href="#conversar"><Duo e="💬" size={20} /> {fx(t("Conversar com o {b}", { b: bot }))} <small>{t("pergunte qualquer coisa, agora com IA")}</small></a>
         <button className="alert" onClick={() => go(stale.length ? "projetos" : "revisao")}>
           {stale.length
             ? <><strong>{t("Parados")}</strong><span>{tn(stale.length, "{n} projeto. O mais antigo está há {d} dias sem movimento.", "{n} projetos. O mais antigo está há {d} dias sem movimento.", { d: oldest })}</span></>
@@ -797,30 +798,31 @@ export function Revisao({ store, go }: P) {
 /* ---------------- Ajustes ---------------- */
 export function Ajustes({ store, session, say, isAdmin }: P) {
   const p = store.data.profile;
-  const bot = useBotName();
+  const { name: bot, fx } = useBot();
   const md = session.user.user_metadata ?? {};
   const split = (p?.display_name ?? "").trim().split(/\s+/);
   const [first, setFirst] = useState<string>(md.first_name || split[0] || "");
   const [last, setLast] = useState<string>(md.last_name || split.slice(1).join(" ") || "");
   const [birth, setBirth] = useState<string>(md.birth_date || "");
   const [botN, setBotN] = useState<string>(bot);
+  const [gSel, setGSel] = useState<BotGender | null>(isGender(md.bot_gender) ? md.bot_gender : null);
   const age = ageFrom(birth);
   const year = new Date().getFullYear();
   async function saveMe(e: React.FormEvent) {
     e.preventDefault();
-    const f = first.replace(/\s+/g, " ").trim(), l = last.replace(/\s+/g, " ").trim(), b = cleanBotName(botN) || DEFAULT_BOT;
+    const f = first.replace(/\s+/g, " ").trim(), l = last.replace(/\s+/g, " ").trim(), b = cleanBotName(botN) || DEFAULT_BOT, bg = gSel ?? guessGender(b);
     if (!f) return say(t("Escreva seu nome"));
     const full = [f, l].filter(Boolean).join(" ");
-    const { error } = await supabase.auth.updateUser({ data: { first_name: f, last_name: l, name: full, birth_date: birth || null, bot_name: b } });
+    const { error } = await supabase.auth.updateUser({ data: { first_name: f, last_name: l, name: full, birth_date: birth || null, bot_name: b, bot_gender: bg } });
     if (error) return say(t("Não consegui salvar. Tente de novo."));
-    store.saveProfile({ display_name: full }); setBotName(b); setBotN(b); say(t("Salvo"));
+    store.saveProfile({ display_name: full }); setBotName(b, bg); setBotN(b); say(t("Salvo"));
   }
   return (
     <section>
       <Top title={t("Ajustes")} sub={t("Seu nome, o idioma, o tema e a sua conta.")} />
       <div className="grid">
         <form className="box" onSubmit={saveMe}>
-          <h3>{t("Seus dados de cadastro")}</h3><p>{t("Como o {b} chama você.", { b: bot })}</p>
+          <h3>{t("Seus dados de cadastro")}</h3><p>{fx(t("Como o {b} chama você.", { b: bot }))}</p>
           <div style={{ display: "grid", gap: 8 }}>
             <input className="field" value={first} onChange={(e) => setFirst(e.target.value)} placeholder={t("Nome")} aria-label={t("Nome")} maxLength={40} />
             <input className="field" value={last} onChange={(e) => setLast(e.target.value)} placeholder={t("Sobrenome")} aria-label={t("Sobrenome")} maxLength={60} />
@@ -828,12 +830,13 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
             <DateWheel value={birth} onChange={setBirth} label={t("Data de nascimento")} placeholder={t("Escolher")} fromYear={year - 100} toYear={year}
               startAt={`${year - 25}-01-01`} max={new Date().toISOString().slice(0, 10)} />
             <span style={{ fontSize: 14, color: "var(--mute)", marginTop: 6 }}>{t("Nome do seu mascote")}</span>
-            <input className="field" value={botN} onChange={(e) => setBotN(e.target.value)} placeholder={t("Ex.: Dropinho")} aria-label={t("Nome do mascote")} maxLength={20} />
+            <input className="field" value={botN} onChange={(e) => { setBotN(e.target.value); setGSel(null); }} placeholder={t("Ex.: Dropinho")} aria-label={t("Nome do mascote")} maxLength={20} />
+            <MascoteGenero name={cleanBotName(botN) || DEFAULT_BOT} value={gSel} onChange={setGSel} />
             <button className="btn">{t("Salvar")}</button>
           </div>
         </form>
         <div className="box">
-          <h3>{t("Idioma")}</h3><p>{t("Em que idioma o Drope One aparece pra você. O {b} e os agentes também respondem nele.", { b: bot })}</p>
+          <h3>{t("Idioma")}</h3><p>{fx(t("Em que idioma o Drope One aparece pra você. O {b} e os agentes também respondem nele.", { b: bot }))}</p>
           <LangPicker save say={say} />
         </div>
         <div className="box">
@@ -854,7 +857,7 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
           </select>
           <h3 style={{ marginTop: 18 }}>{t("Sua cidade")}</h3><p>{t("O Calendário mostra os feriados do seu estado e da sua cidade.")}</p>
           <CidadePicker value={p?.city} onPick={(c) => { store.saveProfile({ city: c }); say(c ? t("Cidade salva") : t("Cidade tirada")); }} />
-          <p style={{ marginTop: 12 }}><a href="#tutorial">{t("Ver o tutorial do {b} de novo", { b: bot })}</a></p>
+          <p style={{ marginTop: 12 }}><a href="#tutorial">{fx(t("Ver o tutorial do {b} de novo", { b: bot }))}</a></p>
         </div>
         <Lembretes say={say} />
         <div className="box">

@@ -253,7 +253,7 @@ export async function POST(req: Request) {
 
   try {
     const { text } = await runAI(conf, {
-      instructions: dropinhoSystem(summary, nowLabel, u.user.user_metadata?.bot_name as string | undefined) + langRule(u.user.user_metadata?.lang), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
+      instructions: dropinhoSystem(summary, nowLabel, u.user.user_metadata?.bot_name as string | undefined, u.user.user_metadata?.bot_gender) + langRule(u.user.user_metadata?.lang), messages, tools: { ...tools, ...petTools }, stopWhen: stepCountIs(5), maxOutputTokens: 6000,
       userId: u.user.id, tags: ["dropinho"], canRetry: () => made.length === 0,
     });
     return Response.json({ text: text || (made.length ? "Prontinho! ✅" : "Hmm, me perdi aqui. Pode repetir?"), made, left: Math.max(0, DAILY - Number(used)) });

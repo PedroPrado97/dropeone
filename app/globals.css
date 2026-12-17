@@ -932,6 +932,8 @@ form.mini-f .rd-wrap{flex:1 1 120px}form.mini-f .rd-btn{height:40px;font-size:14
 .cad-chips{display:flex;flex-wrap:wrap;gap:6px}
 .cad-prev{font-size:14px;font-style:italic}
 .cad-prev b{color:var(--acc);font-style:normal}
+.cad-gen{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cad-gen small{color:var(--mute);font-size:13px;margin-right:4px}
 .cad-prev2{font-size:13px;color:var(--mute);margin-top:-6px}
 /* Aviso "Nova versão disponível" (components/NovaVersao.tsx) */
 .nv{position:fixed;right:20px;bottom:20px;z-index:60;display:flex;align-items:center;gap:12px;max-width:min(460px,calc(100% - 32px));background:var(--sf);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:12px 12px 12px 14px;box-shadow:0 0 0 1px #6dc24955,0 18px 40px -12px rgb(0 0 0/.35);animation:nv-in .35s cubic-bezier(.2,.8,.2,1)}

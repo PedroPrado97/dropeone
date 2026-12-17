@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useBotName } from "@/lib/mascote";
+import { useBot } from "@/lib/mascote";
 import { t } from "@/lib/i18n";
 import { disablePush, enablePush, getMinutes, pushState, setMinutes, testPush, type PushState } from "@/lib/push";
 import Duo from "./Duo";
@@ -9,7 +9,7 @@ const OPTS: [number, string][] = [[0, "Na hora"], [10, "10 minutos antes"], [30,
 
 /** Cartão "Lembretes no celular": ativa a notificação dos compromissos neste aparelho. */
 export default function Lembretes({ say, compact, intro }: { say: (s: string) => void; compact?: boolean; intro?: string }) {
-  const bot = useBotName();
+  const { name: bot, fx } = useBot();
   const [st, setSt] = useState<PushState | null>(null);
   const [min, setMin] = useState(30);
   const [busy, setBusy] = useState(false);
@@ -44,7 +44,7 @@ export default function Lembretes({ say, compact, intro }: { say: (s: string) =>
         </div>
       </>}
       {st === "off" && <>
-        <p>{intro ?? t("O {b} avisa no seu celular antes de cada compromisso, mesmo com o site fechado.", { b: bot })}</p>
+        <p>{intro ?? fx(t("O {b} avisa no seu celular antes de cada compromisso, mesmo com o site fechado.", { b: bot }))}</p>
         <div style={{ display: "grid", gap: 8 }}>
           {pick}
           <button className="btn" disabled={busy} onClick={async () => { setBusy(true); const e = await enablePush(min); await refresh(); setBusy(false); say(e ?? t("Pronto! Lembretes ativados.")); }}>{busy ? t("Ativando…") : t("Ativar lembretes")}</button>

@@ -1,3 +1,4 @@
+import { genderOf } from "@/lib/genero";
 import { aiConf, langRule, runAI } from "@/lib/ia";
 import { createClient } from "@supabase/supabase-js";
 import { AGENTS, systemFor, type AgentKind } from "@/lib/agentes";
@@ -51,6 +52,7 @@ export async function POST(req: Request) {
     // O mascote tem o nome que a pessoa escolheu no cadastro.
     const bot = String(u.user.user_metadata?.bot_name || "").replace(/[^\p{L}\p{N} '-]/gu, "").trim().slice(0, 20);
     let sys = bot ? instructions.replace(/Dropinho/g, bot) : instructions;
+    if (bot && genderOf(bot, u.user.user_metadata?.bot_gender) === "f") sys = sys.replace(new RegExp(`\\bo ${bot}, o mascote`, "g"), `a ${bot}, a mascote`);
     if (kind === "viagens") {
       const dest = destinoDe(messages[0].content);
       const real = dest ? await lugaresReais(dest) : null;
