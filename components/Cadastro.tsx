@@ -2,7 +2,8 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
-import { DEFAULT_BOT, ageFrom, cleanBotName, setBotName } from "@/lib/mascote";
+import { DEFAULT_BOT, ageFrom, cleanBotName, genderize, guessGender, isGender, setBotName, type BotGender } from "@/lib/mascote";
+import MascoteGenero from "./MascoteGenero";
 import { DateWheel } from "./Roda";
 import Dropinho from "./Dropinho";
 import CidadePicker from "./CidadePicker";
@@ -23,11 +24,14 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
   const [birth, setBirth] = useState<string>(md.birth_date || "");
   const [city, setCity] = useState<string | null>(null);
   const [bot, setBot] = useState<string>(md.bot_name || "");
+  const [gSel, setGSel] = useState<BotGender | null>(isGender(md.bot_gender) ? md.bot_gender : null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const age = ageFrom(birth);
   const year = new Date().getFullYear();
   const shown = cleanBotName(bot) || DEFAULT_BOT;
+  const g = gSel ?? guessGender(shown);
+  const fx = (s: string) => genderize(s, g, shown);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -38,12 +42,12 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
     setBusy(true); setErr("");
     const full = `${f} ${l}`;
     const { error } = await supabase.auth.updateUser({ data: {
-      first_name: f, last_name: l, name: full, birth_date: birth, bot_name: shown, lang: lang(), signup_done: true, signup_at: new Date().toISOString(),
+      first_name: f, last_name: l, name: full, birth_date: birth, bot_name: shown, bot_gender: g, lang: lang(), signup_done: true, signup_at: new Date().toISOString(),
     } });
     if (error) { setBusy(false); setErr(t("Não consegui salvar. Tente de novo.")); return; }
     // O nome também vai pro perfil (é o que aparece nas saudações). Se o perfil ainda não existe, ele nasce com esse nome.
     await supabase.from("profiles").update({ display_name: full, ...(city ? { city } : {}) }).eq("user_id", session.user.id);
-    setBotName(shown);
+    setBotName(shown, g);
     onDone();
   }
 
@@ -80,11 +84,12 @@ export default function Cadastro({ session, onDone }: { session: Session; onDone
         <input aria-label={t("Nome do mascote")} placeholder={t("Ex.: Dropinho")} value={bot} onChange={(e) => setBot(e.target.value)} maxLength={20} />
         <div className="cad-chips">
           {IDEIAS.map((n) => (
-            <button type="button" key={n} className={`chip ${shown === n ? "on" : ""}`} onClick={() => setBot(n)}>{n}</button>
+            <button type="button" key={n} className={`chip ${shown === n ? "on" : ""}`} onClick={() => { setBot(n); setGSel(null); }}>{n}</button>
           ))}
         </div>
-        <p className="cad-prev">“{t("Oi")}{first.trim() ? `, ${first.trim().split(" ")[0]}` : ""}! {t("Eu sou o")} <b>{shown}</b>, {t("seu parceiro de organização.")}”</p>
-        <p className="cad-prev2">{t("Nas Finanças, ele vira o {b} Financeiro.", { b: shown })}</p>
+        <MascoteGenero name={shown} value={gSel} onChange={setGSel} />
+        <p className="cad-prev">“{t("Oi")}{first.trim() ? `, ${first.trim().split(" ")[0]}` : ""}! {g === "f" ? t("Eu sou a") : t("Eu sou o")} <b>{shown}</b>, {fx(t("seu parceiro de organização."))}”</p>
+        <p className="cad-prev2">{g === "f" ? t("Nas Finanças, ela vira a {b} Financeira.", { b: shown }) : t("Nas Finanças, ele vira o {b} Financeiro.", { b: shown })}</p>
 
         <button className="btn" disabled={busy}>{busy ? t("Salvando…") : t("Começar")}</button>
         {err && <p className="err" role="alert">{err}</p>}

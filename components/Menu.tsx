@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { useBotName } from "@/lib/mascote";
+import { useBot } from "@/lib/mascote";
 import Icon from "./Icon";
 import { SUPORTE_URL } from "@/lib/suporte";
 import type { ViewKey } from "./App";
@@ -61,7 +61,7 @@ type Props = {
 
 /** No computador: coluna fixa à esquerda. No celular: gaveta que abre pelo botão ☰. */
 export default function Menu({ lit, view, open, close, isAdmin, inboxCount, brand }: Props) {
-  const bot = useBotName();
+  const { name: bot, fx } = useBot();
   const ref = useRef<HTMLElement>(null);
   // Gaveta aberta: Esc fecha e o foco vai para dentro dela.
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function Menu({ lit, view, open, close, isAdmin, inboxCount, bran
         {/* Primeiro botão: conversar com o mascote (pedido do Drope, estilo "Pergunte ao Agente"). */}
         <a className="dmenu-chat" href="#conversar" onClick={close} aria-current={lit === "conversar" ? "page" : undefined}>
           <img src="/droppex-icon.png" alt="" width={30} height={30} />
-          <span aria-label={t("Conversar com o {b}", { b: bot })}><small aria-hidden="true">{t("Conversar com")}</small><b aria-hidden="true">{bot}</b></span>
+          <span aria-label={fx(t("Conversar com o {b}", { b: bot }))}><small aria-hidden="true">{t("Conversar com")}</small><b aria-hidden="true">{bot}</b></span>
         </a>
         <nav className="dmenu-nav" aria-label={t("Seções")}>
           {MENU.map((g) => (
