@@ -37,7 +37,7 @@ export default function Login() {
         <button className="btn" disabled={busy}>{busy ? t("Aguarde…") : mode === "in" ? t("Entrar") : t("Criar conta")}</button>
         {msg && <p className="err" role="alert">{msg}</p>}
         <p className="legal-note">{t("Ao entrar, você concorda com os")} <a href={`/termos${lq()}`} target="_blank">{t("Termos de Uso")}</a> {t("e a")} <a href={`/privacidade${lq()}`} target="_blank">{t("Política de Privacidade")}</a>. <a href={`/perguntas${lq()}`} target="_blank">{t("Perguntas e respostas")}</a></p>
-        <p className="legal-note">{t("Ainda não tem conta?")} <a href={landingUrl()}>{t("Garanta seu acesso")}</a></p>
+        <p className="legal-note">{t("Ainda não tem conta?")} <a href={landingUrl()}>{t("Garanta seu acesso")}</a> {t("ou")} <a href="/teste">{t("teste grátis por 7 dias")}</a></p>
         <p className="legal-note">{t("Precisa de ajuda?")} <a href={SUPORTE_URL} target="_blank" rel="noopener noreferrer">{t("Fale com o suporte no WhatsApp")}</a>.</p>
         <p className="company-line">{companyLine()}</p>
       </form>
