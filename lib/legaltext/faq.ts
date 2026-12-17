@@ -16,6 +16,10 @@ const PT = (): Section[] => [
     "Uns 5 dias antes de vencer, mandamos um e-mail avisando. Se quiser continuar, é só renovar ou falar com a gente." ]},
   { h: "Comprei antes do lançamento. Quando começa a contar?", p: [
     "O acesso é liberado na hora, mas o período pago só começa a contar em 1º de janeiro de 2027. Até lá, é bônus." ]},
+  { h: "Tem teste grátis?", p: [
+    "Sim. Você pode usar tudo do Drope One de graça por 7 dias, sem cartão. É só criar a conta em one.dropestudio.com.br/teste.",
+    "No fim dos 7 dias, o acesso fica pausado até você escolher um plano. Nada é cobrado sozinho e nada do que você criou é apagado. É 1 teste por e-mail.",
+    "O teste grátis é diferente da garantia: no teste você não paga nada; na garantia você já pagou e pode pedir o dinheiro de volta em até 7 dias." ]},
   { h: "Posso desistir e pedir meu dinheiro de volta?", p: [
     "Sim. Você tem 7 dias corridos depois do pagamento para desistir e receber 100% de volta, sem precisar explicar o motivo. É o direito de arrependimento do Código de Defesa do Consumidor (art. 49).",
     "Quem mora na União Europeia ou no Reino Unido tem 14 dias." ]},
@@ -61,6 +65,10 @@ const EN = (): Section[] => [
     "About 5 days before it ends, we email you. If you want to continue, just renew or contact us." ]},
   { h: "I bought before launch. When does my time start?", p: [
     "Access is unlocked right away, but your paid period only starts counting on January 1, 2027. Until then, it is a bonus." ]},
+  { h: "Is there a free trial?", p: [
+    "Yes. You can use all of Drope One free for 7 days, no card needed. Just create your account at one.dropestudio.com.br/teste.",
+    "After 7 days, access is paused until you choose a plan. Nothing is charged automatically and nothing you created is deleted. One trial per email.",
+    "The free trial is different from the guarantee: in the trial you pay nothing; with the guarantee you have already paid and can ask for your money back within 7 days." ]},
   { h: "Can I change my mind and get my money back?", p: [
     "Yes. You have 7 calendar days after payment to cancel and get 100% back, without giving a reason (Brazilian Consumer Code, art. 49).",
     "If you live in the European Union or the United Kingdom, you have 14 days." ]},
@@ -106,6 +114,10 @@ const ES = (): Section[] => [
     "Unos 5 días antes del vencimiento te avisamos por correo. Si quieres seguir, solo renueva o contáctanos." ]},
   { h: "Compré antes del lanzamiento. ¿Cuándo empieza a contar?", p: [
     "El acceso se libera al instante, pero el periodo pagado solo empieza a contar el 1 de enero de 2027. Hasta entonces, es bonificación." ]},
+  { h: "¿Hay prueba gratis?", p: [
+    "Sí. Puedes usar todo Drope One gratis durante 7 días, sin tarjeta. Solo crea tu cuenta en one.dropestudio.com.br/teste.",
+    "Al terminar los 7 días, el acceso se pausa hasta que elijas un plan. No se cobra nada automáticamente y no se borra nada de lo que creaste. Una prueba por correo.",
+    "La prueba gratis es distinta de la garantía: en la prueba no pagas nada; con la garantía ya pagaste y puedes pedir tu dinero en hasta 7 días." ]},
   { h: "¿Puedo arrepentirme y pedir mi dinero?", p: [
     "Sí. Tienes 7 días corridos después del pago para desistir y recibir el 100%, sin dar explicaciones (Código de Defensa del Consumidor de Brasil, art. 49).",
     "Si vives en la Unión Europea o el Reino Unido, tienes 14 días." ]},

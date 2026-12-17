@@ -1131,3 +1131,8 @@ h2.ag-h2{display:flex;align-items:center;gap:14px}
 .crop-acts{flex-wrap:wrap;position:sticky;bottom:-22px;margin:0 -22px -22px;padding:12px 22px 22px;background:inherit;z-index:2;flex-wrap:nowrap;border-top:1px solid var(--line)}.crop-acts>*{flex:1}
 .crop-stage{width:min(100%,50vh);align-self:center}
 @media(max-width:760px){.crop-modal{padding:8px}.modal>.crop{padding:16px;max-height:96vh}.crop-acts{bottom:-16px;margin:0 -16px -16px;padding:10px 16px 16px}}
+
+/* Teste grátis de 7 dias: faixa no topo com os dias que faltam. */
+.teste-bar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:9px 16px;border-radius:999px;background:#eaf6e4;border:1px solid #cfe8c2;color:#12312c;font-size:14px;font-weight:600}
+.teste-bar a{color:#fff;background:#3b903e;padding:5px 14px;border-radius:999px;text-decoration:none;font-weight:600}
+.teste-bar a:hover{background:#2f7a33}

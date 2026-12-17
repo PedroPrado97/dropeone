@@ -991,5 +991,15 @@ const EN: Record<string, string> = {
   "Foto do pet": "Pet photo",
   "Cortar, editar ou trocar a foto": "Crop, edit or change the photo",
   "Foto de {n}": "{n}'s photo",
+  "Teste grátis por 7 dias": "7-day free trial",
+  "Use tudo do Drope One de graça por 7 dias. Sem cartão e sem compromisso. Qual e-mail você quer usar?": "Use all of Drope One free for 7 days. No card, no commitment. Which email do you want to use?",
+  "Seu teste grátis começou!": "Your free trial has started!",
+  "Depois dos 7 dias, o acesso fica pausado até você escolher um plano. Nada é cobrado sozinho e nada é apagado.": "After 7 days, access is paused until you choose a plan. Nothing is charged automatically and nothing is deleted.",
+  "Testar grátis por 7 dias": "Try free for 7 days",
+  "ou": "or",
+  "teste grátis por 7 dias": "try it free for 7 days",
+  "Último dia do seu teste grátis": "Last day of your free trial",
+  "Teste grátis · faltam {n} dias": "Free trial · {n} days left",
+  "Escolher meu plano": "Choose my plan",
 };
 export default EN;

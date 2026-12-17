@@ -18,10 +18,11 @@ async function chama(body: Record<string, unknown>) {
   try { return (await (error as { context?: Response })?.context?.json()) ?? {}; } catch { return { error: t("Não deu certo agora. Tente de novo.") }; }
 }
 
-export default function CriarConta() {
+/** teste = teste grátis de 7 dias: começa direto no e-mail, sem pagamento. */
+export default function CriarConta({ teste = false }: { teste?: boolean }) {
   useLang();
   const [ref, setRef] = useState<Ref | null>(null);
-  const [fase, setFase] = useState<Fase>("conferindo");
+  const [fase, setFase] = useState<Fase>(teste ? "email" : "conferindo");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [pass, setPass] = useState("");
@@ -42,6 +43,7 @@ export default function CriarConta() {
   }
 
   useEffect(() => {
+    if (teste) return;
     const p = new URLSearchParams(window.location.search);
     const r = { order_nsu: p.get("order_nsu") ?? "", transaction_nsu: p.get("transaction_nsu") ?? "", slug: p.get("slug") ?? "" };
     if (!r.order_nsu || !r.transaction_nsu || !r.slug) { setFase("semcompra"); return; }
@@ -58,7 +60,17 @@ export default function CriarConta() {
     next(d);
   }
 
-  const pedirCodigo = (e: React.FormEvent | null) => passo(e, { action: "code", email }, () => { setCode(""); setFase("codigo"); if (!e) setInfo(t("Mandamos um código novo.")); });
+  // Teste grátis: o próprio pedido do código cria o "pedido de teste" (1 por e-mail) e devolve o número dele.
+  async function pedirTeste(e: React.FormEvent | null) {
+    e?.preventDefault();
+    setBusy(true); setMsg(""); setInfo("");
+    const d = await chama({ action: "trial", email });
+    setBusy(false);
+    if (!d?.ok) { setMsg(String(d?.error ?? t("Não deu certo agora. Tente de novo."))); return; }
+    setRef({ order_nsu: String(d.order_nsu), transaction_nsu: "", slug: "" });
+    setCode(""); setFase("codigo"); if (!e) setInfo(t("Mandamos um código novo."));
+  }
+  const pedirCodigo = (e: React.FormEvent | null) => teste ? pedirTeste(e) : passo(e, { action: "code", email }, () => { setCode(""); setFase("codigo"); if (!e) setInfo(t("Mandamos um código novo.")); });
   const conferirCodigo = (e: React.FormEvent) => passo(e, { action: "verify", code }, () => setFase("senha"));
   const criar = (e: React.FormEvent) => passo(e, { action: "signup", password: pass }, async (d) => {
     setFase("pronto");
@@ -74,8 +86,8 @@ export default function CriarConta() {
         {fase === "conferindo" && <><h1>{t("Conferindo seu pagamento…")}</h1><p>{t("Só um instante.")}</p></>}
 
         {fase === "email" && <>
-          <h1>{t("Entre para o Drope One")}</h1>
-          <p>{t("Pagamento confirmado! Qual e-mail você quer usar na sua conta?")}</p>
+          <h1>{teste ? t("Teste grátis por 7 dias") : t("Entre para o Drope One")}</h1>
+          <p>{teste ? t("Use tudo do Drope One de graça por 7 dias. Sem cartão e sem compromisso. Qual e-mail você quer usar?") : t("Pagamento confirmado! Qual e-mail você quer usar na sua conta?")}</p>
           <form onSubmit={pedirCodigo} className="cc-form">
             <label className="cc-f"><span>{t("Seu e-mail")}</span><input type="email" required autoComplete="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
             <button className="cc-btn" disabled={busy}>{busy ? t("Enviando…") : t("Receber código")}</button>
@@ -111,7 +123,7 @@ export default function CriarConta() {
           </form>
         </>}
 
-        {fase === "pronto" && <><h1 className="duo-h">{t("Conta criada!")} <Duo e="🎉" size="0.9em" /></h1><p>{t("Mandamos um e-mail de boas-vindas pra você. Agora vamos nos conhecer…")}</p></>}
+        {fase === "pronto" && <><h1 className="duo-h">{teste ? t("Seu teste grátis começou!") : t("Conta criada!")} <Duo e="🎉" size="0.9em" /></h1><p>{t("Mandamos um e-mail de boas-vindas pra você. Agora vamos nos conhecer…")}</p></>}
 
         {fase === "renovado" && <><h1 className="duo-h">{t("Plano renovado!")} <Duo e="🎉" size="0.9em" /></h1><p>{t("Obrigado por continuar com a gente. Voltando pro seu Drope One…")}</p></>}
 
@@ -120,8 +132,9 @@ export default function CriarConta() {
         {fase === "naopago" && <><h1>{t("Ainda não vimos seu pagamento")}</h1><p>{t("Se você acabou de pagar (principalmente no Pix), pode levar um minutinho para cair.")}</p>
           <button className="cc-btn" onClick={() => ref && conferir(ref)}>{t("Conferir de novo")}</button></>}
 
-        {fase === "semcompra" && <><h1>{t("Entre para o Drope One")}</h1><p>{t("Para criar sua conta, primeiro garanta seu acesso na pré-venda.")}</p><a className="cc-btn" href={landingUrl()}>{t("Garantir meu acesso")}</a></>}
+        {fase === "semcompra" && <><h1>{t("Entre para o Drope One")}</h1><p>{t("Para criar sua conta, primeiro garanta seu acesso na pré-venda.")}</p><a className="cc-btn" href={landingUrl()}>{t("Garantir meu acesso")}</a><a className="cc-btn cc-btn2" href="/teste">{t("Testar grátis por 7 dias")}</a></>}
 
+        {teste && fase === "email" && <p className="cc-legal">{t("Depois dos 7 dias, o acesso fica pausado até você escolher um plano. Nada é cobrado sozinho e nada é apagado.")}</p>}
         {fase !== "pronto" && fase !== "renovado" && <p className="cc-alt">{t("Já tem uma conta?")} <a href="/">{t("Faça login")}</a></p>}
       </div>
     </div>

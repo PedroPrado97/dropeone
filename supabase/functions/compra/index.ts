@@ -5,7 +5,7 @@
 // → InfinitePay → volta para /cadastro?order_nsu=…&transaction_nsu=…&slug=… → a pessoa cria a conta.
 // O pagamento é SEMPRE conferido direto na InfinitePay (payment_check); a volta pelo link sozinha não libera nada.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { emailAviso, emailCodigo, emailObrigado } from "./email.ts";
+import { emailAviso, emailCodigo, emailObrigado, emailTeste } from "./email.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -30,6 +30,9 @@ const NOME: Record<Plano, string> = { anual: "Drope One · plano anual", mensal:
 const planoDe = (order: string): Plano => (/^(renova-)?mensal-/.test(order) ? "mensal" : "anual");
 /** Renovação de quem já tem conta: pedido começa com "renova-" e já nasce ligado à conta (purchases.user_id). */
 const ehRenova = (order: string) => order.startsWith("renova-");
+/** Teste grátis de 7 dias (sem pagar, sem cartão): pedido "teste-<hash do e-mail>", 1 teste por e-mail. */
+const TESTE_DIAS = 7;
+const ehTeste = (order: unknown) => typeof order === "string" && /^teste-[0-9a-f]{64}$/.test(order);
 
 type Ref = { order_nsu?: string; transaction_nsu?: string; slug?: string };
 const okRef = (r: Ref) => [r.order_nsu, r.transaction_nsu, r.slug].every((v) => typeof v === "string" && /^[\w.\-]{1,120}$/.test(v!));
@@ -51,6 +54,13 @@ async function confere(r: Ref) {
   };
   const { data } = await db.from("purchases").upsert(up).select("*").single();
   return { paid: true, row: data };
+}
+
+/** Teste grátis não tem pagamento: só confere se o pedido de teste existe. O resto passa pela InfinitePay. */
+async function valida(b: Ref) {
+  if (!ehTeste(b.order_nsu)) return confere(b);
+  const { data: row } = await db.from("purchases").select("*").eq("order_nsu", b.order_nsu!).eq("status", "trial").maybeSingle();
+  return row ? { paid: true, row } : { paid: false };
 }
 
 /** Manda e-mail pela caixa dropeone@dropestudio.com.br (Mail API da Hostinger). */
@@ -83,6 +93,8 @@ const ate = (p: Plano, desde?: string | null) => {
 const hojeBR = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 const diasAte = (dia: string) => Math.round((Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${hojeBR()}T12:00:00Z`)) / 86_400_000);
 const AVISO_DIAS = 5;
+/** Dia AAAA-MM-DD + n dias. */
+const maisDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -133,6 +145,27 @@ Deno.serve(async (req) => {
       if (!url) { console.log("infinitepay links falhou", r?.status, JSON.stringify(j).slice(0, 800)); return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502); }
       return json({ url });
     }
+    // Teste grátis, passo 1: a pessoa digita o e-mail e recebe o código (igual à compra, mas sem pagamento).
+    case "trial": {
+      const email = String(b.email ?? "").trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "Esse e-mail não parece certo." }, 400);
+      const order_nsu = `teste-${await sha(`teste:${email}`)}`;
+      const { data: row } = await db.from("purchases").select("*").eq("order_nsu", order_nsu).maybeSingle();
+      if (row?.used_at) return json({ error: "Esse e-mail já usou o teste grátis. Para continuar, escolha um plano." }, 409);
+      if (row?.code_sent_at && Date.now() - new Date(row.code_sent_at).getTime() < 30_000) return json({ error: "Espere uns segundinhos antes de pedir outro código." }, 429);
+      const { data: ja } = await db.rpc("email_has_account", { e: email });
+      if (ja === true) return json({ error: "Esse e-mail já tem conta. Entre com sua senha." }, 400);
+      const code = novoCodigo();
+      await db.from("purchases").upsert({
+        order_nsu, status: "trial", amount: 0, email,
+        code_hash: await sha(`${order_nsu}:${code}`), code_email: email, code_tries: 0, code_ok_at: null,
+        code_sent_at: new Date().toISOString(), code_expires: new Date(Date.now() + CODE_MIN * 60_000).toISOString(),
+      });
+      const m = emailCodigo({ code, minutos: CODE_MIN });
+      const sent = await mandaEmail(email, m.subject, m.html, m.text);
+      if (!sent.ok) return json({ error: "Não consegui mandar o e-mail agora. Tente de novo em instantes." }, 502);
+      return json({ ok: true, order_nsu });
+    }
     // A tela de cadastro pergunta: esse pagamento é válido e ainda não virou conta?
     case "check": {
       const c = await confere(b);
@@ -162,7 +195,7 @@ Deno.serve(async (req) => {
     // Passo 2: a pessoa cola o código que chegou.
     case "verify": {
       const code = String(b.code ?? "").replace(/\D/g, "");
-      const c = await confere(b);
+      const c = await valida(b);
       const r = c.row;
       if (!c.paid || !r?.code_hash) return json({ error: "Peça o código primeiro." }, 400);
       if (r.used_at) return json({ error: "Esse pagamento já criou uma conta.", used: true }, 409);
@@ -180,7 +213,8 @@ Deno.serve(async (req) => {
     case "signup": {
       const password = String(b.password ?? "");
       if (password.length < 8) return json({ error: "A senha precisa de pelo menos 8 caracteres." }, 400);
-      const c = await confere(b);
+      const teste = ehTeste(b.order_nsu);
+      const c = await valida(b);
       if (!c.paid) return json({ error: "Não encontramos esse pagamento." }, 402);
       const r = c.row;
       if (!r?.code_ok_at || !r.code_email) return json({ error: "Confirme o código do e-mail primeiro." }, 400);
@@ -188,10 +222,13 @@ Deno.serve(async (req) => {
       const email = r.code_email as string;
       // "Pega" o pagamento de uma vez só: se duas abas tentarem, só uma ganha.
       const { data: claim } = await db.from("purchases").update({ used_at: new Date().toISOString(), email })
-        .eq("order_nsu", b.order_nsu).eq("status", "paid").is("used_at", null).select("order_nsu").maybeSingle();
+        .eq("order_nsu", b.order_nsu).in("status", ["paid", "trial"]).is("used_at", null).select("order_nsu").maybeSingle();
       if (!claim) return json({ error: "Esse pagamento já criou uma conta. É só entrar com seu e-mail e senha.", used: true }, 409);
       await db.from("signup_allowlist").upsert({ email });
-      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { paid_order: b.order_nsu, plan: planoDe(String(b.order_nsu)), paid_until: ate(planoDe(String(b.order_nsu))) } });
+      const app_metadata = teste
+        ? { trial_order: b.order_nsu, plan: "teste", paid_until: maisDias(hojeBR(), TESTE_DIAS) }
+        : { paid_order: b.order_nsu, plan: planoDe(String(b.order_nsu)), paid_until: ate(planoDe(String(b.order_nsu))) };
+      const { data, error } = await db.auth.admin.createUser({ email, password, email_confirm: true, app_metadata });
       // Plano e vencimento ficam em app_metadata: só o servidor muda. (user_metadata a própria pessoa conseguiria editar.)
       if (error) {
         await db.from("signup_allowlist").delete().eq("email", email);
@@ -199,7 +236,7 @@ Deno.serve(async (req) => {
         return json({ error: /already|registered|exists/i.test(error.message) ? "Esse e-mail já tem conta. Entre com sua senha." : error.message }, 400);
       }
       await db.from("purchases").update({ user_id: data.user.id, code_hash: null }).eq("order_nsu", b.order_nsu);
-      const m = emailObrigado({ nome: "", email, site: SITE, valor: r.paid_amount ?? r.amount ?? null });
+      const m = teste ? emailTeste({ dia: app_metadata.paid_until, site: SITE }) : emailObrigado({ nome: "", email, site: SITE, valor: r.paid_amount ?? r.amount ?? null });
       const sent = await mandaEmail(email, m.subject, m.html, m.text);
       await db.from("purchases").update({ email_sent: sent.ok, email_error: sent.ok ? null : sent.error }).eq("order_nsu", b.order_nsu);
       return json({ ok: true, email, email_sent: sent.ok });
@@ -230,8 +267,10 @@ Deno.serve(async (req) => {
           const dia = md.paid_until as string | undefined;
           if (!dia || !u.email || md.reminded_for === dia || md.role === "admin") continue;
           const dias = diasAte(dia);
-          if (dias < 0 || dias > AVISO_DIAS) continue;
-          const m = emailAviso({ dias, dia, plano: md.plan === "mensal" ? "mensal" : "anual", site: SITE });
+          const teste = md.plan === "teste";
+          // Teste grátis: avisa 2 dias antes de acabar (5 dias antes seria logo no 2º dia de uso).
+          if (dias < 0 || dias > (teste ? 2 : AVISO_DIAS)) continue;
+          const m = emailAviso({ dias, dia, plano: teste ? "teste" : md.plan === "mensal" ? "mensal" : "anual", site: SITE });
           const s = await mandaEmail(u.email, m.subject, m.html, m.text);
           if (s.ok) { enviados++; await db.auth.admin.updateUserById(u.id, { app_metadata: { ...md, reminded_for: dia } }); }
         }

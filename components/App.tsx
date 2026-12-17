@@ -13,7 +13,7 @@ import Boasvindas from "./Boasvindas";
 import Agente, { AgentesHub } from "./Agentes";
 import Aceite, { acceptedTerms } from "./Aceite";
 import Cadastro, { signedUp } from "./Cadastro";
-import Renovar, { querRenovar, vencido } from "./Renovar";
+import Renovar, { TesteAviso, querRenovar, vencido } from "./Renovar";
 import { setBotName } from "@/lib/mascote";
 import { lang, setLang, t } from "@/lib/i18n";
 import { useLang } from "@/lib/useLang";
@@ -128,6 +128,7 @@ function Shell({ session }: { session: Session }) {
         <a className="hbtn" href="#ajustes" aria-label={isAdmin ? t("Ajustes e Admin") : t("Ajustes")} aria-current={view === "ajustes" || view === "admin" ? "page" : undefined}><Icon n="gear" /></a>
       </header>
       <main>
+        <TesteAviso session={session} />
         {store.loading ? <Loading /> : (
           <>
             {(view === "hoje" || view === "tutorial" || view === "conversar") && <Hoje {...props} />}
