@@ -19,6 +19,7 @@ import Dropinho, { type Mood } from "./Dropinho";
 import { pick } from "@/lib/falas";
 import { brl, looksLikeTx, parseTx, type Account } from "@/lib/finance";
 import { useVoice } from "@/lib/useVoice";
+import { CapText } from "./CapText";
 import type { ViewKey } from "./App";
 import Anexos, { Clip } from "./Anexos";
 import Rich from "./Rich";
@@ -224,7 +225,7 @@ function Capture({ store, say }: { store: Store; say: (m: string) => void }) {
   return (
     <>
       <form className="cap" onSubmit={(e) => { e.preventDefault(); save(v); }}>
-        <input value={listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={listening} placeholder={listening ? t("Ouvindo… pode falar") : t("O que está na sua cabeça agora?")} aria-label={t("Captura rápida")} />
+        <CapText value={listening ? voice.partial : v} onChange={setV} readOnly={listening} placeholder={listening ? t("Ouvindo… pode falar") : t("O que está na sua cabeça agora?")} aria-label={t("Captura rápida")} />
         <button type="button" className="mic" onClick={voice.toggle} aria-label={t("Capturar por voz")} aria-pressed={listening} style={listening ? { background: "var(--warn)" } : undefined}>
           <Icon n="mic" color="var(--onDark)" />
         </button>
