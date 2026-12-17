@@ -1,4 +1,5 @@
 "use client";
+import { CapText } from "./CapText";
 import { useEffect, useRef, useState } from "react";
 import type { Store } from "@/lib/useData";
 import type { Persona } from "@/lib/types";
@@ -206,7 +207,7 @@ export default function Boasvindas({ store, onlyTour, chat, close }: { store: St
             {inTour && (
               <>
                 <form className="w-in" onSubmit={ask}>
-                  <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Pergunte qualquer coisa…")} aria-label={t("Pergunte ao {b}", { b: botName })} />
+                  <CapText className="field" value={text} onChange={setText} placeholder={t("Pergunte qualquer coisa…")} aria-label={t("Pergunte ao {b}", { b: botName })} />
                   <button className="btn" aria-label={t("Perguntar")}><Icon n="send" /></button>
                 </form>
                 <div className="pal" style={{ marginTop: 8 }}>

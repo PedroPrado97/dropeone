@@ -8,6 +8,7 @@ import {
   type Account, type AccountKind, type Tx, type TxKind,
 } from "@/lib/finance";
 import { useVoice } from "@/lib/useVoice";
+import { CapText } from "./CapText";
 import Icon from "./Icon";
 import Dropinho, { type Mood } from "./Dropinho";
 import Anexos, { Clip } from "./Anexos";
@@ -162,7 +163,7 @@ function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: s
         {["quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?", "quanto falta pra quitar minhas dívidas?", "posso gastar 300?", "gastei 32 no mercado", "quanto gastei este mês?"].map((s) => <button key={s} className="chip" onClick={() => send(s)}>{s}</button>)}
       </div>
       <form className="cap" onSubmit={(e) => { e.preventDefault(); send(v); }}>
-        <input value={voice.listening ? voice.partial : v} onChange={(e) => setV(e.target.value)} readOnly={voice.listening} placeholder={voice.listening ? "Ouvindo… pode falar" : "Ex.: gastei 8,97 numa corrida de uber"} aria-label="Fale com o Dropinho" />
+        <CapText value={voice.listening ? voice.partial : v} onChange={setV} readOnly={voice.listening} placeholder={voice.listening ? "Ouvindo… pode falar" : "Ex.: gastei 8,97 numa corrida de uber"} aria-label="Fale com o Dropinho" />
         {v.trim() && <button className="mic send" aria-label="Enviar"><Icon n="send" color="#fff" /></button>}
         <button type="button" className={`mic ${voice.listening ? "on" : ""}`} onClick={voice.toggle} aria-label="Falar" aria-pressed={voice.listening}><Icon n="mic" color="#fff" /></button>
       </form>

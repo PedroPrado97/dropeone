@@ -1,4 +1,5 @@
 "use client";
+import { CapText } from "./CapText";
 import { useEffect, useRef, useState } from "react";
 import type { Store } from "@/lib/useData";
 import { supabase } from "@/lib/supabase";
@@ -185,7 +186,7 @@ export default function Agente({ kind, store, say }: Props & { kind: AgentKind }
             {ag.ideas.map((q) => <button key={q} className="chip" disabled={busy} onClick={() => send(t(q))}>{t(q)}</button>)}
           </div>
           <form className="w-in" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-            <input className="field" value={text} onChange={(e) => setText(e.target.value)} placeholder={t("Pergunte ou peça um ajuste…")} aria-label={t("Pergunte ao {b}", { b: ag.name })} />
+            <CapText className="field" value={text} onChange={setText} placeholder={t("Pergunte ou peça um ajuste…")} aria-label={t("Pergunte ao {b}", { b: ag.name })} />
             <button className="btn" disabled={busy} aria-label={t("Enviar")}><Icon n="send" /></button>
           </form>
           {left !== null && <small className="ag-left">{left === 0 ? t("Acabaram as perguntas de hoje.") : tn(left, "Ainda resta 1 pergunta hoje.", "Ainda restam {n} perguntas hoje.")}</small>}
