@@ -57,7 +57,7 @@ export default function Financas({ say, q, name, persona }: { say: Say; q: strin
   return (
     <section className="fin">
       <div className="top">
-        <div><h2>Finanças</h2><p>Seu assistente financeiro: quanto você já tem comprometido antes de receber, plano para quitar dívidas e quanto guardar para cada meta. Fale com o {bot}.</p></div>
+        <div><h2>Finanças</h2><p>O {bot} Financeiro te mostra quanto você já tem comprometido antes de receber, monta um plano para quitar dívidas e diz quanto guardar para cada meta.</p></div>
         <div className="month" role="group" aria-label="Mês">
           <button className="ghost ico" onClick={() => setYm(shiftYm(ym, -1))} aria-label="Mês anterior"><Icon n="left" /></button>
           <strong>{ymLabel(ym)}</strong>
@@ -110,7 +110,7 @@ function Kpi({ ic, label, value, sub, tone, dark }: { ic: string; label: string;
 type Msg = { from: "me" | "bot"; text: string; txId?: string; undone?: boolean; action?: Reply["action"]; acted?: boolean };
 function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: string; mood: Mood }) {
   const bot = useBotName();
-  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi${name ? `, ${name}` : ""}! Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pergunte "quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?" ou "quanto falta pra quitar minhas dívidas?"` }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ from: "bot", text: `Oi${name ? `, ${name}` : ""}! Eu sou o ${bot} Financeiro. Me conta um gasto do jeito que você falaria, tipo "gastei hoje 8,97 numa corrida de Uber". Também pergunte "quanto sobra até o salário?", "quanto guardar pra um carro de 60 mil em 2 anos?" ou "quanto falta pra quitar minhas dívidas?"` }]);
   const [v, setV] = useState("");
   const list = useRef<HTMLDivElement>(null);
   const voice = useVoice((text) => send(text), say);
@@ -148,7 +148,7 @@ function Assistente({ fin, say, name, mood }: { fin: FinStore; say: Say; name: s
     <div className="box asst">
       <div className="asst-h">
         <div className="asst-bot"><Dropinho mood={voice.listening ? "listening" : mood} lookAt={null} /></div>
-        <div><h3>{bot} financeiro</h3><p>{voice.listening ? "Ouvindo… pode falar." : "Fale ou escreva um gasto, receita ou pergunta."}</p></div>
+        <div><h3>{bot} Financeiro</h3><p>{voice.listening ? "Ouvindo… pode falar." : "Fale ou escreva um gasto, receita ou pergunta."}</p></div>
       </div>
       <div className="chat" ref={list} aria-live="polite">
         {msgs.map((m, i) => (

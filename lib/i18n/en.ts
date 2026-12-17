@@ -118,6 +118,7 @@ const EN: Record<string, string> = {
   "Ex.: Dropinho": "E.g.: Dropinho",
   "Eu sou o": "I'm",
   "seu parceiro de organização.": "your organization buddy.",
+  "Nas Finanças, ele vira o {b} Financeiro.": "In Finances, it becomes {b} Finance.",
   "Salvando…": "Saving…",
   "Começar": "Start",
   "Sair": "Sign out",
