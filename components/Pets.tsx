@@ -14,6 +14,7 @@ import Lembretes from "./Lembretes";
 import Icon from "./Icon";
 import Dinheiro from "./Dinheiro";
 import Duo from "./Duo";
+import CortarFoto, { urlToFile } from "./CortarFoto";
 
 type Say = (m: string) => void;
 const fmtDay = (ymd: string, today: string) => {
@@ -179,6 +180,8 @@ function PetForm({ st, pet, say, close }: { st: PetStore; pet: Pet | null; say: 
   const [preview, setPreview] = useState<string | null>(pet?.photo_url ?? null);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const [crop, setCrop] = useState<File | null>(null);
+  const [raw, setRaw] = useState<File | null>(null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -219,8 +222,10 @@ function PetForm({ st, pet, say, close }: { st: PetStore; pet: Pet | null; say: 
           <button type="button" className="pet-av big" onClick={() => file.current?.click()} aria-label="Escolher foto">
             {preview ? <img src={preview} alt="" /> : <Duo e={speciesEmoji(f.species)} size="1em" />}
           </button>
-          <button type="button" className="chip" onClick={() => file.current?.click()}><Icon n="image" /> {preview ? "Trocar foto" : "Pôr foto"}</button>
-          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) { setPhoto(x); setPreview(URL.createObjectURL(x)); } }} />
+          <div className="pet-photo-btns"><button type="button" className="chip" onClick={() => file.current?.click()}><Icon n="image" /> {preview ? "Trocar foto" : "Pôr foto"}</button>
+          {preview && <button type="button" className="chip" onClick={async () => { const x = raw ?? (pet?.photo_url ? await urlToFile(pet.photo_url) : null); if (x) setCrop(x); else file.current?.click(); }}><Icon n="edit" /> {t("Cortar e editar")}</button>}</div>
+          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) setCrop(x); }} />
+          {crop && <CortarFoto src={crop} title={t("Foto do pet")} onClose={() => setCrop(null)} onDone={(f) => { setRaw(crop); setPhoto(f); setPreview(URL.createObjectURL(f)); setCrop(null); }} />}
         </div>
         <label className="fl">Nome<input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Thor" autoFocus={!pet} required /></label>
         <div className="fl"><span>Espécie</span>
@@ -258,6 +263,11 @@ function PetForm({ st, pet, say, close }: { st: PetStore; pet: Pet | null; say: 
 function PetProfile({ st, pet, say, back, edit }: { st: PetStore; pet: Pet; say: Say; back: () => void; edit: () => void }) {
   const [tab, setTab] = useState<"rotina" | "saude" | "gastos">("rotina");
   const file = useRef<HTMLInputElement>(null);
+  const [crop, setCrop] = useState<File | null>(null);
+  async function openPhoto() {
+    const x = pet.photo_url ? await urlToFile(pet.photo_url) : null;
+    if (x) setCrop(x); else file.current?.click();
+  }
   const sp = spend(st.data.txs.filter((t) => t.pet_id === pet.id), st.today.slice(0, 7), st.today);
   const lastW = st.data.health.filter((h) => h.pet_id === pet.id && h.kind === "peso" && h.weight != null).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   const weight = lastW?.weight ?? pet.weight;
@@ -265,11 +275,12 @@ function PetProfile({ st, pet, say, back, edit }: { st: PetStore; pet: Pet; say:
     <>
       <button className="link pet-back" onClick={back}><Icon n="left" /> Meus Pets</button>
       <div className="pet-head">
-        <button className="pet-av big" onClick={() => file.current?.click()} aria-label={pet.photo_url ? "Trocar foto" : "Pôr foto"} title="Trocar foto">
+        <button className="pet-av big" onClick={openPhoto} aria-label={pet.photo_url ? t("Cortar, editar ou trocar a foto") : "Pôr foto"} title={pet.photo_url ? t("Cortar, editar ou trocar a foto") : "Pôr foto"}>
           {pet.photo_url ? <img src={pet.photo_url} alt={pet.name} /> : <Duo e={speciesEmoji(pet.species)} size="1em" />}
           <i><Icon n="image" /></i>
         </button>
-        <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) { await st.setPhoto(pet, x); say("Foto nova!"); } }} />
+        <input ref={file} type="file" accept="image/*" hidden onChange={async (e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) setCrop(x); }} />
+        {crop && <CortarFoto src={crop} title={t("Foto de {n}").replace("{n}", pet.name)} onClose={() => setCrop(null)} onDone={async (f) => { await st.setPhoto(pet, f); setCrop(null); say("Foto nova!"); }} />}
         <div className="grow">
           <h2>{pet.name}</h2>
           <p>{[speciesLabel(pet), pet.breed, pet.sex === "macho" ? "Macho" : pet.sex === "femea" ? "Fêmea" : "", ageLabel(pet), weight ? `${String(weight).replace(".", ",")} kg` : ""].filter(Boolean).join(" · ")}</p>
