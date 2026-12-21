@@ -24,7 +24,7 @@ const ES: LegalPack = {
       [
         `En euros: ${PRICES.eurAnnual} al año o ${PRICES.eurMonthly} al mes, acordados con nosotros por WhatsApp.`,
         `En dólares: ${PRICES.usdAnnual} al año o ${PRICES.usdMonthly} al mes, acordados por WhatsApp.`,
-        `En Brasil (reales): ${PRICES.annual} al año (${PRICES.presale} en la preventa, ${PRICES.presaleWhen.es}), en un solo pago por InfinitePay (Pix o tarjeta), o ${PRICES.monthly} al mes como suscripción en tarjeta cobrada el día 1 de cada mes, durante 12 meses. Después del cobro 12 no hay cobros nuevos; para seguir, solo contáctanos.`,
+        `En Brasil (reales): ${PRICES.annual} al año (${PRICES.presale} en la preventa, ${PRICES.presaleWhen.es}), en un solo pago por InfinitePay (Pix o tarjeta), o ${PRICES.monthly} al mes, pagado un mes a la vez (Pix o tarjeta), sin cobro automático. Tu cuenta se crea justo después del pago.`,
       ],
       "El plan anual es un pago único. Vale el precio que aparece antes de pagar. Si el precio cambia más adelante, el periodo que ya pagaste no cambia.",
       "Compras hechas antes del lanzamiento oficial: el acceso se libera al momento y el periodo pagado (1 año o 1 mes) empieza a contar el 1 de enero de 2027. Hasta entonces, es un regalo.",
@@ -32,8 +32,8 @@ const ES: LegalPack = {
     ]},
     { h: "4. Renovación y cancelación", p: [
       "Plan anual: se paga una vez y vale 12 meses. No tiene renovación automática; no guardamos tu tarjeta y el plan simplemente vence al final de los 12 meses. Para seguir, solo contáctanos.",
-      `Plan mensual (suscripción): InfinitePay cobra en tu tarjeta el día 1 de cada mes, durante 12 meses. Al final del mes 12 la suscripción termina sola y no hay cobro nuevo; solo continúa si nos contactas. También puedes cancelar antes cuando quieras, sin penalización, por WhatsApp +55 ${OWNER.whatsapp} o por correo a ${OWNER.email}; desde entonces no hay cobros nuevos y el acceso dura hasta el final del mes ya pagado.`,
-      "En el plan anual, unos 5 días antes del vencimiento te enviamos un aviso por correo. Si no renuevas, el acceso queda en pausa, pero no se borra nada: tus datos siguen guardados y vuelven al instante cuando renuevas. Si renuevas antes del vencimiento, el tiempo nuevo se suma desde la fecha en que vencería el plan.",
+      `Plan mensual: se paga un mes a la vez y vale 1 mes. Sin renovación automática ni permanencia: para seguir, pagas el mes siguiente con el enlace del correo de aviso. Para dejarlo, solo no renueves. Quien contrató la antigua suscripción mensual en tarjeta (cobro el día 1) mantiene las mismas condiciones y puede cancelar cuando quiera, sin penalización, por WhatsApp +55 ${OWNER.whatsapp} o por correo a ${OWNER.email}.`,
+      "En los dos planes, unos 5 días antes del vencimiento te enviamos un aviso por correo. Si no renuevas, el acceso queda en pausa, pero no se borra nada: tus datos siguen guardados y vuelven al instante cuando renuevas. Si renuevas antes del vencimiento, el tiempo nuevo se suma desde la fecha en que vencería el plan.",
     ]},
     { h: "5. Derecho de desistimiento y reembolso", p: [
       "Puedes desistir de la compra en un plazo de 7 días naturales después del pago y recibir el 100% del dinero, sin tener que explicar el motivo (Código de Defensa del Consumidor de Brasil, art. 49). Si vives en la Unión Europea o en el Reino Unido, tienes 14 días.",
@@ -162,7 +162,7 @@ const ES: LegalPack = {
       "Tras el reembolso, el acceso termina. Antes de pedirlo, puedes descargar una copia de todo en Ajustes > Tus datos. Si quieres, también lo borramos todo definitivamente.",
     ]},
     { h: "Después del plazo", p: [
-      "El periodo ya pagado no se devuelve, pero conservas todos tus derechos como consumidor, por ejemplo si la plataforma no funciona como se prometió. Recuerda: el plan anual no se renueva solo. El mensual se cobra el día 1 de cada mes durante 12 meses y termina solo después; puedes cancelarlo antes, sin penalización, para que no haya cobros nuevos.",
+      "El periodo ya pagado no se devuelve, pero conservas todos tus derechos como consumidor, por ejemplo si la plataforma no funciona como se prometió. Recuerda: el plan anual no se renueva solo. El mensual tampoco: vale 1 mes y solo continúa si pagas el siguiente.",
     ]},
   ],
 };
