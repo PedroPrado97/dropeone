@@ -6,11 +6,11 @@ const W = () => OWNER.whatsapp, E = () => OWNER.email;
 const PT = (): Section[] => [
   { h: "Quais são os planos e quanto custam?", p: [
     `Anual: ${PRICES.annual} por ano, pago uma vez (Pix ou cartão). Na pré-venda (${PRICES.presaleWhen.pt}), sai por ${PRICES.presale}.`,
-    `Mensal: ${PRICES.monthly} por mês, no cartão de crédito.`,
+    `Mensal: ${PRICES.monthly} por mês, pago um mês de cada vez (Pix ou cartão).`,
     "Os dois planos têm tudo que existe na plataforma. A única diferença é o jeito de pagar." ]},
   { h: "Como funciona a cobrança do plano mensal?", p: [
-    "É uma assinatura no cartão. A cobrança cai todo dia 1º, durante 12 meses.",
-    "Depois da 12ª cobrança, ela para sozinha. Não há cobrança surpresa. Para continuar depois disso, é só falar com a gente." ]},
+    "Você paga um mês de cada vez, no Pix ou no cartão. Não tem cobrança automática nem fidelidade.",
+    "Uns 5 dias antes de vencer, mandamos um e-mail. Para continuar, é só pagar o mês seguinte pelo link desse e-mail. Se não pagar, o acesso pausa e nada é apagado." ]},
   { h: "E o plano anual renova sozinho?", p: [
     "Não. Ele é pago uma vez e vale por 12 meses. Não guardamos seu cartão.",
     "Uns 5 dias antes de vencer, mandamos um e-mail avisando. Se quiser continuar, é só renovar ou falar com a gente." ]},
@@ -26,10 +26,11 @@ const PT = (): Section[] => [
     "No cartão, o valor aparece na fatura conforme as regras do seu banco (às vezes só na fatura seguinte)." ]},
   { h: "E depois dos 7 dias?", p: [
     "O período já pago não é devolvido. Mas você continua com todos os seus direitos de consumidor, por exemplo se a plataforma não funcionar como prometido." ]},
-  { h: "Posso cancelar o plano mensal antes dos 12 meses?", p: [
-    `Pode, quando quiser e sem multa. Fale com a gente no WhatsApp ${W()} ou no e-mail ${E()}. Depois disso não há nenhuma cobrança nova, e o acesso continua até o fim do mês que você já pagou.` ]},
+  { h: "Como cancelo o plano mensal?", p: [
+    "É só não renovar: o mensal não cobra sozinho.",
+    `Se você assinou o mensal antigo no cartão (cobrança todo dia 1º), pode cancelar quando quiser e sem multa. Fale com a gente no WhatsApp ${W()} ou no e-mail ${E()}. Depois disso não há nenhuma cobrança nova, e o acesso continua até o fim do mês que você já pagou.` ]},
   { h: "Apagar minha conta cancela a assinatura?", p: [
-    "Não sozinho. A assinatura fica no cartão, com a InfinitePay. Para parar as cobranças, avise a gente pelo WhatsApp que cancelamos." ]},
+    "O mensal e o anual não cobram sozinhos, então não sobra nada para cancelar. Só quem assinou o mensal antigo no cartão precisa avisar a gente pelo WhatsApp para parar as cobranças." ]},
   { h: "O que acontece com meus dados quando o plano vence?", p: [
     "Nada é apagado. O acesso fica pausado e tudo continua guardado. Quando você renovar, volta na hora, do jeito que estava." ]},
   { h: "Como apago minha conta e todos os meus dados?", p: [
@@ -51,11 +52,11 @@ const PT = (): Section[] => [
 const EN = (): Section[] => [
   { h: "What plans are there and how much do they cost?", p: [
     `Annual: ${PRICES.annual} per year, paid once (Pix or card). During the pre-sale (${PRICES.presaleWhen.en}), it is ${PRICES.presale}.`,
-    `Monthly: ${PRICES.monthly} per month, by credit card.`,
+    `Monthly: ${PRICES.monthly} per month, paid one month at a time (Pix or card).`,
     "Both plans include everything on the platform. The only difference is how you pay." ]},
   { h: "How is the monthly plan charged?", p: [
-    "It is a card subscription, charged on the 1st of each month for 12 months.",
-    "After the 12th charge it stops on its own. No surprise charges. To keep going after that, just contact us." ]},
+    "You pay one month at a time, by Pix or card. There is no automatic charge and no commitment.",
+    "About 5 days before it ends, we email you. To continue, just pay for the next month through the link in that email. If you do not, access is paused and nothing is deleted." ]},
   { h: "Does the annual plan renew automatically?", p: [
     "No. It is paid once and lasts 12 months. We do not store your card.",
     "About 5 days before it ends, we email you. If you want to continue, just renew or contact us." ]},
@@ -71,10 +72,11 @@ const EN = (): Section[] => [
     "On cards, the amount shows on your statement according to your bank's rules (sometimes only on the next one)." ]},
   { h: "And after 7 days?", p: [
     "The period already paid is not refunded. But you keep all your consumer rights, for example if the platform does not work as promised." ]},
-  { h: "Can I cancel the monthly plan before 12 months?", p: [
-    `Yes, anytime and with no fee. Message us on WhatsApp +55 ${W()} or email ${E()}. After that there are no new charges, and access lasts until the end of the month you already paid.` ]},
+  { h: "How do I cancel the monthly plan?", p: [
+    "Just do not renew: the monthly plan never charges on its own.",
+    `If you signed up for the old monthly card subscription (charged on the 1st), you can cancel anytime with no fee. Message us on WhatsApp +55 ${W()} or email ${E()}. After that there are no new charges, and access lasts until the end of the month you already paid.` ]},
   { h: "Does deleting my account cancel the subscription?", p: [
-    "Not by itself. The subscription is on your card, with InfinitePay. To stop the charges, let us know on WhatsApp and we cancel it." ]},
+    "Neither plan charges on its own, so there is nothing to cancel. Only people on the old monthly card subscription need to tell us on WhatsApp to stop the charges." ]},
   { h: "What happens to my data when my plan expires?", p: [
     "Nothing is deleted. Access is paused and everything stays saved. When you renew, it comes back right away, just as it was." ]},
   { h: "How do I delete my account and all my data?", p: [
@@ -96,11 +98,11 @@ const EN = (): Section[] => [
 const ES = (): Section[] => [
   { h: "¿Qué planes hay y cuánto cuestan?", p: [
     `Anual: ${PRICES.annual} al año, en un solo pago (Pix o tarjeta). En la preventa (${PRICES.presaleWhen.es}), cuesta ${PRICES.presale}.`,
-    `Mensual: ${PRICES.monthly} al mes, con tarjeta de crédito.`,
+    `Mensual: ${PRICES.monthly} al mes, pagado un mes a la vez (Pix o tarjeta).`,
     "Los dos planes incluyen todo lo que hay en la plataforma. Solo cambia la forma de pago." ]},
   { h: "¿Cómo se cobra el plan mensual?", p: [
-    "Es una suscripción en tarjeta. Se cobra el día 1 de cada mes, durante 12 meses.",
-    "Después del cobro 12 se detiene sola. Sin cobros sorpresa. Para seguir después, solo contáctanos." ]},
+    "Pagas un mes a la vez, por Pix o tarjeta. No hay cobro automático ni permanencia.",
+    "Unos 5 días antes del vencimiento te avisamos por correo. Para seguir, solo paga el mes siguiente con el enlace de ese correo. Si no, el acceso queda en pausa y no se borra nada." ]},
   { h: "¿El plan anual se renueva solo?", p: [
     "No. Se paga una vez y vale 12 meses. No guardamos tu tarjeta.",
     "Unos 5 días antes del vencimiento te avisamos por correo. Si quieres seguir, solo renueva o contáctanos." ]},
@@ -116,10 +118,11 @@ const ES = (): Section[] => [
     "En la tarjeta, el importe aparece según las reglas de tu banco (a veces en el siguiente extracto)." ]},
   { h: "¿Y después de los 7 días?", p: [
     "El periodo ya pagado no se devuelve. Pero conservas todos tus derechos como consumidor, por ejemplo si la plataforma no funciona como se prometió." ]},
-  { h: "¿Puedo cancelar el plan mensual antes de los 12 meses?", p: [
-    `Sí, cuando quieras y sin penalización. Escríbenos por WhatsApp al +55 ${W()} o a ${E()}. Desde entonces no hay cobros nuevos y el acceso dura hasta el final del mes ya pagado.` ]},
+  { h: "¿Cómo cancelo el plan mensual?", p: [
+    "Solo no lo renueves: el mensual nunca cobra solo.",
+    `Si contrataste la antigua suscripción mensual en tarjeta (cobro el día 1), puedes cancelar cuando quieras y sin penalización. Escríbenos por WhatsApp al +55 ${W()} o a ${E()}. Desde entonces no hay cobros nuevos y el acceso dura hasta el final del mes ya pagado.` ]},
   { h: "¿Borrar mi cuenta cancela la suscripción?", p: [
-    "No por sí solo. La suscripción está en tu tarjeta, con InfinitePay. Para detener los cobros, avísanos por WhatsApp y la cancelamos." ]},
+    "Ningún plan cobra solo, así que no hay nada que cancelar. Solo quien tiene la antigua suscripción mensual en tarjeta debe avisarnos por WhatsApp para detener los cobros." ]},
   { h: "¿Qué pasa con mis datos cuando vence el plan?", p: [
     "No se borra nada. El acceso queda en pausa y todo sigue guardado. Cuando renuevas, vuelve al instante, tal como estaba." ]},
   { h: "¿Cómo borro mi cuenta y todos mis datos?", p: [

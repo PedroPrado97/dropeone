@@ -23,17 +23,17 @@ const PT: LegalPack = {
       "O acesso é pago. Os planos são:",
       [
         `Anual: ${PRICES.annual} por ano. Na pré-venda (${PRICES.presaleWhen.pt}), ${PRICES.presale} por ano.`,
-        `Mensal: ${PRICES.monthly} por mês, em forma de assinatura no cartão: cobrada todo dia 1º, por 12 meses. Depois da 12ª parcela não há cobrança nova; para continuar, é só nos procurar.`,
+        `Mensal: ${PRICES.monthly} por mês, pago um mês de cada vez (Pix ou cartão). Não há cobrança automática.`,
         `Fora do Brasil, em dólar: ${PRICES.usdAnnual} por ano ou ${PRICES.usdMonthly} por mês. Em euro: ${PRICES.eurAnnual} por ano ou ${PRICES.eurMonthly} por mês. Essas compras são combinadas pelo WhatsApp.`,
       ],
-      "O pagamento é feito pela InfinitePay. O plano anual é pago de uma vez, no Pix ou no cartão. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
+      "O pagamento é feito pela InfinitePay. Os dois planos são pagos de uma vez, no Pix ou no cartão, e a conta é criada logo depois do pagamento. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
       "Compras feitas antes do lançamento oficial: o acesso é liberado na hora, e o período pago (1 ano ou 1 mês) só começa a contar em 1º de janeiro de 2027. Até lá, é bônus.",
       "Os planos incluem tudo que existe na plataforma. As funções de inteligência artificial têm um limite de uso por dia, que pode mudar para manter o serviço funcionando para todos.",
     ]},
     { h: "4. Renovação e cancelamento", p: [
       "Plano anual: é pago uma vez e vale por 12 meses. Não tem renovação automática; nós não guardamos seu cartão e o plano simplesmente vence no fim dos 12 meses. Para continuar, é só nos procurar.",
-      `Plano mensal (assinatura): a InfinitePay cobra ${PRICES.monthly} no seu cartão todo dia 1º, durante 12 meses. Ao fim do 12º mês a assinatura termina sozinha e não há cobrança nova; ela só continua se você nos procurar. Você também pode cancelar antes quando quiser, sem multa, pelo WhatsApp ${OWNER.whatsapp} ou pelo e-mail ${OWNER.email}; a partir daí nenhuma cobrança nova é feita e o acesso vai até o fim do mês já pago.`,
-      "No plano anual, uns 5 dias antes do vencimento mandamos um aviso por e-mail. Se você não renovar, o acesso fica pausado, mas nada é apagado: seus dados continuam guardados e voltam na hora quando você renovar. Renovando antes do vencimento, o tempo novo é somado a partir da data em que o plano venceria.",
+      `Plano mensal: é pago um mês de cada vez e vale por 1 mês. Também não tem renovação automática nem fidelidade: para continuar, você paga o mês seguinte pelo link do e-mail de aviso. Para parar, é só não renovar. Quem assinou o mensal antigo no cartão (cobrança todo dia 1º) segue nas mesmas condições e pode cancelar quando quiser, sem multa, pelo WhatsApp ${OWNER.whatsapp} ou pelo e-mail ${OWNER.email}.`,
+      "Nos dois planos, uns 5 dias antes do vencimento mandamos um aviso por e-mail. Se você não renovar, o acesso fica pausado, mas nada é apagado: seus dados continuam guardados e voltam na hora quando você renovar. Renovando antes do vencimento, o tempo novo é somado a partir da data em que o plano venceria.",
     ]},
     { h: "5. Direito de arrependimento e reembolso", p: [
       "Você pode desistir da compra em até 7 dias corridos depois do pagamento e recebe 100% do valor de volta, sem precisar explicar o motivo (Código de Defesa do Consumidor, art. 49). Quem mora na União Europeia ou no Reino Unido tem 14 dias.",
@@ -162,7 +162,7 @@ const PT: LegalPack = {
       "Depois do reembolso o acesso é encerrado. Antes de pedir, você pode baixar uma cópia de tudo em Ajustes > Seus dados. Se quiser, também apagamos tudo de vez.",
     ]},
     { h: "Depois dos 7 dias", p: [
-      "O período já pago não é devolvido, mas você continua com todos os seus direitos de consumidor, por exemplo se a plataforma não funcionar como prometido. Lembre: o plano anual não renova sozinho. O mensal é cobrado todo dia 1º por 12 meses e termina sozinho depois disso; você pode cancelar antes, sem multa, para que não haja novas cobranças.",
+      "O período já pago não é devolvido, mas você continua com todos os seus direitos de consumidor, por exemplo se a plataforma não funcionar como prometido. Lembre: o plano anual não renova sozinho. O mensal também não: ele vale por 1 mês e só continua se você pagar o mês seguinte.",
     ]},
   ],
 };
