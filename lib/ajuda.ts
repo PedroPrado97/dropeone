@@ -70,7 +70,7 @@ const RULES: Rule[] = [
   [/(apag|exclu|delet|remov)/, ["Pra apagar, use o X ao lado do item. Projetos e áreas antigos vão pro Arquivo, e lá tem \"Excluir para sempre\"."]],
   [/(imagem|foto|print|anex)/, ["Notas, projetos e lançamentos de Finanças aceitam imagens: arraste, cole com Ctrl+V ou toque em Anexar imagem. 📎"]],
   [/(backup|copia|exportar|baixar|planilha)/, ["Na engrenagem ⚙️, em \"Seus dados\", dá pra baixar uma cópia de tudo e uma planilha das suas finanças. 💾"]],
-  [/(senha|sair|login|entrar|logout)/, ["Pra sair, vai na engrenagem ⚙️ e toque em Sair. Esqueceu a senha? Fala com quem te convidou pro Drope One."]],
+  [/(senha|sair|login|entrar|logout)/, ["Pra sair, vai na engrenagem ⚙️ e toque em Sair. Pra trocar a senha, é na engrenagem também, em Conta. Esqueceu? Na tela de entrar tem \"Esqueci minha senha\"."]],
   [/(utilidade|serve pra que|pra que serve|vale a pena|por que usar)/, ["Serve pra tirar tudo da sua cabeça e guardar no lugar certo: tarefas com prazo, ideias, projetos, compromissos e dinheiro. Cabeça leve, nada esquecido. 💚", "A utilidade é simples: você anota rápido, eu ajudo a organizar, e na hora certa você acha tudo. Bem melhor que post-it espalhado! 😄"]],
   [/(o que (voce )?(faz|sabe)|me ajuda|como (funciona|usa)|tutorial)/, ["Eu ajudo com: tarefas, caixa de entrada, projetos, notas, calendário, finanças, busca e revisão. Também conto piada, faço conta e dou dica de produtividade. 😄", "Pergunta como fazer qualquer coisa no Drope One, ou pede uma dica, uma piada, as horas, uma conta… Pra ver o tour de novo: engrenagem ⚙️ > Ver o tutorial."]],
 ];

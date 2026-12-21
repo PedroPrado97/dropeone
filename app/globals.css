@@ -577,6 +577,12 @@ textarea{font:inherit;color:inherit}
 /* ---- Termos e Privacidade ---- */
 .legal-note{font-size:13px;line-height:1.5}
 .auth a{color:var(--acc)}
+.auth-lnk{background:none;border:0;padding:6px;min-height:36px;color:var(--acc);font:inherit;font-size:15px;text-decoration:underline;cursor:pointer;justify-self:center}
+.auth-lnk:disabled{opacity:.6;cursor:default}
+.ts-form{display:grid;gap:8px;margin-top:12px}
+.ts-ver{display:flex;align-items:center;gap:8px;font-size:14px}
+.ts-ver input,.auth .ts-ver input{width:18px;height:18px;margin:0;padding:0}
+.box p.ts-err,.auth form:not(.cc-form) p.err{color:#c0392b;font-size:14px;margin:0}
 .check{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45;cursor:pointer}
 .check input{width:20px;height:20px;margin-top:1px;accent-color:var(--acc);flex:none}
 .foot{display:flex;gap:18px;justify-content:center;margin-top:56px;font-size:13px}

@@ -32,6 +32,7 @@ import MascoteGenero from "./MascoteGenero";
 import { SUPORTE_URL, SUPORTE_TEL } from "@/lib/suporte";
 import { locale, t, tn, lang } from "@/lib/i18n";
 import ApagarConta from "./ApagarConta";
+import TrocarSenha from "./TrocarSenha";
 import { companyLine } from "@/lib/owner";
 const lq = () => (lang() === "pt" ? "" : `?lang=${lang()}`);
 import LangPicker from "./LangPicker";
@@ -873,6 +874,7 @@ export function Ajustes({ store, session, say, isAdmin }: P) {
         <div className="box">
           <h3>{t("Conta")}</h3><p>{loginLabel(session.user.email ?? "")}</p>
           <button className="ghost" onClick={() => supabase.auth.signOut()}><span className="user"><Icon n="out" /> {t("Sair")}</span></button>
+          <TrocarSenha session={session} say={say} />
           <p style={{ marginTop: 12, fontSize: 14 }}><a href={`/termos${lq()}`}>{t("Termos de Uso")}</a> · <a href={`/privacidade${lq()}`}>{t("Privacidade")}</a> · <a href={`/reembolso${lq()}`}>{t("Reembolso (7 dias)")}</a> · <a href={`/perguntas${lq()}`}>{t("Perguntas e respostas")}</a></p>
           <p style={{ fontSize: 14 }}>{t("Quer desistir da compra em até 7 dias com o dinheiro de volta? Fale com a gente no WhatsApp {tel}.", { tel: SUPORTE_TEL })}</p>
           <ApagarConta />
