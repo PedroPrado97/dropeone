@@ -4,7 +4,7 @@ const who = () => `${OWNER.name} (Brazilian company no. CNPJ ${OWNER.cnpj}, repr
 const contact = () => `email ${OWNER.email} or WhatsApp +55 ${OWNER.whatsapp}`;
 
 const EN: LegalPack = {
-  updated: "December 14, 2026",
+  updated: "December 22, 2026",
   titles: {
     terms: "Terms of Use", privacy: "Privacy Policy", refund: "Refunds and cancellation",
     updated: "Last updated", back: "Back to Drope One", company: "Who we are", askRefund: "Request a refund on WhatsApp",
@@ -24,7 +24,7 @@ const EN: LegalPack = {
       [
         `In US dollars: ${PRICES.usdAnnual} per year or ${PRICES.usdMonthly} per month, arranged with us on WhatsApp.`,
         `In euros: ${PRICES.eurAnnual} per year or ${PRICES.eurMonthly} per month, arranged with us on WhatsApp.`,
-        `In Brazil (Brazilian reais): ${PRICES.annual} per year (${PRICES.presale} during the pre-sale, ${PRICES.presaleWhen.en}), paid once through InfinitePay (Pix or card), or ${PRICES.monthly} per month, paid one month at a time (Pix or card), with no automatic charge. Your account is created right after payment.`,
+        `In Brazil (Brazilian reais): ${PRICES.annual} per year (${PRICES.presale} during the pre-sale, ${PRICES.presaleWhen.en}), paid once through InfinitePay (Pix or card), or from ${PRICES.monthly} per month (single card payment; installments add interest), paid one month at a time, by credit card only, with no automatic charge. Your account is created right after payment.`,
       ],
       "The annual plan is a single payment. The price shown before you pay is the price that applies. If prices change later, the period you already paid for does not change.",
       "Purchases made before the official launch: access is unlocked right away, and the paid period (1 year or 1 month) only starts counting on January 1, 2027. Until then, it's a bonus.",

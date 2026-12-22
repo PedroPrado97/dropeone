@@ -21,7 +21,8 @@ const db = createClient(SUPA, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth
 const HANDLE = "drope97"; // InfiniteTag do Drope (sem o $)
 const SITE = "https://one.dropestudio.com.br";
 const IP = "https://api.checkout.infinitepay.io";
-/** Planos (centavos). Anual: R$ 119,90 na pré-venda (até 30/dez/2026, Brasília), depois R$ 179,90. Mensal: R$ 24,90. */
+/** Planos (centavos). Anual: R$ 119,90 na pré-venda (até 30/dez/2026, Brasília), depois R$ 179,90.
+ *  Mensal: R$ 24,90 é a base; só aceita cartão e a InfinitePay soma a taxa do cliente, dando R$ 26,35 em 1x (o preço que o site mostra). NÃO pôr 2635 aqui: a taxa entraria duas vezes. */
 const PRE_ATE = new Date("2026-12-31T03:00:00Z");
 export type Plano = "anual" | "mensal";
 export const preco = (plano: Plano, now = new Date()) => plano === "mensal" ? 2490 : now < PRE_ATE ? 11990 : 17990;
@@ -112,7 +113,7 @@ Deno.serve(async (req) => {
       }
       const order_nsu = `${dono ? "renova-" : ""}${plano}-${crypto.randomUUID()}`;
       const price = preco(plano);
-      // Com a chave de API da InfinitePay dá pra desligar o endereço de entrega (produto digital).
+      // Com a chave de API da InfinitePay dá pra desligar o endereço de entrega (produto digital) e, no mensal, o Pix.
       const { data: k } = await db.from("app_secrets").select("value").eq("name", "infinitepay").maybeSingle();
       const apiKey = (k?.value as string | undefined)?.trim();
       await db.from("purchases").insert({ order_nsu, status: "pending", amount: price, ...(dono ? { user_id: dono.id, email: dono.email } : {}) });
@@ -123,11 +124,11 @@ Deno.serve(async (req) => {
           items: [{ quantity: 1, price, description: NOME[plano] }],
           redirect_url: `${SITE}/cadastro`,
           webhook_url: `${SUPA}/functions/v1/compra?hook=1`,
-          ...(key ? { options: { require_delivery_address: false } } : {}),
+          ...(key ? { options: { require_delivery_address: false, ...(plano === "mensal" ? { payment_methods_enabled: ["credit_card"] } : {}) } } : {}),
         }),
       }).catch(() => null);
       let r = await cria(apiKey);
-      if (apiKey && !r?.ok) { console.log("chave da InfinitePay recusada", r?.status); r = await cria(); } // chave errada: cria sem ela
+      if (apiKey && !r?.ok) { console.log("chave da InfinitePay recusada", plano, r?.status, (await r?.text().catch(() => ""))?.slice(0, 300)); r = await cria(); } // chave errada: cria sem ela (aí o mensal volta a mostrar o Pix)
       const j = r ? await r.json().catch(() => ({})) : {};
       const url = j.url ?? j.link ?? j.checkout_url ?? j.data?.url;
       if (!url) { console.log("infinitepay links falhou", r?.status, JSON.stringify(j).slice(0, 800)); return json({ error: "Não consegui abrir o pagamento agora.", detail: j }, 502); }

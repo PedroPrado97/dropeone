@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { PRICES } from "@/lib/owner";
 
 const hoje = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 /** Venceu? (o último dia pago ainda vale inteiro) */
@@ -35,7 +36,7 @@ export default function Renovar({ session, onClose }: { session: Session; onClos
           : md.paid_until ? <>Seu plano vai até <b>{br(md.paid_until)}</b>. Renovando agora, o tempo novo é somado a partir dessa data.</> : <>Escolha um plano.</>}</p>
         <div className="cc-form" style={{ gap: 12 }}>
           <button className="cc-btn" disabled={!!busy} onClick={() => ir("anual")}>{busy === "anual" ? "Abrindo…" : `Anual · R$ ${hoje() < "2026-12-31" ? "119,90" : "179,90"} por ano`}</button>
-          <button className="cc-btn cc-btn2" disabled={!!busy} onClick={() => ir("mensal")}>{busy === "mensal" ? "Abrindo…" : "Mensal · R$ 24,90 por mês"}</button>
+          <button className="cc-btn cc-btn2" disabled={!!busy} onClick={() => ir("mensal")}>{busy === "mensal" ? "Abrindo…" : `Mensal · a partir de ${PRICES.monthly} no cartão`}</button>
           {msg && <p className="err" role="alert">{msg}</p>}
         </div>
         <p className="cc-alt" style={{ fontSize: 13, lineHeight: 1.5 }}>Pagamento único, <b>sem renovação automática</b>: o plano vence sozinho no fim do período e avisamos por e-mail uns 5 dias antes. Desistiu? Você tem <a href="/reembolso">7 dias para pedir o dinheiro de volta</a>.</p>
