@@ -4,7 +4,7 @@ const who = () => `${OWNER.name} (empresa brasileña, CNPJ ${OWNER.cnpj}, respon
 const contacto = () => `el correo ${OWNER.email} o WhatsApp +55 ${OWNER.whatsapp}`;
 
 const ES: LegalPack = {
-  updated: "14 de diciembre de 2026",
+  updated: "22 de diciembre de 2026",
   titles: {
     terms: "Términos de Uso", privacy: "Política de Privacidad", refund: "Reembolso y desistimiento",
     updated: "Última actualización", back: "Volver a Drope One", company: "Quiénes somos", askRefund: "Pedir reembolso por WhatsApp",
@@ -24,7 +24,7 @@ const ES: LegalPack = {
       [
         `En euros: ${PRICES.eurAnnual} al año o ${PRICES.eurMonthly} al mes, acordados con nosotros por WhatsApp.`,
         `En dólares: ${PRICES.usdAnnual} al año o ${PRICES.usdMonthly} al mes, acordados por WhatsApp.`,
-        `En Brasil (reales): ${PRICES.annual} al año (${PRICES.presale} en la preventa, ${PRICES.presaleWhen.es}), en un solo pago por InfinitePay (Pix o tarjeta), o ${PRICES.monthly} al mes, pagado un mes a la vez (Pix o tarjeta), sin cobro automático. Tu cuenta se crea justo después del pago.`,
+        `En Brasil (reales): ${PRICES.annual} al año (${PRICES.presale} en la preventa, ${PRICES.presaleWhen.es}), en un solo pago por InfinitePay (Pix o tarjeta), o desde ${PRICES.monthly} al mes (en un solo pago; en cuotas se suman intereses), pagado un mes a la vez, solo con tarjeta de crédito, sin cobro automático. Tu cuenta se crea justo después del pago.`,
       ],
       "El plan anual es un pago único. Vale el precio que aparece antes de pagar. Si el precio cambia más adelante, el periodo que ya pagaste no cambia.",
       "Compras hechas antes del lanzamiento oficial: el acceso se libera al momento y el periodo pagado (1 año o 1 mes) empieza a contar el 1 de enero de 2027. Hasta entonces, es un regalo.",

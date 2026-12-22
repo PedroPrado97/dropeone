@@ -4,7 +4,7 @@ const who = () => `${OWNER.name} (CNPJ ${OWNER.cnpj}, responsável ${OWNER.perso
 const contato = () => `e-mail ${OWNER.email} ou WhatsApp ${OWNER.whatsapp}`;
 
 const PT: LegalPack = {
-  updated: "14 de dezembro de 2026",
+  updated: "22 de dezembro de 2026",
   titles: {
     terms: "Termos de Uso", privacy: "Política de Privacidade", refund: "Reembolso e arrependimento",
     updated: "Última atualização", back: "Voltar ao Drope One", company: "Quem somos", askRefund: "Pedir reembolso no WhatsApp",
@@ -23,10 +23,10 @@ const PT: LegalPack = {
       "O acesso é pago. Os planos são:",
       [
         `Anual: ${PRICES.annual} por ano. Na pré-venda (${PRICES.presaleWhen.pt}), ${PRICES.presale} por ano.`,
-        `Mensal: ${PRICES.monthly} por mês, pago um mês de cada vez (Pix ou cartão). Não há cobrança automática.`,
+        `Mensal: a partir de ${PRICES.monthly} por mês (valor em 1x), pago um mês de cada vez, só no cartão de crédito. Parcelando em mais vezes, há juros do parcelamento e o total aumenta. Não há cobrança automática.`,
         `Fora do Brasil, em dólar: ${PRICES.usdAnnual} por ano ou ${PRICES.usdMonthly} por mês. Em euro: ${PRICES.eurAnnual} por ano ou ${PRICES.eurMonthly} por mês. Essas compras são combinadas pelo WhatsApp.`,
       ],
-      "O pagamento é feito pela InfinitePay. Os dois planos são pagos de uma vez, no Pix ou no cartão, e a conta é criada logo depois do pagamento. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
+      "O pagamento é feito pela InfinitePay. O anual pode ser pago no Pix ou no cartão; o mensal, só no cartão. A conta é criada logo depois do pagamento. O preço que aparece na tela antes de pagar é o que vale. Se um dia o preço mudar, o período que você já pagou não muda.",
       "Compras feitas antes do lançamento oficial: o acesso é liberado na hora, e o período pago (1 ano ou 1 mês) só começa a contar em 1º de janeiro de 2027. Até lá, é bônus.",
       "Os planos incluem tudo que existe na plataforma. As funções de inteligência artificial têm um limite de uso por dia, que pode mudar para manter o serviço funcionando para todos.",
     ]},

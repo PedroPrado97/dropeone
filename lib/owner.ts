@@ -2,7 +2,7 @@
 import { SUPORTE_TEL, SUPORTE_NUM } from "./suporte";
 
 /** Versão dos Termos/Privacidade. Subir pede o aceite de novo a todo mundo. */
-export const TERMS_VERSION = "2026-12-21";
+export const TERMS_VERSION = "2026-12-22";
 
 /** Quem responde pelos dados e pelas vendas (o "controlador" / fornecedor). Aparece nos rodapés e nos textos legais. */
 export const OWNER = {
@@ -20,10 +20,11 @@ export const OWNER = {
 };
 export const ownerAddress = () => OWNER.address || OWNER.city;
 
-/** Preços (iguais aos da compra em supabase/functions/compra e da landing). */
+/** Preços (iguais aos da compra em supabase/functions/compra e da landing).
+ *  monthly = o que a pessoa paga em 1x no cartão: R$ 24,90 + a taxa que a InfinitePay soma. Sempre mostrar com "a partir de". */
 export const PRICES = {
   annual: "R$ 179,90", presale: "R$ 119,90", presaleWhen: { pt: "14 a 30 de dezembro de 2026", en: "December 14 to 30, 2026", es: "del 14 al 30 de diciembre de 2026" },
-  monthly: "R$ 24,90", usdAnnual: "US$ 150", usdMonthly: "US$ 20", eurAnnual: "€ 150", eurMonthly: "€ 20",
+  monthly: "R$ 26,35", usdAnnual: "US$ 150", usdMonthly: "US$ 20", eurAnnual: "€ 150", eurMonthly: "€ 20",
 };
 
 export type Section = { h: string; p: (string | string[])[] };

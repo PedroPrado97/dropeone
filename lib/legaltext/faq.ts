@@ -6,10 +6,10 @@ const W = () => OWNER.whatsapp, E = () => OWNER.email;
 const PT = (): Section[] => [
   { h: "Quais são os planos e quanto custam?", p: [
     `Anual: ${PRICES.annual} por ano, pago uma vez (Pix ou cartão). Na pré-venda (${PRICES.presaleWhen.pt}), sai por ${PRICES.presale}.`,
-    `Mensal: ${PRICES.monthly} por mês, pago um mês de cada vez (Pix ou cartão).`,
+    `Mensal: a partir de ${PRICES.monthly} por mês, pago um mês de cada vez, só no cartão. Esse é o valor em 1x; parcelando em mais vezes, há juros e o total aumenta.`,
     "Os dois planos têm tudo que existe na plataforma. A única diferença é o jeito de pagar." ]},
   { h: "Como funciona a cobrança do plano mensal?", p: [
-    "Você paga um mês de cada vez, no Pix ou no cartão. Não tem cobrança automática nem fidelidade.",
+    "Você paga um mês de cada vez, só no cartão de crédito. Não tem cobrança automática nem fidelidade.",
     "Uns 5 dias antes de vencer, mandamos um e-mail. Para continuar, é só pagar o mês seguinte pelo link desse e-mail. Se não pagar, o acesso pausa e nada é apagado." ]},
   { h: "E o plano anual renova sozinho?", p: [
     "Não. Ele é pago uma vez e vale por 12 meses. Não guardamos seu cartão.",
@@ -52,10 +52,10 @@ const PT = (): Section[] => [
 const EN = (): Section[] => [
   { h: "What plans are there and how much do they cost?", p: [
     `Annual: ${PRICES.annual} per year, paid once (Pix or card). During the pre-sale (${PRICES.presaleWhen.en}), it is ${PRICES.presale}.`,
-    `Monthly: ${PRICES.monthly} per month, paid one month at a time (Pix or card).`,
+    `Monthly: from ${PRICES.monthly} per month, paid one month at a time, by card only. That is the single-payment price; installments add interest.`,
     "Both plans include everything on the platform. The only difference is how you pay." ]},
   { h: "How is the monthly plan charged?", p: [
-    "You pay one month at a time, by Pix or card. There is no automatic charge and no commitment.",
+    "You pay one month at a time, by credit card only. There is no automatic charge and no commitment.",
     "About 5 days before it ends, we email you. To continue, just pay for the next month through the link in that email. If you do not, access is paused and nothing is deleted." ]},
   { h: "Does the annual plan renew automatically?", p: [
     "No. It is paid once and lasts 12 months. We do not store your card.",
@@ -98,10 +98,10 @@ const EN = (): Section[] => [
 const ES = (): Section[] => [
   { h: "¿Qué planes hay y cuánto cuestan?", p: [
     `Anual: ${PRICES.annual} al año, en un solo pago (Pix o tarjeta). En la preventa (${PRICES.presaleWhen.es}), cuesta ${PRICES.presale}.`,
-    `Mensual: ${PRICES.monthly} al mes, pagado un mes a la vez (Pix o tarjeta).`,
+    `Mensual: desde ${PRICES.monthly} al mes, pagado un mes a la vez, solo con tarjeta. Es el precio en un solo pago; en cuotas se suman intereses.`,
     "Los dos planes incluyen todo lo que hay en la plataforma. Solo cambia la forma de pago." ]},
   { h: "¿Cómo se cobra el plan mensual?", p: [
-    "Pagas un mes a la vez, por Pix o tarjeta. No hay cobro automático ni permanencia.",
+    "Pagas un mes a la vez, solo con tarjeta de crédito. No hay cobro automático ni permanencia.",
     "Unos 5 días antes del vencimiento te avisamos por correo. Para seguir, solo paga el mes siguiente con el enlace de ese correo. Si no, el acceso queda en pausa y no se borra nada." ]},
   { h: "¿El plan anual se renueva solo?", p: [
     "No. Se paga una vez y vale 12 meses. No guardamos tu tarjeta.",
